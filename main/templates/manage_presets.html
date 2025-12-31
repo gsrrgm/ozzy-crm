@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+
+<h2>Керування шаблонами матеріалів</h2>
+<a href="{% url 'main:edit_preset' %}" class="btn btn-success mb-3">+ Створити новий шаблон</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Назва шаблону</th>
+            <th>К-сть матеріалів</th>
+            <th>Дії</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for preset in presets %}
+        <tr>
+            <td>{{ preset.name }}</td>
+            <td>{{ preset.items.count }}</td>
+            <td>
+                <a href="{% url 'main:edit_preset' preset.pk %}" class="btn btn-sm btn-warning">Редагувати</a>
+                <a href="{% url 'main:delete_preset' preset.pk %}" class="btn btn-sm btn-danger">Видалити</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<div class="mb-3">
+    {% if from_order %}
+        <a href="{% url 'main:add_detail_to_order' from_order %}" class="btn btn-secondary">
+            ⬅ Повернутися до авто
+        </a>
+    {% else %}
+        <a href="{% url 'index' %}" class="btn btn-outline-secondary">
+            ⬅ На головну
+        </a>
+    {% endif %}
+</div>
+{% endblock %}%

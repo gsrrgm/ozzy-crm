@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+    <div class="alert alert-primary h1 d-flex justify-content-center" role="alert">
+        A simple Hello,  CHANGE MASTER !!!
+    </div>
+
+
+    <style>
+    .habit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .day-box { width: 25px; height: 25px; border: 1px solid #ccc; text-align: center; font-size: 10px; }
+</style>
+
+<form method="post">
+    {% csrf_token %}
+    <input type="text" name="name" placeholder="Назва звички" required>
+    <button type="submit">Створити трек</button>
+</form>
+
+<hr>
+
+{% for habit in habits %}
+    <div class="habit-row" style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+        
+        <form action="{% url 'changem_app:delete_habit' habit.id %}" method="post" style="margin-right: 15px;">
+            {% csrf_token %}
+            <button type="submit" 
+                    onclick="return confirm('Видалити цей трек?')" 
+                    style="background: #ff4d4d; color: white; border: none; border-radius: 4px; cursor: pointer; padding: 5px 10px;">
+                ✕
+            </button>
+        </form>
+
+        <strong style="min-width: 150px;">{{ habit.name }}</strong>
+
+        <div style="display: flex; gap: 5px; overflow-x: auto;">
+            {% for day in habit.days.all|dictsort:"day_number" %}
+                <div class="day-box" style="text-align: center; border: 1px solid #ddd; padding: 2px;">
+                    <span style="font-size: 6px; color: #888;">{{ day.day_number }}</span><br>
+                    <input type="checkbox"> 
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endfor %}
+
+  
+{% endblock %}
