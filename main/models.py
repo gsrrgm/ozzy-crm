@@ -1,11 +1,12 @@
 from django.db import models
+from storage.models import Material
 
-class Material(models.Model):
-    name = models.CharField(max_length=100)
-    price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)
+# class Material(models.Model):
+#     name = models.CharField(max_length=100)
+#     price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)
 
-    def __str__(self):
-        return self.name
+#     def __str__(self):
+#         return self.name
 
 class Order(models.Model):
     client_name = models.CharField(max_length=100)
@@ -61,5 +62,5 @@ class MaterialPreset(models.Model):
 
 class PresetItem(models.Model):
     preset = models.ForeignKey(MaterialPreset, on_delete=models.CASCADE, related_name='items')
-    material = models.ForeignKey('Material', on_delete=models.CASCADE)
+    material = models.ForeignKey(Material, on_delete=models.CASCADE)
     quantity = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Стандартна кількість")

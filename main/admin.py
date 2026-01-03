@@ -34,10 +34,10 @@ class DetailAdmin(admin.ModelAdmin):
     # Додаємо можливість вписувати розхідники прямо в деталі
     inlines = [ResourceUsageInline]
 
-@admin.register(Material)
-class MaterialAdmin(admin.ModelAdmin):
-    list_display = ('name', 'price_per_unit')
-    search_fields = ('name',)
+# @admin.register(Material)
+# class MaterialAdmin(admin.ModelAdmin):
+#     list_display = ('name', 'price_per_unit')
+#     search_fields = ('name',)
 
 # Це дозволяє бачити кожен запис використання матеріалу окремо (якщо потрібно)
 @admin.register(ResourceUsage)

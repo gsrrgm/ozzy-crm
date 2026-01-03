@@ -1,0 +1,1042 @@
+[
+    {
+        "model": "storage.material",
+        "pk": 500,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 6100 DUO GREY 3л",
+            "article": "DYN-ART-500",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4055.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 501,
+        "fields": {
+            "name": "Грунт Dynacoat 2K EP PRIM 1л",
+            "article": "DYN-ART-501",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1701.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 502,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 WHITE 0.8л",
+            "article": "DYN-ART-502",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1032.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 503,
+        "fields": {
+            "name": "Грунт Dynacoat 1K ETCH PRIM 0.4л",
+            "article": "DYN-ART-503",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "680.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 504,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 BLACK 4л",
+            "article": "DYN-ART-504",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4624.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 505,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 6100 DUO WHITE 3л",
+            "article": "DYN-ART-505",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4055.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 506,
+        "fields": {
+            "name": "Грунт Dynacoat FIL HB 4+1 GREY SET 1л",
+            "article": "DYN-ART-506",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1341.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 507,
+        "fields": {
+            "name": "Грунт Dynacoat 1K PRIM Fil Dark Grey RTS 0.4л",
+            "article": "DYN-ART-507",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "723.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 508,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 WHITE 4л",
+            "article": "DYN-ART-508",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4624.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 509,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 BLACK 0.8л",
+            "article": "DYN-ART-509",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1032.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 510,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 6100 DUO GREY 1л",
+            "article": "DYN-ART-510",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1510.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 511,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 6100 DUO BLACK 3л",
+            "article": "DYN-ART-511",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4055.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 512,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 GREY 4л",
+            "article": "DYN-ART-512",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "4624.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 513,
+        "fields": {
+            "name": "Грунт Dynacoat 1K PRIM Fil Grey RTS 0.4л",
+            "article": "DYN-ART-513",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "723.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 514,
+        "fields": {
+            "name": "Грунт Dynacoat FIL 4100 GREY 0.8л",
+            "article": "DYN-ART-514",
+            "brand": 1,
+            "category": 1,
+            "price_per_unit": "1032.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 515,
+        "fields": {
+            "name": "Лак Dynacoat Clear 1500 5л",
+            "article": "DYN-ART-515",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "3579.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 516,
+        "fields": {
+            "name": "Лак Dynacoat Clear 6000 HS Antiscratch 1л",
+            "article": "DYN-ART-516",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1154.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 517,
+        "fields": {
+            "name": "Лак Dynacoat Clear Anti-Scratch 1л",
+            "article": "DYN-ART-517",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "891.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 518,
+        "fields": {
+            "name": "Лак Dynacoat Clear 7000 AS 5л",
+            "article": "DYN-ART-518",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "5610.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 519,
+        "fields": {
+            "name": "Лак Dynacoat Clear UHS Air 1л",
+            "article": "DYN-ART-519",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1350.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 520,
+        "fields": {
+            "name": "Лак Dynacoat Clear 8000 1л",
+            "article": "DYN-ART-520",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1207.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 521,
+        "fields": {
+            "name": "Лак Dynacoat Clear 6000 HS Antiscratch 5л",
+            "article": "DYN-ART-521",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "5195.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 522,
+        "fields": {
+            "name": "Лак Dynacoat Clear UHS Air 5л",
+            "article": "DYN-ART-522",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "6078.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 523,
+        "fields": {
+            "name": "Лак Dynacoat Clear 3000 FAST Antiscratch 5л",
+            "article": "DYN-ART-523",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "4959.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 524,
+        "fields": {
+            "name": "Лак Dynacoat Clear 7000 AS 1л",
+            "article": "DYN-ART-524",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1245.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 525,
+        "fields": {
+            "name": "Лак Dynacoat Clear MAT 1л",
+            "article": "DYN-ART-525",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1357.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 526,
+        "fields": {
+            "name": "Лак Dynacoat Clear 5000 HG 5л",
+            "article": "DYN-ART-526",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "4722.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 527,
+        "fields": {
+            "name": "Лак Dynacoat Clear 5000 HG 1л",
+            "article": "DYN-ART-527",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1049.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 528,
+        "fields": {
+            "name": "Лак Dynacoat Clear 1500 1л",
+            "article": "DYN-ART-528",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "795.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 529,
+        "fields": {
+            "name": "Лак Dynacoat Clear 3000 FAST Antiscratch 1л",
+            "article": "DYN-ART-529",
+            "brand": 1,
+            "category": 2,
+            "price_per_unit": "1101.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 530,
+        "fields": {
+            "name": "Покриття Dynacoat Antigravel Grey 1л",
+            "article": "DYN-ART-530",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "701.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 531,
+        "fields": {
+            "name": "Додаток Dynacoat ADD Long Potlife 1л",
+            "article": "DYN-ART-531",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "1406.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 532,
+        "fields": {
+            "name": "Покриття Dynacoat Antigravel Black 1л",
+            "article": "DYN-ART-532",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "701.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 533,
+        "fields": {
+            "name": "Додаток Dynacoat FADEOUT ADD 1л",
+            "article": "DYN-ART-533",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "1085.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 534,
+        "fields": {
+            "name": "Розчин промивочний Dynacoat GClean 5л",
+            "article": "DYN-ART-534",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "1910.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 535,
+        "fields": {
+            "name": "Знежирювач Dynacoat UNI Degr 5л",
+            "article": "DYN-ART-535",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "2921.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 536,
+        "fields": {
+            "name": "Активатор Dynacoat Activ WB 1л",
+            "article": "DYN-ART-536",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "235.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 537,
+        "fields": {
+            "name": "Покриття Dynacoat Antigravel White 1л",
+            "article": "DYN-ART-537",
+            "brand": 1,
+            "category": 3,
+            "price_per_unit": "701.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 538,
+        "fields": {
+            "name": "Затверджувач Dynacoat Hard Clear UHS 2,5л",
+            "article": "DYN-ART-538",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "4398.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 539,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD MED 0.5л",
+            "article": "DYN-ART-539",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "909.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 540,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD MED 1л",
+            "article": "DYN-ART-540",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "1580.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 541,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD FAST 1л",
+            "article": "DYN-ART-541",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "1580.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 542,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD FAST 0.5л",
+            "article": "DYN-ART-542",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "909.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 543,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD MED 2.5л",
+            "article": "DYN-ART-543",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "3760.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 544,
+        "fields": {
+            "name": "Затверджувач Dynacoat Hard 420 2,5л",
+            "article": "DYN-ART-544",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "4318.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 545,
+        "fields": {
+            "name": "Затверджувач Dynacoat Hard Clear UHS 0,5л",
+            "article": "DYN-ART-545",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "1063.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 546,
+        "fields": {
+            "name": "Затверджувач Dynacoat FIL Hard 4100 0.2л",
+            "article": "DYN-ART-546",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "494.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 547,
+        "fields": {
+            "name": "Затверджувач Dynacoat Hard 2K EP PRIM 0.5л",
+            "article": "DYN-ART-547",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "936.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 548,
+        "fields": {
+            "name": "Затверджувач Dynacoat 8000 Hard 2,5л",
+            "article": "DYN-ART-548",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "4318.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 549,
+        "fields": {
+            "name": "Затверджувач Dynacoat Hard 420 0,5л",
+            "article": "DYN-ART-549",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "908.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 550,
+        "fields": {
+            "name": "Затверджувач Dynacoat FIL Hard 4100 1л",
+            "article": "DYN-ART-550",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "1653.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 551,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD FAST 2.5л",
+            "article": "DYN-ART-551",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "3760.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 552,
+        "fields": {
+            "name": "Затверджувач Dynacoat FLEXI HARD SLOW 0.5л",
+            "article": "DYN-ART-552",
+            "brand": 1,
+            "category": 4,
+            "price_per_unit": "909.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 553,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear THIN Slow 1л",
+            "article": "DYN-ART-553",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "588.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 554,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear THIN UHS Fast 1л",
+            "article": "DYN-ART-554",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "1022.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 555,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN 6100 NON SAND 1л",
+            "article": "DYN-ART-555",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "1274.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 556,
+        "fields": {
+            "name": "Розчинник Dynacoat XTR Speed 1л",
+            "article": "DYN-ART-556",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "1357.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 557,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Slow ALL 5л",
+            "article": "DYN-ART-557",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "4231.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 558,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear 8000 THIN 1л",
+            "article": "DYN-ART-558",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "535.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 559,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear 8000 THIN 5л",
+            "article": "DYN-ART-559",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "2519.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 560,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Fast ALL 1л",
+            "article": "DYN-ART-560",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "929.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 561,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Med ALL 1л",
+            "article": "DYN-ART-561",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "929.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 562,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Fast ALL 5л",
+            "article": "DYN-ART-562",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "3845.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 563,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Slow ALL 1л",
+            "article": "DYN-ART-563",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "1021.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 564,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear THIN UHS Std 1л",
+            "article": "DYN-ART-564",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "1898.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 565,
+        "fields": {
+            "name": "Розчинник Dynacoat THIN Med ALL 5л",
+            "article": "DYN-ART-565",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "3845.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 566,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear THIN UHS 5л",
+            "article": "DYN-ART-566",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "2248.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 567,
+        "fields": {
+            "name": "Розчинник Dynacoat Clear 8000 THIN Slow 1л",
+            "article": "DYN-ART-567",
+            "brand": 1,
+            "category": 5,
+            "price_per_unit": "588.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 568,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty GlassFib 0,25л",
+            "article": "DYN-ART-568",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "403.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 569,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Univ 0,5л",
+            "article": "DYN-ART-569",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "555.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 570,
+        "fields": {
+            "name": "Шпатлівка Dynacoat Multifill 1л",
+            "article": "DYN-ART-570",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1059.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 571,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Univ 0,25л",
+            "article": "DYN-ART-571",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "403.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 572,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Univ 2,5л",
+            "article": "DYN-ART-572",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "2343.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 573,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Spray Fill 0.8л",
+            "article": "DYN-ART-573",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1007.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 574,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty XTR 0,25л",
+            "article": "DYN-ART-574",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "403.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 575,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Univ 1л",
+            "article": "DYN-ART-575",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1013.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 576,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty GlassFib 1л",
+            "article": "DYN-ART-576",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1058.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 577,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Plast 0,25л",
+            "article": "DYN-ART-577",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "598.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 578,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty Light 1л",
+            "article": "DYN-ART-578",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1031.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    },
+    {
+        "model": "storage.material",
+        "pk": 579,
+        "fields": {
+            "name": "Шпатлівка Dynacoat PE Putty XTR 1л",
+            "article": "DYN-ART-579",
+            "brand": 1,
+            "category": 7,
+            "price_per_unit": "1058.00",
+            "unit": "pcs",
+            "min_limit": "1.00"
+        }
+    }
+]

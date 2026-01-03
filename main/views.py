@@ -1,15 +1,21 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Order, Detail
+from storage.models import Material
 from .forms import OrderForm, DetailForm, ResourceFormSet, MaterialPreset, MaterialPresetForm, PresetItemFormSet
 
+# ------ I N D E X --------
 def index(request):
-    # Використовуємо prefetch_related, щоб завантажити всі деталі та матеріали одним махом
-    # 'details__consumables__material' — це шлях через три моделі
+    # Оптимізація: завантажуємо все дерево зв'язків
+    # details -> consumables (це related_name моделі ResourceUsage) -> material (зі storage)
     orders = Order.objects.prefetch_related(
-        'details__consumables__material'
+        'details__consumables__material__brand'
     ).all().order_by('-created_at')
 
     return render(request, 'index.html', {'orders': orders})
+
+
+
+
 
 # 1. Створити нову картку авто
 def create_order(request):
@@ -22,21 +28,23 @@ def create_order(request):
         form = OrderForm()
     return render(request, 'create_order.html', {'form': form})
 
-# 2. Переглянути підсумок замовлення (Заказ-наряд)
+
+# ----- O R D E R  D E T A I L ------
+
 def order_detail(request, pk):
     order = get_object_or_404(
-        Order.objects.prefetch_related('details__consumables__material'), 
+        Order.objects.prefetch_related('details__consumables__material__brand'), 
         pk=pk
     )
     return render(request, 'order_detail.html', {'order': order})
 
-# 3. Додати деталь у конкретне замовлення
+# ---- ADD DETAIL TO ORDER -----
+
 def add_detail_to_order(request, pk):
     order = get_object_or_404(Order, pk=pk)
     preset_id = request.GET.get('preset_id')
     
     if request.method == 'POST':
-        # 1. Якщо прийшли дані з форми — створюємо форми з POST-даними
         form = DetailForm(request.POST)
         formset = ResourceFormSet(request.POST)
         
@@ -45,47 +53,40 @@ def add_detail_to_order(request, pk):
             detail.order = order
             detail.save()
             
-            # Зберігаємо матеріали
+            # Зберігаємо ResourceUsage (ваші витратні матеріали)
             instances = formset.save(commit=False)
             for instance in instances:
                 if instance.quantity and instance.quantity > 0:
                     instance.detail = detail
+                    # Django знає, що це матеріал зі storage
                     instance.save()
             
             return redirect('main:order_detail', pk=order.pk)
     else:
-        # 2. Якщо це звичайний перехід (GET) або вибір пресета
         initial_detail = {}
         initial_resources = []
         
         if preset_id:
             preset = get_object_or_404(MaterialPreset, id=preset_id)
-            # Дані для основної форми
             initial_detail = {
                 'name': preset.detail_name,
                 'work_price': preset.work_price
             }
-            # Дані для списку матеріалів
+            # PresetItem також тепер посилається на Material зі storage
             for item in preset.items.all():
                 initial_resources.append({
                     'material': item.material, 
                     'quantity': item.quantity
                 })
         
-        # Створюємо форми з початковими даними (initial)
         form = DetailForm(initial=initial_detail)
         formset = ResourceFormSet(initial=initial_resources)
         
-        # Налаштовуємо кількість порожніх рядків
         if initial_resources:
             formset.extra = len(initial_resources) + 1
         else:
             formset.extra = 1
 
-    # 3. Цей блок відпрацює:
-    # - При першому заході (GET)
-    # - При виборі пресета (GET + preset_id)
-    # - ЯКЩО ФОРМА НЕВАЛІДНА (POST з помилками)
     presets = MaterialPreset.objects.all()
     return render(request, 'add_detail.html', {
         'form': form, 
@@ -95,9 +96,6 @@ def add_detail_to_order(request, pk):
     })
 
 
-from django.shortcuts import render, get_object_or_404, redirect
-from .models import Detail, Order
-from .forms import DetailForm, ResourceFormSet
 
 # ФУНКЦІЯ РЕДАГУВАННЯ ДЕТАЛІ
 def edit_detail(request, pk):
@@ -149,6 +147,11 @@ def delete_detail(request, pk):
     
     # Повертаємося на сторінку деталей замовлення
     return redirect('main:order_detail', pk=order_id)
+
+
+
+
+
 # ------ П Р Е С С Е Т И -------
 
 # Список усіх пресетів
