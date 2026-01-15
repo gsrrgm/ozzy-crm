@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if is_edit %}Редагування{% else %}Створення{% endif %} пресета</h2>
+    
+    <form method="post" class="mt-4">
+        {% csrf_token %}
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        {{ form.default_detail_name.label_tag }}
+                        {{ form.default_detail_name }}
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        {{ form.default_work_price.label_tag }}
+                        {{ form.default_work_price }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h4>Матеріали</h4>
+        <table class="table table-hover border">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50%;">Матеріал (Пошук)</th>
+                    <th style="width: 20%;">Кількість</th>
+                    <th style="width: 20%;">Ціна за од.</th>
+                    <th style="width: 10%;">Дія</th>
+                </tr>
+            </thead>
+            <tbody id="preset-items-body">
+                {% if preset.pk %}
+                    {% for item in preset.items.all %}
+                        {% include 'storage/partials/material_row.html' with material=item.material quantity=item.quantity %}
+                    {% endfor %}
+                {% endif %}
+                </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between">
+            <button type="button" 
+                    class="btn btn-outline-primary"
+                    hx-get="{% url 'preset:add_row' %}" 
+                    hx-target="#preset-items-body" 
+                    hx-swap="beforeend">
+                + Додати матеріал
+            </button>
+
+            <div class="actions">
+                <a href="{% url 'preset:manage_preset' %}" class="btn btn-secondary">Скасувати</a>
+                <button type="submit" class="btn btn-success">Зберегти пресет</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* Стиль для результатів пошуку, щоб вони "плавали" над таблицею */
+    .search-results {

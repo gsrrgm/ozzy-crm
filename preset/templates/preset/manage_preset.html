@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-primary mb-0">Шаблони робіт (Пресетси)</h3>
+            <p class="text-muted small">Керування готовими наборами матеріалів та цінами</p>
+        </div>
+        <a href="{% url 'preset:create_preset' %}" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-lg"></i> Створити пресет
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Назва пресета</th>
+                        <th>Назва роботи (деталі)</th>
+                        <th>Ціна роботи</th>
+                        <th>К-сть матеріалів</th>
+                        <th class="text-end pe-4">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for preset in preset %}
+                    <tr>
+                        <td class="ps-4">
+                            <span class="fw-bold">{{ preset.name }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ preset.default_detail_name|default:"—" }}</span>
+                        </td>
+                        <td>
+                            <span class="text-success fw-bold">{{ preset.default_work_price }} грн</span>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill bg-info text-dark">
+                                {{ preset.items.count }} поз.
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group shadow-sm">
+                                <a href="{% url 'preset:edit_preset' preset.pk %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal{{ preset.pk }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="deleteModal{{ preset.pk }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header border-0">
+                                    <h5 class="modal-title fw-bold">Видалити шаблон?</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Ви дійсно хочете видалити пресет <strong>"{{ preset.name }}"</strong>? 
+                                    Ця дія не вплине на вже створені замовлення.
+                                </div>
+                                <div class="modal-footer border-0">
+                                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Скасувати</button>
+                                    <a href="{% url 'preset:delete_preset' preset.pk %}" class="btn btn-danger btn-sm px-3">Видалити</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-layers fs-1 d-block mb-2"></i>
+                            У вас ще немає створених шаблонів. Створіть перший, щоб прискорити роботу!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <a href="{% url 'index' %}" class="btn btn-sm btn-outline-secondary">← До списку замовлень</a>
+    </div>
+</div>
+{% endblock %}

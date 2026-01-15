@@ -1,17 +1,10 @@
 from django.db import models
 
-
-
 class Category(models.Model):
-    name = models.CharField(max_length=100, verbose_name="Назва категорії")
-    # Зв'язок на самого себе для підкатегорій
+    name = models.CharField("Назва категорії", max_length=100)
     parent = models.ForeignKey(
-        'self', 
-        on_delete=models.CASCADE, 
-        null=True, 
-        blank=True, 
-        related_name='children',
-        verbose_name="Батьківська категорія"
+        'self', on_delete=models.CASCADE, null=True, blank=True, 
+        related_name='children', verbose_name="Батьківська категорія"
     )
     slug = models.SlugField(unique=True, blank=True)
 
@@ -23,8 +16,8 @@ class Category(models.Model):
         return f"{self.parent.name} > {self.name}" if self.parent else self.name
 
 class Brand(models.Model):
-    name = models.CharField(max_length=100, unique=True, verbose_name="Бренд/Виробник")
-    country = models.CharField(max_length=50, blank=True, verbose_name="Країна")
+    name = models.CharField("Бренд", max_length=100, unique=True)
+    country = models.CharField("Країна", max_length=50, blank=True)
 
     class Meta:
         verbose_name = "Бренд"
@@ -34,27 +27,25 @@ class Brand(models.Model):
         return self.name
 
 class Material(models.Model):
-    name = models.CharField(max_length=255, verbose_name="Назва матеріалу")
-    article = models.CharField(max_length=50, unique=True, verbose_name="Артикул/Код")
+    UNIT_CHOICES = [
+        ('pcs', 'шт'), ('l', 'л'), ('ml', 'мл'), 
+        ('kg', 'кг'), ('g', 'г'), ('m', 'м')
+    ]
+
+    name = models.CharField("Назва матеріалу", max_length=255)
+    article = models.CharField("Артикул", max_length=50, unique=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='materials')
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, related_name='materials')
-    price_per_unit = models.DecimalField(
-        max_digits=10, 
-        decimal_places=2, 
-        default=0, 
-        verbose_name="Ціна за одиницю"
-    )
-    unit = models.CharField(
-        max_length=10, 
-        choices=[('pcs', 'шт'), ('l', 'л'), ('kg', 'кг')], 
-        default='pcs',
-        verbose_name="Одиниці виміру"
-    )
-    min_limit = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Мін. залишок")
+    
+    # Залишок з точністю до 3 знаків (наприклад, 0.005 кг)
+    quantity = models.DecimalField("Залишок", max_digits=10, decimal_places=3, default=0)
+    price_per_unit = models.DecimalField("Ціна за од.", max_digits=10, decimal_places=2, default=0)
+    unit = models.CharField("Од. вим.", max_length=10, choices=UNIT_CHOICES, default='pcs')
+    min_limit = models.DecimalField("Мін. ліміт", max_digits=10, decimal_places=3, default=0)
 
     class Meta:
         verbose_name = "Матеріал"
         verbose_name_plural = "Матеріали"
 
     def __str__(self):
-        return f"[{self.brand}] {self.name}"
+        return f"{self.name} ({self.quantity} {self.get_unit_display()})"

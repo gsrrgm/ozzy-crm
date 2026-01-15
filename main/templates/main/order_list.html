@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container py-3 py-md-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold text-primary mb-1">Журнал заказ-нарядів</h4>
+            </div>
+            <a href="{% url 'main:create_order' %}"
+               class="btn btn-primary btn-lg shadow-sm px-4 rounded-pill">
+                <span class="d-inline">Новий заказ-наряд</span>
+            </a>
+        </div>
+        <div class="d-none d-md-block shadow-sm rounded-4 overflow-hidden border">
+            <table class="table table-hover align-middle mb-0 bg-white">
+                <thead class="bg-light text-uppercase h6">
+                    <tr>
+                        <th class="ps-4 text-black-50">Дата</th>
+                        <th class="text-black-50">Клієнт / Авто</th>
+                        <th class="text-black-50">Матеріали (інфо)</th>
+                        <th class="fw-bold text-black-50">Сума до сплати</th>
+                        <th class="text-end pe-4 text-black-50">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td class="ps-4 py-4">
+                                <div class="fw-medium text-muted">{{ order.created_at|date:"d.m.y" }}</div>
+                                <div class="badge text-black-50 smaller">{{ order.created_at|time:"H:i" }}</div>
+                            </td>
+                            <td class="py-1">
+                                <div class="fw-bold text-dark">{{ order.client_name }}</div>
+                                <span class="badge border text-dark px-4 py-1">{{ order.car_number }}</span>
+                            </td>
+                            <td class="py-1">
+                                <span class="text-muted">
+                                    {{ order.total_materials_price|floatformat:0 }}
+                                    <small>грн</small>
+                                </span>
+                            </td>
+                            <td class="py-1">
+                                <div class="fw-bold text-primary fs-6">
+                                    {{ order.total_work_price|stringformat:".2f" }}
+                                    <small class="fs-6">грн</small>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4 py-1">
+                                <a href="{% url 'main:order_detail' order.id %}"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-xs">Деталі</a>
+                                <a href="{% url 'main:delete_order' order.pk %}"
+                                   type="button" class="btn-close" disabled aria-label="Close"
+                                   onclick="return confirm('Видалити цей заказ-наряд? Це незворотно.')">
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="d-md-none px-2">
+            {% for order in orders %}
+                <div class="card mb-3 border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-secondary small fw-medium bg-light px-2 py-1 rounded">
+                                <i class="bi bi-clock me-1"></i>
+                                {{ order.created_at|date:"d.m" }} · {{ order.created_at|time:"H:i" }}
+                            </span>
+                            <span class="badge bg-primary-subtle text-primary border-0 rounded-pill px-3 py-2 fw-bold"
+                                  style="letter-spacing: 1px">{{ order.car_number }}</span>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-3 ps-1">{{ order.client_name }}</h5>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 text-center border-bottom border-primary border-2">
+                                    <small class="text-muted d-block text-uppercase mb-1"
+                                           style="font-size: 0.65rem;
+                                                  letter-spacing: 0.5px">До сплати</small>
+                                    <span class="fw-bold fs-5 text-dark">{{ order.total_order_work|floatformat:0 }}</span>
+                                    <small class="text-muted">грн</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 text-center">
+                                    <small class="text-muted d-block text-uppercase mb-1"
+                                           style="font-size: 0.65rem;
+                                                  letter-spacing: 0.5px">Матеріали</small>
+                                    <span class="fw-medium text-secondary fs-5">{{ order.total_order_materials|floatformat:0 }}</span>
+                                    <small class="text-muted">грн</small>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{% url 'main:order_detail' order.id %}"
+                           class="btn btn-white border w-100 py-3 rounded-3 fw-bold text-primary shadow-xs">
+                            Переглянути деталі
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center py-5">
+                    <div class="mb-3">
+                        <i class="bi bi-wind text-muted fs-1"></i>
+                    </div>
+                    <p class="text-muted">Журнал порожній. Тиша.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,19 @@
+[
+    {
+        "model": "storage.brand",
+        "pk": 1,
+        "fields": {
+            "name": "dyna", 
+            "country": "holand"
+        }
+    },
+    {
+        "model": "storage.brand",
+        "pk": 2,
+        "fields": {
+            "name": "3M", 
+            "country": "USA"
+        }
+    }
+
+]

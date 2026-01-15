@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block content %}
+    {% comment %} ------ ORDER INFO.  --------------------- {% endcomment %}
+    <div class="container-fluid mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="h4 fw-bold">
+                    Наряд #{{ order.pk }} <span class="text-muted fw-light">| {{ order.car_number }}</span>
+                </h2>
+                <p class="mb-0 text-secondary">{{ order.client_name }}</p>
+            </div>
+            <div>
+                <a href="{% url 'main:add_job_step1' order.pk %}"
+                   class="btn btn-primary">+ Додати роботу</a>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold">Виконувані роботи</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 40%">Деталь / Робота</th>
+                                    <th class="text-end">Робота (грн)</th>
+                                    <th class="text-end">Матеріали (грн)</th>
+                                    <th style="width: 50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for job in order.jobs.all %}
+                                    <tr>
+                                        <th>{{ job.name }}</th>
+                                        <th>{{ job.work_price }}</th>
+                                        <th>грн на матеріал</th>
+                                        <th>
+                                            <a href="{% url 'main:delete_job' job.pk %}"
+                                               type="button"
+                                               class="btn-close"
+                                               disabled
+                                               aria-label="Close"
+                                               onclick="return confirm('Ви точно хочете видалити цю роботу?')">
+                                            </a>
+                                            <a href="{% url 'main:add_materials_step2' job.pk %}"
+                                               type="button"
+
+                                               class="btn btn-primary">edite
+                                            </a>
+                                        </th>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4 bg-primary-subtle">
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold text-primary mb-3">🎨 Необхідні матеріали (Всього)</h5>
+                        {% if consolidated_materials %}
+                            <ul class="list-group list-group-flush bg-transparent">
+                                {% for item in consolidated_materials %}
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between px-0 py-2 border-primary-subtle">
+                                        <span>{{ item.material__name }}</span>
+                                        <span class="fw-bold badge bg-primary rounded-pill">{{ item.total_qty|floatformat:3 }} {{ item.material__unit }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-muted small">Поки що матеріали не додані</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h6 class="text-muted text-uppercase small ls-1">Підсумок</h6>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Робота:</span>
+                            <span class="fw-bold">{{ order.total_work_price }} грн</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Матеріали:</span>
+                            <span class="fw-bold">{{ order.total_materials_price }} грн</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fs-5">Разом:</span>
+                            <span class="fs-3 fw-bold text-success">{{ order.final_price }} грн</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        <a class="btn btn-sm btn-primary" href="{% url "main:order_list" %}">back</a>
+    </div>
+{% endblock %}

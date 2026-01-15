@@ -1,0 +1,66 @@
+[
+    {
+        "model": "storage.category",
+        "pk": 1,
+        "fields": {
+            "name": "Грунти",
+            "parent": null,
+            "slug": "grunty"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 2,
+        "fields": {
+            "name": "Лаки",
+            "parent": null,
+            "slug": "laky"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 3,
+        "fields": {
+            "name": "Додатки",
+            "parent": null,
+            "slug": "dodatky"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 4,
+        "fields": {
+            "name": "Затверджувачі",
+            "parent": null,
+            "slug": "zatverdjavachi"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 5,
+        "fields": {
+            "name": "Розчинники",
+            "parent": null,
+            "slug": "rozchinnyky"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 7,
+        "fields": {
+            "name": "Шпатлівка",
+            "parent": null,
+            "slug": "shpatlivka"
+        }
+    },
+    {
+        "model": "storage.category",
+        "pk": 8,
+        "fields": {
+            "name": "Абразиви",
+            "parent": null,
+            "slug": "abrasives"
+        }
+    }
+
+]

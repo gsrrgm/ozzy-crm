@@ -1,66 +1,75 @@
 from django.db import models
-from storage.models import Material
+from decimal import Decimal
+from django.db.models import Sum, F, DecimalField # <--- Обов'язкові імпорти для математики
 
-# class Material(models.Model):
-#     name = models.CharField(max_length=100)
-#     price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)
 
-#     def __str__(self):
-#         return self.name
+from storage.models import Material 
 
 class Order(models.Model):
-    client_name = models.CharField(max_length=100)
-    car_number = models.CharField(max_length=20)
+    STATUS_CHOICES = [
+        ('pending', 'В роботі'),
+        ('done', 'Виконано'),
+        ('paid', 'Оплачено'),
+        ('start', 'Створено'),
+    ]
+    
+    client_name = models.CharField("Клієнт", max_length=100)
+    car_number = models.CharField("Номер авто", max_length=20)
+    status = models.CharField("Статус", max_length=10, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Наряд"
+        verbose_name_plural = "Наряди"
+
+    def __str__(self):
+        return f"Наряд #{self.pk} - {self.car_number}"
 
     @property
-    def pure_work_price(self):
-        """Повертає суму роботи без вартості матеріалів"""
-        return float(self.total_order_work) - float(self.total_order_materials)
+    def total_work_price(self):
+        return sum((job.work_price for job in self.jobs.all()), start=Decimal(0))
 
     @property
-    def total_order_work(self):
-        return sum(d.work_price for d in self.details.all())
-
-    @property
-    def total_order_materials(self):
-        return sum(d.total_materials_cost for d in self.details.all())
+    def total_materials_price(self):
+        return sum((job.total_materials_cost for job in self.jobs.all()), start=Decimal(0))
 
     @property
     def final_price(self):
-        return float(self.total_order_work) + self.total_order_materials
-
-class Detail(models.Model):
-    order = models.ForeignKey(Order, related_name='details', on_delete=models.CASCADE)
-    name = models.CharField(max_length=100)
-    work_price = models.DecimalField(max_digits=10, decimal_places=2)
-
-    @property
-    def total_materials_cost(self):
-    # Зверніть увагу на .consumables — це має збігатися з related_name у ResourceUsage
-        total = sum(res.quantity * float(res.material.price_per_unit) for res in self.consumables.all())
-        return round(total, 2)
-
-    @property
-    def grand_total(self):
-        return float(self.work_price) + self.total_materials_cost
-
-class ResourceUsage(models.Model):
-    detail = models.ForeignKey(Detail, related_name='consumables', on_delete=models.CASCADE)
-    material = models.ForeignKey(Material, on_delete=models.PROTECT)
-    quantity = models.FloatField()
+        # Сума: Робота + Матеріали
+        return self.total_work_price + self.total_materials_price
 
 
-# пресетси материал
-class MaterialPreset(models.Model):
-    name = models.CharField(max_length=100, verbose_name="Назва пресета (напр. Лакування крила)")
-    detail_name = models.CharField(max_length=255, blank=True, null=True, verbose_name="Назва роботи")
-    work_price = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Ціна за роботу")
+class ServiceJob(models.Model):
+    order = models.ForeignKey(Order, related_name='jobs', on_delete=models.CASCADE)
+    name = models.CharField("Назва роботи", max_length=100)
+    work_price = models.DecimalField("Ціна роботи", max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        verbose_name = "Робота"
+        verbose_name_plural = "Роботи"
 
     def __str__(self):
         return self.name
 
-class PresetItem(models.Model):
-    preset = models.ForeignKey(MaterialPreset, on_delete=models.CASCADE, related_name='items')
-    material = models.ForeignKey(Material, on_delete=models.CASCADE)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Стандартна кількість")
+    @property
+    def total_materials_cost(self):
+        total = Decimal(0)
+        for usage in self.materials_used.all():
+            cost = usage.quantity * usage.material.price_per_unit 
+            total += cost
+        return total.quantize(Decimal("0.01"))
+    
+
+class JobMaterial(models.Model):
+    job = models.ForeignKey(ServiceJob, related_name='materials_used', on_delete=models.CASCADE)
+    material = models.ForeignKey(Material, on_delete=models.PROTECT, verbose_name="Матеріал")
+    quantity = models.DecimalField("Кількість", max_digits=10, decimal_places=3, default=0)
+
+    class Meta:
+        verbose_name = "Витрата матеріалу"
+        verbose_name_plural = "Витрати матеріалів"
+    
+    def __str__(self):
+        return f"{self.material.name} ({self.quantity})"
+    

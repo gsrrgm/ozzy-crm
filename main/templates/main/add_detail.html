@@ -1,0 +1,184 @@
+{% extends "base.html" %} 
+{% load widget_tweaks %} 
+{% block content %}
+
+
+
+{% comment %} ---- ADD DATAIL, WORK, MATERIALS ------ {% endcomment %}
+
+<div class="container">
+	<div
+		class="alert alert-primary py-1 mt-5"
+		role="alert">
+		A simple primary alert—check it out!
+	</div>
+	<div
+		class="btn-group btn-group-sm"
+		role="group"
+		aria-label="Basic outlined example">
+		<button
+			type="button"
+			class="btn disable btn-outline-primary">
+			Left
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-primary">
+			Middle
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-primary">
+			Right
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-primary">
+			Left
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-primary">
+			Left
+		</button>
+	</div>
+
+	{% comment %} form action {% endcomment %}
+
+	<div class="row mt-5">
+		{% comment %} add materials {% endcomment %}
+		<div class="col-lg-6">
+			<form method="post" action="">
+				<div class="row g-3">
+					<div class="col-sm-7">
+						
+							{{ form_material.material|add_class:"form-control d-inline form-control-sm"}}
+					</div>
+					<div class="col-sm">
+						
+							{{ form_material.quantity|add_class:"form-control form-control-sm d-inline ms-2"}}
+					</div>
+					<div class="col-sm">
+						<a
+							type="button"
+							class="btn btn-outline-primary w-100 btn-sm mx-2">
+							add
+						</a>
+					</div>
+					<ol class="list-group list-group-numbered ps-2">
+						<li
+							class="list-group-item d-flex justify-content-between align-items-center py-1">
+							<div class="ms-2 me-auto">
+								<div class="fw-bold">Subheading</div>
+							</div>
+							<span class="badge bg-primary rounded-pill me-2">14</span>
+							<button
+								type="button"
+								class="btn-close"
+								data-bs-dismiss="alert"
+								aria-label="Close"></button>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between align-items-center py-1">
+							<div class="ms-2 me-auto">
+								<div class="fw-bold">Subheading</div>
+							</div>
+							<span class="badge bg-primary rounded-pill me-2">14</span>
+							<button
+								type="button"
+								class="btn-close"
+								data-bs-dismiss="alert"
+								aria-label="Close"></button>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between align-items-center py-1">
+							<div class="ms-2 me-auto">
+								<div class="fw-bold">Subheading</div>
+							</div>
+							<span class="badge bg-primary rounded-pill me-2">14</span>
+							<button
+								type="button"
+								class="btn-close"
+								data-bs-dismiss="alert"
+								aria-label="Close"></button>
+						</li>
+					</ol>
+				</div>
+			</form>
+		</div>
+
+		{% comment %} add details {% endcomment %}
+		<div class="col-lg-6 ps-5">
+			<form method="post" action="">
+				{% csrf_token %}
+				<div class="row mb-3">
+					<div class="col-lg-8 d-flex">
+						<label class="form-label col-sm-3 col-form-label float-end"
+							>name detail</label
+						>
+						{{ form.name|add_class:"form-control" }}
+					</div>
+				</div>
+				<div class="row mb-3">
+					<div class="col-lg-8 d-flex">
+						<label
+							class="form-label col col-sm-3 col-form-label"
+							for=""
+							>price
+						</label>
+						{{ form.work_price|add_class:"form-control" }}
+					</div>
+				</div>
+				<div class="row mb-3">
+					<div class="col-lg-8 d-flex align-item-center" >
+						<label
+							class="form-label col col-sm-3 col-form-label"
+							for=""
+							>cost material
+						</label>
+						<div class="float-end w-100">
+
+							<h4 class="text-black-50 float-end">0.00 uah</h4>
+						</div>
+					</div>
+				</div>
+				<button
+					type="submit"
+					class="btn btn-primary">
+					Зберегти
+				</button>
+			</form>
+		</div>
+	</div>
+
+	{% comment %} button form {% endcomment %}
+
+	<div
+		class="btn-group mt-5"
+		role="group"
+		aria-label="Basic example">
+		<a
+			type="button"
+			class="btn btn-primary me-3"
+			href="{% url 'main:order_detail' order.pk %}">
+			back
+		</a>
+		<button
+			type="button"
+			class="btn btn-primary me-3">
+			SAVE
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-primary me-3">
+			SAVE TEMPLATE
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline-danger">
+			clear
+		</button>
+	</div>
+</div>
+
+{% endblock %}

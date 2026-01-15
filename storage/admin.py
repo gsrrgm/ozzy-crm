@@ -1,17 +1,19 @@
 from django.contrib import admin
-from .models import Category, Brand, Material
+from .models import Material, Category, Brand
 
+# Реєструємо Категорію
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'parent')
-    prepopulated_fields = {'slug': ('name',)}
+    list_display = ['name']
 
+# Реєструємо Бренд
 @admin.register(Brand)
 class BrandAdmin(admin.ModelAdmin):
-    list_display = ('name', 'country')
+    list_display = ['name']
 
+# Реєструємо Матеріал
 @admin.register(Material)
 class MaterialAdmin(admin.ModelAdmin):
-    list_display = ('name', 'article', 'category', 'brand', 'unit')
-    search_fields = ('name', 'article')
-    list_filter = ('category', 'brand')
+    list_display = ['name', 'brand', 'category', 'price_per_unit', 'unit']
+    search_fields = ['name']
+    list_filter = ['category', 'brand']

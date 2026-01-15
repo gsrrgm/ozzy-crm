@@ -1,0 +1,26 @@
+<div class="list-group shadow-lg border-0">
+    {% for m in materials %}
+    <button type="button" 
+            class="list-group-item list-group-item-action py-3"
+            hx-get="{% url 'storage:get_material_row' m.id %}"
+            hx-target="closest material_row .material-row"
+            hx-swap="outerHTML"
+            hx-trigger="changed"
+            >
+            
+        <div class="d-flex w-100 justify-content-between">
+            <h6 class="mb-1"><strong>{{ m.brand.name }}</strong> {{ m.name }}</h6>
+            <small class="text-primary fw-bold">{{ m.price_per_unit }} грн</small>
+        </div>
+        <p class="mb-1 small text-muted">Артикул: {{ m.article }} | Од: {{ m.get_unit_display }}</p>
+    </button>
+    {% empty %}
+    <div class="list-group-item text-muted text-center py-3">Товарів не знайдено</div>
+
+    {% endfor %}
+
+    <div class="material-row">
+        
+    </div>
+    
+</div>

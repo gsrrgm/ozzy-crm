@@ -18,9 +18,11 @@ from django.contrib import admin
 from django.urls import path, include
 
 from main import views
+
 urlpatterns = [
     path('admin/', admin.site.urls, name="admin"),
-    path('', views.index, name='index' ),
+    path('', include('main.urls', namespace='main' )), # Краще перенести це всередину main.urls
     path('main/', include('main.urls', namespace='main')),
-    path('changem/', include('changem.urls', namespace='changem_app')),
+    path('storage/', include('storage.urls', namespace='storage')), # Було storage_app
+    path('preset/', include('preset.urls', namespace='preset')),    # Було preset_app
 ]

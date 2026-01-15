@@ -1,0 +1,15 @@
+<option value="" selected>--- Результати пошуку ---</option>
+
+{% for material in results %}
+    <option value="{{ material.id }}">
+        {# Формат: [Артикул] Назва (Бренд) — Ціна #}
+        [{{ material.article }}] {{ material.name }} ({{ material.brand.name }}) 
+        — {{ material.price_per_unit|floatformat:0 }} грн / {{ material.get_unit_display }}
+    </option>
+{% empty %}
+    {% if request.GET.q %}
+        <option disabled>Ничого не знайдено по запиту "{{ request.GET.q }}"</option>
+    {% else %}
+        <option disabled>Почніть вводити назву або артикул...</option>
+    {% endif %}
+{% endfor %}

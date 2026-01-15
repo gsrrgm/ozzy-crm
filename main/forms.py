@@ -1,72 +1,58 @@
 from django import forms
-from django.forms import inlineformset_factory
-from .models import Order, Detail, ResourceUsage, Material, MaterialPreset, PresetItem
+from formset.renderers.bootstrap import FormRenderer
+from dal import autocomplete
 
+# ПРИБРАЛИ: from formset.utils import FormMixin <-- Цього більше не треба
+
+from .models import ServiceJob, JobMaterial, Order
+from storage.models import Material
+
+
+# --- ДОДАЙ ЦЕЙ КЛАС (Повертаємо OrderForm) ---
 class OrderForm(forms.ModelForm):
     class Meta:
         model = Order
-        fields = ['client_name', 'car_number']
-        labels = {
-            'client_name': 'ПІБ Клієнта',
-            'car_number': 'Держ. номер авто',
-        }
+        fields = [
+            "client_name",
+            "car_number",
+            "status",
+        ]  # Перевір, чи ці поля у тебе в моделі
         widgets = {
-            'client_name': forms.TextInput(attrs={'placeholder': 'Іванов Іван'}),
-            'car_number': forms.TextInput(attrs={'placeholder': 'AA 1234 BB'}),
+            "auto": forms.TextInput(attrs={"class": "form-control"}),
+            "owner": forms.TextInput(attrs={"class": "form-control"}),
+            "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         }
 
-class DetailForm(forms.ModelForm):
+
+class ServiceJobForm(forms.ModelForm):
+    default_renderer = FormRenderer()
+
     class Meta:
-        model = Detail
-        fields = ['name', 'work_price']
-        labels = {
-            'name': 'Назва роботи або вузла',
-            'work_price': 'Ціна за роботу (грн)',
+        model = ServiceJob
+        fields = ["name", "work_price"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "work_price": forms.NumberInput(attrs={"class": "form-control"}),
         }
 
-# --- НОВИЙ КЛАС ДЛЯ РЯДКА МАТЕРІАЛІВ ---
-class ResourceUsageForm(forms.ModelForm):
+
+class JobMaterialForm(forms.ModelForm):
     class Meta:
-        model = ResourceUsage
+        model = JobMaterial
         fields = ('material', 'quantity')
-    
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Робимо кількість необов'язковою, щоб форма не видавала помилку
-        self.fields['quantity'].required = False
-        # Можна також додати placeholder
-        self.fields['quantity'].widget.attrs.update({'placeholder': '0.00'})
-
-# Оновлений формсет
-ResourceFormSet = inlineformset_factory(
-    Detail, 
-    ResourceUsage,
-    form=ResourceUsageForm,  # Вказуємо нашу кастомну форму
-    fields=('material', 'quantity'),
-    extra=1,                 # 1 порожнє поле за замовчуванням
-    can_delete=True,         # Краще залишити True для гнучкості
-    labels={
-        'material': 'Оберіть матеріал',
-        'quantity': 'Кількість',
-    }
-)
-
-
-# ----- ПРЕССЕТИ МАТЕРІАЛІВ -----
-class MaterialPresetForm(forms.ModelForm):
-    class Meta:
-        model = MaterialPreset
-        fields = ['name', 'detail_name', 'work_price']
-        labels = {
-            'name': 'Назва шаблону',
-            'detail_name': 'Назва роботи (яка підставиться в деталь)',
-            'work_price': 'Ціна роботи (грн)',
+        widgets = {
+            'material': autocomplete.ModelSelect2(
+                url='storage:material-autocomplete', # Посилаємось на storage
+                attrs={
+                    'data-placeholder': 'Почніть вводити назву...',
+                    'data-minimum-input-length': 0, # 0 = показувати список одразу при кліку
+                    'class': 'form-control',
+                    'data-theme': 'bootstrap-5'
+                }
+            ),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.1'}),
         }
 
-PresetItemFormSet = inlineformset_factory(
-    MaterialPreset, 
-    PresetItem,
-    fields=('material', 'quantity'),
-    extra=1,
-    can_delete=True
-)
+
+
+

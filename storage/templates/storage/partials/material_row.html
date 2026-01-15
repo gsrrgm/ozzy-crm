@@ -1,0 +1,31 @@
+<div class="material-form-row row mb-2 align-items-center">
+    <input type="hidden" name="form-{{ index }}-material" value="{{ material.id|default:'' }}">
+    
+    <div class="col-md-6 position-relative">
+        <input type="text" 
+               class="form-control" 
+               placeholder="Пошук матеріалу..."
+               value="{% if material %}{{ material.brand.name }} {{ material.name }}{% endif %}"
+               hx-get="{% url 'storage:search_materials' %}"
+               hx-trigger="keyup changed delay:300ms"
+               hx-target="next .search-results"
+               name="material_display_{{ index }}">
+        <div class="search-results"></div>
+    </div>
+
+    <div class="col-md-3">
+        <input type="number" 
+               name="form-{{ index }}-quantity" 
+               value="{{ quantity|default:'1.00'|stringformat:".2f" }}" 
+               step="0.01" 
+               class="form-control quantity-field">
+    </div>
+
+    <div class="col-md-2 text-end">
+        <span class="price-display">{{ material.price_per_unit|default:'0.00' }}</span> грн
+    </div>
+
+    <div class="col-md-1 text-center">
+        <button type="button" class="btn btn-link text-danger remove-row-btn">❌</button>
+    </div>
+</div>
