@@ -35,6 +35,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    
     'dal',
     'dal_select2',
     'django.contrib.admin',
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     'main',
     'storage',
     'preset',
+    'django.contrib.humanize'
 ]
 
 MIDDLEWARE = [
@@ -123,7 +125,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru-ru'
 
 TIME_ZONE = 'UTC'
 
@@ -149,4 +151,8 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 FORMSET_DEFAULT_RENDERER = 'formset.renderers.bootstrap.FormRenderer'
+
+USE_THOUSAND_SEPARATOR = True
+THOUSAND_SEPARATOR = ' '  # Тут стоїть пробіл
+NUMBER_GROUPING = 3
 
