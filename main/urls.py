@@ -41,9 +41,10 @@ urlpatterns = [
     # 🛠 РОБОТИ (JOBS)
     # ==========================================
     path('order/<int:pk>/add-catalog-job/', views.add_job_from_catalog, name='add_job_from_catalog'),
-    path('order/<int:pk>/add-job/', views.create_job, name='create_job'), # Змінив new_job на add-job для краси
+    # path('order/<int:pk>/add-job/', views.create_job, name='create_job'), # Змінив new_job на add-job для краси
     path('job/<int:pk>/delete/', views.delete_job, name='delete_job'),
-    path('order/<int:pk>/add-complex-job/', views.add_complex_job, name='add_complex_job'),
+    # path('order/<int:pk>/add-complex-job/', views.add_complex_job, name='add_complex_job'),
+    # path('order/<int:pk>/add_defect_plus_complex_job/', views.add_defect_plus_complex_job, name='add_defect_plus_complex_job'),
 
     # ==========================================
     # 🎨 МАТЕРІАЛИ (WIZARD STEP 2)

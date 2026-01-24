@@ -17,6 +17,12 @@
             <li class="nav-item">
                 <button class="nav-link"
                         data-bs-toggle="tab"
+                        data-bs-target="#defect"
+                        type="button">Дефектовка</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
                         data-bs-target="#painting"
                         type="button">🎨 Фарбування</button>
             </li>
@@ -43,6 +49,9 @@
             <div class="tab-pane fade show active" id="info" role="tabpanel">
                 {% include 'main/orders/includes/order_tabs/tab_info.html' %}
             </div>
+            <div class="tab-pane fade" id="defect" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_defect.html' %}
+            </div>
             <div class="tab-pane fade" id="painting" role="tabpanel">
                 {% include 'main/orders/includes/order_tabs/tab_painting.html' %}
             </div>
@@ -57,7 +66,7 @@
             </div>
         </div>
     </div>
-    {% include 'main/orders/includes/order_tabs/modal_add_job.html' %}
+
 {% endblock %}
 {% block scripts %}
     <script>
@@ -121,7 +130,7 @@
     });
 
     </script>
-    <script>
+   <script>
 document.addEventListener("DOMContentLoaded", function() {
     // 1. Дивимось, чи є "хвіст" в URL (наприклад, #assembly)
     var hash = window.location.hash;
@@ -141,6 +150,6 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 });
-    </script>
+    </script> 
 
 {% endblock scripts %}

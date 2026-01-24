@@ -76,16 +76,21 @@ def order_detail(request, pk):
     assembly_work = calc_work('assembly')
     assembly_total = assembly_work 
 
+    # Дефектовка
+    defect_work = calc_work('defect')
+    defect_total = defect_work
+
     # 📦 Запчастини (з окремої моделі SparePart)
     parts_total = order.parts.aggregate(
         total=Coalesce(Sum(F('price') * F('quantity'), output_field=DecimalField()), Decimal(0))
     )['total']
 
     # 💰 ЗАГАЛЬНА СУМА
-    grand_total = paint_total + body_total + assembly_total + parts_total
+    grand_total = paint_total + body_total + assembly_total + parts_total + defect_total
 
     # Збираємо словник для шаблону
     totals = {
+        'defect': {'defect': defect_work, 'sum': defect_total },
         'paint': {'work': paint_work, 'mat': paint_mat, 'sum': paint_total},
         'body': {'work': body_work, 'mat': body_mat, 'sum': body_total},
         'assembly': {'work': assembly_work, 'sum': assembly_total},

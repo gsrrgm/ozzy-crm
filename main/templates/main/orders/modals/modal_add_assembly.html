@@ -3,12 +3,16 @@
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title"><i class="bi bi-tools"></i> Додати роботу</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" 
+                class="btn-close btn-close-white" 
+                data-bs-dismiss="modal"
+                ></button>
             </div>
             
-            <form method="post" action="{% url 'main:add_complex_job' order.pk %}">
+            <form method="post" action="{% url 'main:add_job_from_catalog' order.pk %}">
                 {% csrf_token %}
                 <div class="modal-body">
+                    <input type="hidden" name="category" value="assembly">
                     
                     <div class="mb-4">
                         <label class="form-label fw-bold text-dark">Оберіть деталь</label>

@@ -161,9 +161,9 @@ class LaborCatalogAdminForm(forms.ModelForm):
 class LaborCatalogAdmin(admin.ModelAdmin):
     form = LaborCatalogAdminForm # Підключаємо нашу форму
     
-    list_display = ['name', 'price_ri', 'price_da', 'price_paint']
+    list_display = ['name', 'price_ri', 'price_da', 'price_paint', 'price_defect']
     search_fields = ['name']
-    list_editable = ['price_ri', 'price_da', 'price_paint']
+    list_editable = ['price_ri', 'price_da', 'price_paint', 'price_defect']
     
     # Перевизначаємо метод збереження
     def save_model(self, request, obj, form, change):

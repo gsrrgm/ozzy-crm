@@ -1,4 +1,5 @@
 from decimal import Decimal
+from pyexpat import model
 from django.db import models
 from django.db.models import Sum, F, DecimalField
 from django.db.models.functions import Coalesce
@@ -123,6 +124,7 @@ class Order(models.Model):
 # ==========================================
 
 class ServiceJob(models.Model):
+    
     CATEGORY_CHOICES = [
         ('painting', '🎨 Фарбування'),
         ('bodywork', '🔨 Рихтування'),
@@ -218,7 +220,10 @@ class SparePart(models.Model):
 
 class LaborCatalog(models.Model):
     name = models.CharField("Назва деталі/вузла", max_length=100, unique=True)
-    
+
+    # ---ДЕФЕКТОВКА---
+    price_defect = models.DecimalField("Дефектовка", max_digits=10, decimal_places=2, default=0 )
+
     # --- АРМАТУРКА ---
     price_ri = models.DecimalField("Зняти/Поставити (З/В)", max_digits=10, decimal_places=2, default=0)
     price_da = models.DecimalField("Розібрати/Зібрати (Р/З)", max_digits=10, decimal_places=2, default=0)
