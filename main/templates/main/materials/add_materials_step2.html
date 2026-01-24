@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+{% load l10n %}
+
+{% block content %}
+    <div class="container mt-4">
+        
+        <div class="card mb-3 border-primary border-opacity-25 shadow-sm">
+            <div class="card-header bg-primary bg-opacity-10 py-2 d-flex justify-content-between align-items-center">
+                <small class="fw-bold text-primary text-uppercase">⚡ Швидкі шаблони</small>
+                <a href="{% url 'admin:preset_jobpreset_add' %}"
+                   target="_blank"
+                   class="text-decoration-none small text-primary">
+                    <i class="bi bi-plus-circle"></i> Новий (через адмінку)
+                </a>
+            </div>
+            <div class="card-body p-2">
+                <div class="d-flex flex-wrap gap-2">
+                    {% for preset in presets %}
+                        <div class="btn-group btn-group-sm" role="group">
+                            <form action="{% url 'main:apply_preset' job.pk preset.pk %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="btn btn-outline-secondary"
+                                        title="Додати матеріали: {{ preset.name }}">{{ preset.name }}</button>
+                            </form>
+                            <a href="{% url 'admin:preset_jobpreset_change' preset.pk %}"
+                               target="_blank"
+                               class="btn btn-outline-secondary text-muted"
+                               title="Редагувати склад">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'main:delete_preset' job.pk preset.pk %}"
+                               class="btn btn-outline-danger"
+                               onclick="return confirm('Точно видалити шаблон {{ preset.name }}?');"
+                               title="Видалити назавжди">&times;
+                            </a>
+                        </div>
+                    {% empty %}
+                        <small class="text-muted ps-2">Шаблонів ще немає.</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <a href="{% url 'main:order_detail' job.order.pk %}"
+           class="btn btn-primary w-100 btn-lg shadow mb-3">✅ Завершити і вийти
+        </a>
+
+        {% if added_materials %}
+            <div class="card mb-4 border-success border-opacity-25 bg-success bg-opacity-10">
+                <div class="card-body p-2">
+                    <form action="{% url 'main:save_preset' job.pk %}"
+                          method="post"
+                          class="row g-2 align-items-center">
+                        {% csrf_token %}
+                        <div class="col-auto">
+                            <span class="small fw-bold text-success"><i class="bi bi-save"></i> Зберегти набір:</span>
+                        </div>
+                        <div class="col">
+                            <input type="text"
+                                   name="preset_name"
+                                   class="form-control form-control-sm"
+                                   placeholder="Назва нового шаблону (напр. Крило ауді)..."
+                                   required>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-success">Створити</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+        
+        <hr>
+
+        <div class="container px-0">
+            <div class="card shadow-sm border-0">
+                
+                <div class="card-header bg-primary">
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form.media }}
+
+                        <div class="row align-items-end g-2">
+                            
+                            <div class="col-12 col-md-6">
+                                <label class="fw-bold text-muted small mb-1">Матеріал</label>
+                                <div class="w-100">
+                                    {{ form.material }}
+                                </div>
+                                {% if form.material.errors %}
+                                    <div class="text-danger small mt-1">{{ form.material.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-дп-8 col-md-3">
+                                <label class="fw-bold text-light small mb-1">Кількість</label>
+                                <input type="number"
+                                       name="quantity"
+                                       id="id_quantity"
+                                       class="form-control"
+                                       step="0.001"
+                                       placeholder="0.000"
+                                       value="{{ form.quantity.value|default:''|unlocalize }}"
+                                       required>
+                                {% if form.quantity.errors %}
+                                    <div class="text-danger small mt-1">{{ form.quantity.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-4 col-md-3">
+                                <button type="submit" class="btn btn-outline-light w-100">
+                                    <i class="bi bi-plus-lg"></i> Додати
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <table class="table table-hover table-sm mb-0 px-2 align-middle">
+                    <thead class="table-light ">
+                        <tr>
+                            <th class="text-primary ps-4">#</th>
+                            <th class="text-primary">Матеріал</th>
+                            <th style="width: 120px;" class="text-center text-primary">К-сть</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in added_materials %}
+                            <tr>
+                                <td class="text-secondary ps-4">{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="fw-bold text-secondary">{{ item.material.name }}</span>
+                                </td>
+                                
+                                <td>
+                                    <input type="number"
+                                           step="0.001"
+                                           name="qty"
+                                           value="{{ item.quantity|unlocalize }}"
+                                           class="form-control form-control-sm text-center fw-bold text-primary"
+                                           hx-post="{% url 'main:update_material_qty' item.pk %}"
+                                           hx-trigger="change delay:500ms"
+                                           hx-swap="none"
+                                           hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+                                </td>
+                                
+                                <td class="text-end ">
+                                    <a href="{% url 'main:delete_material_step2' item.pk %}"
+                                       class="text-danger me-2"
+                                       style="font-size: 1.2rem; text-decoration: none;"
+                                       title="Видалити">&times;</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-5">
+                                    <i class="bi bi-basket display-6 d-block mb-3 opacity-50"></i>
+                                    <span>Список матеріалів порожній.<br>Знайдіть матеріал зверху та натисніть "Додати".</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Скрипт для фокусу на поле кількості після вибору в DAL
+        document.addEventListener('DOMContentLoaded', function() {
+            // Перевіряємо, чи завантажився Django jQuery (який йде з адмінкою/DAL)
+            if (window.django && window.django.jQuery) {
+                // select2:select - це подія бібліотеки Select2, яку використовує DAL
+                window.django.jQuery(document).on('select2:select', function (e) {
+                    // Трохи зачекаємо і переведемо фокус
+                    setTimeout(function() {
+                        document.getElementById('id_quantity').focus();
+                    }, 100);
+                });
+            }
+        });
+    </script>
+    
+    <style>
+        .select2-container .select2-selection--single {
+            height: 38px !important; /* Висота як у Bootstrap input */
+            border: 1px solid #dee2e6 !important;
+            padding: 5px 0;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px !important;
+        }
+    </style>
+{% endblock %}

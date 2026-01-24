@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container mt-4">
+        <a href="{% url 'main:client_list' %}"
+           class="btn btn-outline-secondary btn-sm mb-3">
+            <i class="bi bi-arrow-left"></i> До списку клієнтів
+        </a>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card shadow border-0 bg-light">
+                    <div class="card-body text-center">
+                        <div class="display-1 text-secondary mb-2">
+                            <i class="bi bi-person-circle"></i>
+                        </div>
+                        <h3 class="card-title fw-bold">{{ client.first_name }} {{ client.last_name }}</h3>
+                        <hr>
+                        <div class="d-grid gap-2 text-start">
+                            <div class="p-2 bg-white rounded shadow-sm">
+                                <small class="text-muted d-block">Телефон</small>
+                                <a href="tel:{{ client.phone }}"
+                                   class="text-decoration-none fs-5 fw-bold">
+                                    <i class="bi bi-telephone-fill text-success"></i> {{ client.phone }}
+                                </a>
+                            </div>
+                            <div class="card shadow-sm mt-3">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">🚗 Автопарк клієнта</h5>
+                                </div>
+                                <div class="list-group list-group-flush">
+                                    {% for car in client.cars.all %}
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="fw-bold fs-5">{{ car.license_plate }}</div>
+                                                <div class="text-muted small">{{ car.brand }} {{ car.model }} ({{ car.year }} р.)</div>
+                                                {% if car.vin %}<div class="text-secondary" style="font-size: 0.8rem;">VIN: {{ car.vin }}</div>{% endif %}
+                                            </div>
+                                            <div>
+                                                <a href="#" class="btn btn-sm btn-outline-secondary">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    {% empty %}
+                                        <div class="p-4 text-center text-muted">
+                                            <i class="bi bi-car-front display-6 mb-2"></i>
+                                            <p>У клієнта поки немає доданих авто.</p>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% comment %} ------ MODAL ----- {% endcomment %}
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#addCarModal">
+                                <i class="bi bi-plus-lg"></i> Додати авто
+                            </button>
+                            <div class="modal fade" id="addCarModal" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Додати новий автомобіль</h5>
+                                            <button type="button"
+                                                    class="btn-close"
+                                                    data-bs-dismiss="modal"
+                                                    aria-label="Close"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'main:add_car_to_client' client.pk %}">
+                                            <div class="modal-body">
+                                                {% csrf_token %}
+                                                <div class="mb-3">{{ car_form.as_p }}</div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+                                                <button type="submit" class="btn btn-success">Зберегти авто</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% comment %} END MODAL {% endcomment %}
+                            <div class="p-2 bg-white rounded shadow-sm">
+                                <small class="text-muted d-block">Всього заїздів</small>
+                                <span class="fs-5 fw-bold">{{ total_orders }}</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 d-grid gap-2">
+                            <a href="#" class="btn btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Редагувати
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                {% comment %} modal order {% endcomment %}
+                <div class="modal fade"
+                     id="addOrderModal"
+                     tabindex="-1"
+                     aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Новий наряд для {{ client.last_name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form method="post"
+                                  action="{% url 'main:create_order_api' client.pk %}"
+                                  id="createOrderForm">
+                                <div class="modal-body">
+                                    {% csrf_token %}
+                                    <div id="orderErrors" class="alert alert-danger d-none"></div>
+                                    {% if order_form %}
+                                        {{ order_form.as_p }}
+                                    {% else %}
+                                        <div class="alert alert-warning">
+                                            <i class="bi bi-exclamation-triangle"></i>
+                                            У клієнта немає автомобілів! Спочатку додайте авто.
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+                                    {% if order_form %}
+                                        <button type="submit" class="btn btn-success">Створити наряд</button>
+                                    {% else %}
+                                        <button type="button" class="btn btn-success" disabled>Створити наряд</button>
+                                    {% endif %}
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% comment %} <div class="modal fade" id="addOrderModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Додати новий наряд</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form method="post" action="{% url 'main:add_order_to_client' client.pk %}">
+                                <div class="modal-body">
+                                    {% csrf_token %}
+                                    <div class="mb-3">{{ order_form.as_p }}</div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+                                    <button type="submit" class="btn btn-success">Зберегти наряд</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div> {% endcomment %}
+                {% comment %} END MODAL {% endcomment %}
+                <div class="order_header d-flex justify-content-between align-items-md-center">
+                    <h4 class="mb-3 text-primary fw-bold">Замовлення</h4>
+                    <button type="button"
+                            class="btn btn-outline-primary mb-4"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addOrderModal">
+                        <i class="bi bi-plus-lg"></i> Додати наряд
+                    </button>
+                </div>
+                <div class="shadow rounded-3 border overflow-hidden">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="text-center">№</th>
+                                <th scope="col">авто</th>
+                                <th scope="col" class="text-end">статус</th>
+                                <th scope="col" class="text-end pe-5">дія</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in client.orders.all %}
+                                <tr>
+                                    <th class="text-center fw-lighter  ">{{ order.id }}</th>
+                                    <th>
+                                        <small class="my-0 text-muted fw-lighter d-block font-monospace text-uppercase lh-1">{{ order.car.license_plate }}</small>
+                                        <small class="text-muted lh-1">{{ order.car.brand }} {{ order.car.model }}</small>
+                                    </th>
+                                    <th>
+                                        <div class="text-end">
+                                            {% if order.status == 'new' %}
+                                                <span class="badge bg-danger rounded-pill mb-1">Новий</span>
+                                            {% elif order.status == 'pending' %}
+                                                <span class="badge bg-warning text-dark rounded-pill mb-1">В роботі</span>
+                                            {% elif order.status == 'done' %}
+                                                <span class="badge bg-success rounded-pill mb-1">Готово</span>
+                                            {% endif %}
+                                            <div class="small text-muted">{{ order.created_at|date:"d.m.Y" }}</div>
+                                        </th>
+                                        <th class="text-end pe-3">
+                                            <div class="btn-group">
+                                                <a href="{% url 'main:order_detail' order.id %}"
+                                                   class="btn btn-sm btn-outline-primary border-0"
+                                                   title="Деталі">
+                                                    <i class="bi bi-chevron-right fs-5"></i>
+                                                </a>
+                                                <a href="{% url 'main:delete_order' order.pk %}"
+                                                   class="btn btn-outline-danger border-0"
+                                                   onclick="return confirm('Видалити?')"
+                                                   title="Видалити">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </a>
+                                            </div>
+                                        </th>
+                                    </tr>
+                                {% empty %}
+                                    <div class="list-group-item p-4 text-center text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        У цього клієнта ще немає замовлень.
+                                    </div>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endblock content %}
+    {% block scripts %}
+        <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // 1. Шукаємо форму
+        const orderForm = document.getElementById('createOrderForm');
+        const orderErrorDiv = document.getElementById('orderErrors');
+
+        // ПЕРЕВІРКА: Якщо форми немає на сторінці - виходимо, щоб не було помилок
+        if (!orderForm) {
+            console.log("Форма createOrderForm не знайдена на цій сторінці");
+            return;
+        }
+
+        // 2. Вішаємо слухача подій
+        orderForm.addEventListener('submit', function(e) {
+            
+            // 🔥 ГОЛОВНИЙ МОМЕНТ: Зупиняємо стандартну відправку
+            e.preventDefault(); 
+            console.log("JS перехопив відправку форми!"); // Для перевірки в консолі
+
+            const formData = new FormData(this);
+            const url = this.action; 
+
+            fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log("Успіх! Переходимо на:", data.redirect_url);
+                    window.location.href = data.redirect_url; 
+                } else {
+                    orderErrorDiv.classList.remove('d-none');
+                    // Виводимо першу помилку
+                    const errorMsg = data.errors ? Object.values(data.errors)[0] : "Невідома помилка";
+                    orderErrorDiv.innerText = errorMsg;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+
+    });
+        </script>
+    {% endblock scripts %}

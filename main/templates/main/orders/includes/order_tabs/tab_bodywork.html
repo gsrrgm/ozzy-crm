@@ -1,0 +1,80 @@
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h5 class="text-secondary">🔨 Рихтувальні роботи</h5>
+    <button type="button"
+            class="btn btn-primary btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#addBodyworkJobModal"
+            data-category="bodywork">
+        <i class="bi bi-plus-lg"></i> Додати рихтування
+    </button>
+</div>
+<div class="list-group">
+    {% for job in order.jobs.all %}
+        {% if job.category == 'bodywork' %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span class="fw-bold">{{ job.name }}</span>
+                <span class="badge bg-warning text-dark rounded-pill">{{ job.work_price }} грн</span>
+                <a href="{% url 'main:delete_job' job.pk %}"
+                   class="text-danger opacity-50 hover-opacity-100"
+                   title="Видалити роботу"
+                   onclick="return confirm('Видалити цю роботу?')">
+                    <i class="bi bi-x-circle-fill fs-5"></i>
+                </a>
+            </div>
+        {% endif %}
+    {% endfor %}
+</div>
+{# modal bodywork#}
+<div class="modal fade" id="addBodyworkJobModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">🎨 Додати рихтування</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <form method="post" action="{% url 'main:add_job_from_catalog' order.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    
+                    <input type="hidden" name="category" value="bodywork">
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Деталь</label>
+                        <input type="text" name="part_name" list="catalogListPaint" class="form-control fw-bold" placeholder="Пошук..." required autocomplete="off">
+                        <datalist id="catalogListPaint">
+                            {% for item in catalog %}
+                                <option value="{{ item.name }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+
+                    {% comment %} <div class="card bg-light border-0 mb-3">
+                        <div class="card-body p-2 text-center">
+                            <div class="btn-group w-100 mb-1" role="group">
+                                <input type="radio" class="btn-check" name="loc_side" id="p_side_none" value="" checked>
+                                <label class="btn btn-outline-secondary btn-sm" for="p_side_none">-</label>
+                                <input type="radio" class="btn-check" name="loc_side" id="p_side_l" value="Лів.">
+                                <label class="btn btn-outline-secondary btn-sm" for="p_side_l">Лів.</label>
+                                <input type="radio" class="btn-check" name="loc_side" id="p_side_r" value="Прав.">
+                                <label class="btn btn-outline-secondary btn-sm" for="p_side_r">Прав.</label>
+                            </div>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="loc_pos" id="p_pos_none" value="" checked>
+                                <label class="btn btn-outline-secondary btn-sm" for="p_pos_none">-</label>
+                                <input type="radio" class="btn-check" name="loc_pos" id="p_pos_f" value="Передн.">
+                                <label class="btn btn-outline-secondary btn-sm" for="p_pos_f">Пер.</label>
+                                <input type="radio" class="btn-check" name="loc_pos" id="p_pos_r" value="Задн.">
+                                <label class="btn btn-outline-secondary btn-sm" for="p_pos_r">Зад.</label>
+                            </div>
+                        </div>
+                    </div> {% endcomment %}
+
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary w-100">Додати</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

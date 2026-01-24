@@ -1,0 +1,81 @@
+<div class="modal fade" id="addAssemblyJobModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-tools"></i> Додати роботу</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <form method="post" action="{% url 'main:add_complex_job' order.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-dark">Оберіть деталь</label>
+                        <input type="text" name="part_name" class="form-control form-control-lg" list="catalogList" placeholder="Почніть писати (напр. Двері...)" required autocomplete="off">
+                        
+                        <datalist id="catalogList">
+                            {% for item in catalog %}
+                                <option value="{{ item.name }}">
+                            {% endfor %}
+                        </datalist>
+                        <div class="form-text">Ціни підтягнуться автоматично з довідника</div>
+                    </div>
+
+                    <div class="card bg-light border-0 mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted small fw-bold text-uppercase mb-3">Операції</h6>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="do_ri" id="check_ri" checked>
+                                <label class="form-check-label" for="check_ri">
+                                    Зняти / Поставити (З/В)
+                                </label>
+                            </div>
+                            
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="do_da" id="check_da">
+                                <label class="form-check-label" for="check_da">
+                                    Розібрати / Зібрати (Р/З)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Дія з деталлю:</label>
+                        <div class="btn-group w-100" role="group">
+                            
+                            <input type="radio" class="btn-check" name="action_type" id="act_simple" value="simple" checked>
+                            <label class="btn btn-outline-secondary" for="act_simple">
+                                <i class="bi bi-check2"></i> Норм
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="action_type" id="act_repair" value="repair">
+                            <label class="btn btn-outline-warning" for="act_repair">
+                                <i class="bi bi-hammer"></i> Ремонт
+                            </label>
+
+                            <input type="radio" class="btn-check" name="action_type" id="act_replace" value="replace">
+                            <label class="btn btn-outline-danger" for="act_replace">
+                                <i class="bi bi-box-seam"></i> Заміна
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch p-3 border rounded">
+                        <input class="form-check-input" type="checkbox" name="needs_painting" id="paintCheck">
+                        <label class="form-check-label fw-bold ps-2" for="paintCheck">
+                            <i class="bi bi-palette text-primary"></i> Потрібне фарбування?
+                        </label>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="btn btn-info text-white fw-bold">Виконати</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

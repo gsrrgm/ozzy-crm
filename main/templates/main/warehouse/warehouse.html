@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-secondary"><i class="bi bi-box-seam"></i> Склад запчастин</h3>
+            <p class="text-muted small mb-0">Тут знаходяться деталі, які не прив'язані до активних нарядів.</p>
+        </div>
+        <button class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#addWarehouseItemModal">
+            <i class="bi bi-plus-lg"></i> Додати позицію
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-2">
+            <form method="get" class="d-flex gap-2">
+                <input type="text" name="q" class="form-control border-0 bg-light" placeholder="Пошук деталі (назва)..." value="{{ query|default:'' }}">
+                <button type="submit" class="btn btn-primary px-4">Знайти</button>
+                {% if query %}
+                    <a href="{% url 'main:warehouse' %}" class="btn btn-outline-secondary">Скинути</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-secondary text-uppercase small">
+                    <tr>
+                        <th class="ps-3">Назва</th>
+                        <th>Стан</th>
+                        <th class="text-center">К-сть</th>
+                        <th class="text-end">Закупка</th>
+                        <th class="text-end">Продаж</th>
+                        <th class="text-end pe-3">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td class="ps-3 fw-bold text-dark">
+                            {{ item.name }}
+                        </td>
+                        <td>
+                            {% if item.condition == 'new' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success">Нова</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary">Б/У</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border">{{ item.quantity }} шт</span>
+                        </td>
+                        <td class="text-end text-muted small">
+                            {{ item.purchase_price|floatformat:0|default:"-" }} <small>грн</small>
+                        </td>
+                        <td class="text-end fw-bold text-primary">
+                            {{ item.price|floatformat:0 }} <small>грн</small>
+                        </td>
+                        <td class="text-end pe-3">
+                            <a href="{% url 'main:delete_part' item.pk %}" 
+                               class="btn btn-sm btn-link text-danger"
+                               onclick="return confirm('Видалити цю деталь зі складу?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            
+                            </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            Склад порожній або нічого не знайдено.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addWarehouseItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Нова позиція на склад</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'main:create_warehouse_item' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Назва деталі</label>
+                        <input type="text" name="name" class="form-control" required placeholder="Напр. Фара ліва BMW X5">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Стан</label>
+                            <select name="condition" class="form-select">
+                                <option value="new">Нова</option>
+                                <option value="used">Б/У</option>
+                            </select>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Кількість</label>
+                            <input type="number" name="quantity" class="form-control" value="1" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Ціна Закупівлі</label>
+                            <input type="number" step="0.01" name="purchase_price" class="form-control" placeholder="0.00">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Ціна Продажу</label>
+                            <input type="number" step="0.01" name="price" class="form-control" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="status" value="stock">
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="btn btn-success">Зберегти на склад</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container py-3 py-md-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
+            <div>
+                <h4 class="fw-bold text-primary mb-1">Кліенти</h4>
+            </div>
+            {% comment %} <a href="{% url 'main:create_car' %}" {% endcomment %}
+               class="btn btn-primary shadow-sm px-4 rounded-pill">
+                <i class="bi bi-plus-lg"></i><span class="">Новий кліент</span>
+            </a>
+        </div>
+        <div class="shadow-sm rounded-4 border overflow-hidden">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" class="d-none d-sm-table-cell ps-3">#</th>
+                        <th scope="col">Статус</th>
+                        <th scope="col">Авто</th>
+                        <th scope="col" class="d-none d-md-table-cell">Клієнт</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Tел</th>
+                        <th scope="col" class="text-end pe-3">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for car in cars %}
+                        <tr>
+                            <td class="fw-bold ps-3 d-none d-sm-table-cell">{{ order.id }}</td>
+                            <td>
+                                {% if order.status == 'new' %}
+                                    <span class="badge bg-danger rounded-pill">Новий</span>
+                                {% elif order.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark rounded-pill">В роботі</span>
+                                {% elif order.status == 'done' %}
+                                    <span class="badge bg-success rounded-pill">Готово</span>
+                                {% else %}
+                                    <span class="badge bg-secondary rounded-pill">{{ order.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ order.car.license_plate }}</div>
+                                <div class="small text-muted" style="font-size: 0.8rem; line-height: 1.1;">
+                                    {{ car.owner }} {{ order.car.model }}
+                                </div>
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <div>{{ car.brand }} {{ car.model }}</div>
+                            </td>
+                            <td class="small text-secondary d-none d-sm-table-cell">
+                                {% if car.vin %}
+                                    <a href="tel:{{ car.license_plate }}"
+                                       class="text-decoration-none small text-secondary">
+                                        <i class="bi bi-telephone"></i> {{ car.license_plate }}
+                                    </a>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="#"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-clipboard-x display-6"></i>
+                                <p class="mt-2">Замовлень поки немає</p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

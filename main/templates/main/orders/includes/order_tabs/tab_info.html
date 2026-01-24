@@ -1,0 +1,137 @@
+{% load humanize %}
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0 text-secondary">📋 Паспорт замовлення</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {# dashbord #}
+                    <li class="list-group-item px-0 mt-2 border-0">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Поточний етап</small>
+                        <form method="post"
+                              action="{% url 'main:update_stage' order.pk %}"
+                              class="d-flex gap-2 mt-1">
+                            {% csrf_token %}
+                            <select name="stage"
+                                    class="form-select form-select-sm"
+                                    onchange="this.form.submit()">
+                                {% for code, label in order.STAGE_CHOICES %}
+                                    <option value="{{ code }}" {% if order.stage == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </li>
+                    {# dashbord #}
+                    <li class="list-group-item px-0">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Автомобіль</small>
+                        <div class="fs-5 fw-bold text-dark">{{ order.car.license_plate }}</div>
+                        <div class="text-secondary">{{ order.car.brand }} {{ order.car.model }}</div>
+                        <div class="small text-muted">VIN: {{ order.car.vin|default:"---" }}</div>
+                    </li>
+                    <li class="list-group-item px-0">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Власник авто</small>
+                        {% if order.car.owner %}
+                            <div>{{ order.car.owner.last_name }} {{ order.car.owner.first_name }}</div>
+                            <a href="tel:{{ order.car.owner.phone }}"
+                               class="text-decoration-none small">
+                                <i class="bi bi-telephone"></i> {{ order.car.owner.phone }}
+                            </a>
+                        {% else %}
+                            <div class="text-muted">Не вказано</div>
+                        {% endif %}
+                    </li>
+                    <li class="list-group-item px-0">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Замовник (Платник)</small>
+                        <div>{{ order.client.last_name }} {{ order.client.first_name }}</div>
+                        <a href="tel:{{ order.client.phone }}"
+                           class="text-decoration-none small">
+                            <i class="bi bi-telephone"></i> {{ order.client.phone }}
+                        </a>
+                    </li>
+                    <li class="list-group-item px-0 pb-0">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Коментар / Скарга</small>
+                        <p class="fst-italic bg-light p-2 rounded small mt-1">{{ order.description|default:"Без опису" }}</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">💰 Фінансовий підсумок</h5>
+                <span class="badge bg-white text-primary fs-6">{{ totals.grand|floatformat:0|intcomma }} грн</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-secondary small text-uppercase">
+                        <tr>
+                            <th>Етап робіт</th>
+                            <th class="text-end">Робота</th>
+                            <th class="text-end">Матеріали</th>
+                            <th class="text-end fw-bold">Сума</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-2">
+                                    <i class="bi bi-palette"></i> Фарбування
+                                </span>
+                            </td>
+                            <td class="text-end">{{ totals.paint.work|floatformat:0|intcomma }}</td>
+                            <td class="text-end">{{ totals.paint.mat|floatformat:0|intcomma }}</td>
+                            <td class="text-end fw-bold">{{ totals.paint.sum|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="badge bg-warning bg-opacity-10 text-warning p-2 rounded-2">
+                                    <i class="bi bi-hammer"></i> Рихтування
+                                </span>
+                            </td>
+                            <td class="text-end">{{ totals.body.work|floatformat:0|intcomma }}</td>
+                            <td class="text-end">{{ totals.body.mat|floatformat:0|intcomma }}</td>
+                            <td class="text-end fw-bold">{{ totals.body.sum|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="badge bg-info bg-opacity-10 text-info p-2 rounded-2">
+                                    <i class="bi bi-wrench"></i> Арматурка
+                                </span>
+                            </td>
+                            <td class="text-end">{{ totals.assembly.work|floatformat:0|intcomma }}</td>
+                            <td class="text-end text-muted">-</td>
+                            <td class="text-end fw-bold">{{ totals.assembly.sum|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="badge bg-success bg-opacity-10 text-success p-2 rounded-2">
+                                    <i class="bi bi-box-seam"></i> Запчастини
+                                </span>
+                            </td>
+                            <td class="text-end text-muted">-</td>
+                            <td class="text-end text-muted">-</td>
+                            <td class="text-end fw-bold">{{ totals.parts|floatformat:0|intcomma }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="bg-light">
+                        <tr class="fs-5">
+                            <td colspan="3"
+                                class="text-end text-uppercase fw-bold text-secondary pt-3">Всього до сплати:</td>
+                            <td class="text-end fw-bold text-success pt-3">
+                                {{ totals.grand|floatformat:2|intcomma }} <small class="fs-6 text-muted">грн</small>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="card-footer bg-white text-end">
+                <button class="btn btn-outline-dark btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Друкувати кошторис
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                Замовлення #{{ order.id }} <span class="text-muted fs-5">{{ order.car }}</span>
+            </h4>
+            <span class="badge bg-primary">{{ order.get_status_display }}</span>
+        </div>
+        <ul class="nav nav-tabs mb-3" id="orderTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active"
+                        data-bs-toggle="tab"
+                        data-bs-target="#info"
+                        type="button">ℹ️ Інфо</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#painting"
+                        type="button">🎨 Фарбування</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#bodywork"
+                        type="button">🔨 Рихтування</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#assembly"
+                        type="button">🔧 Арматурка</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#parts"
+                        type="button">📦 Запчастини</button>
+            </li>
+        </ul>
+        <div class="tab-content" id="orderTabsContent">
+            <div class="tab-pane fade show active" id="info" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_info.html' %}
+            </div>
+            <div class="tab-pane fade" id="painting" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_painting.html' %}
+            </div>
+            <div class="tab-pane fade" id="bodywork" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_bodywork.html' %}
+            </div>
+            <div class="tab-pane fade" id="assembly" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_assembly.html' %}
+            </div>
+            <div class="tab-pane fade" id="parts" role="tabpanel">
+                {% include 'main/orders/includes/order_tabs/tab_parts.html' %}
+            </div>
+        </div>
+    </div>
+    {% include 'main/orders/includes/order_tabs/modal_add_job.html' %}
+{% endblock %}
+{% block scripts %}
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Знаходимо модалку
+        const jobModal = document.getElementById('addJobModal');
+        
+        if (jobModal) {
+            jobModal.addEventListener('show.bs.modal', function(event) {
+                // 1. Кнопка, яка викликала модалку
+                const button = event.relatedTarget;
+                
+                // 2. Дістаємо категорію з кнопки (напр. 'bodywork')
+                const category = button.getAttribute('data-category');
+                
+                // 3. Знаходимо поле Select всередині форми
+                // Django зазвичай дає йому id="id_category"
+                const categorySelect = jobModal.querySelector('#id_category');
+                
+                // 4. Встановлюємо значення
+                if (categorySelect && category) {
+                    categorySelect.value = category;
+                    
+                    // (Опціонально) Можна зробити поле сірим, щоб не міняли вручну
+                    // categorySelect.style.pointerEvents = 'none';
+                    // categorySelect.style.backgroundColor = '#e9ecef';
+                }
+            });
+        }
+
+
+        // --- 2. 🔥 НОВИЙ КОД: Відкриття вкладки після перезавантаження ---
+        // Читаємо хеш з URL (наприклад, #bodywork)
+        let hash = window.location.hash; 
+        
+        if (hash) {
+            // Шукаємо кнопку, яка відкриває цю вкладку
+            // Додаємо "-tab", бо у Bootstrap кнопки мають ID типу "bodywork-tab"
+            let triggerEl = document.querySelector(hash + '-tab');
+            
+            if (triggerEl) {
+                // Активуємо вкладку (Bootstrap 5 API)
+                let tab = new bootstrap.Tab(triggerEl);
+                tab.show();
+            }
+        }
+        
+        // Додатково: коли клікаєш на вкладку, змінюй URL (щоб можна було кинути лінк колезі)
+        const tabLinks = document.querySelectorAll('button[data-bs-toggle="tab"]');
+        tabLinks.forEach(btn => {
+            btn.addEventListener('shown.bs.tab', function (e) {
+                // e.target - це активна вкладка
+                // Беремо її ID (наприклад, #bodywork) і пишемо в браузер
+                const id = e.target.getAttribute('data-bs-target');
+                history.replaceState(null, null, id);
+            });
+        });
+        
+
+    
+    });
+
+    </script>
+    <script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Дивимось, чи є "хвіст" в URL (наприклад, #assembly)
+    var hash = window.location.hash;
+    
+    if (hash) {
+        // 2. Шукаємо кнопку, яка відкриває цей ID
+        // Bootstrap 5 використовує атрибут data-bs-target
+        var triggerEl = document.querySelector('button[data-bs-target="' + hash + '"]');
+        
+        if (triggerEl) {
+            // 3. Ініціалізуємо вкладку і відкриваємо її
+            var tab = new bootstrap.Tab(triggerEl);
+            tab.show();
+            
+            // 4. (Опціонально) Прокручуємо до вкладок, щоб було видно
+            triggerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+});
+    </script>
+
+{% endblock scripts %}

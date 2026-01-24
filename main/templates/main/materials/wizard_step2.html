@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'main:order_detail' job.order.pk %}">Наряд #{{ job.order.pk }}</a></li>
+            <li class="breadcrumb-item active">Матеріали: {{ job.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">🧪 Використані матеріали</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Матеріал</th>
+                                <th class="text-center">Кількість</th>
+                                <th class="text-end">Ціна</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in added_materials %}
+                            <tr>
+                                <td>{{ item.material.name }}</td>
+                                <td class="text-center">
+                                    <input type="number" step="0.01" value="{{ item.quantity }}" 
+                                           class="form-control form-control-sm d-inline-block text-center" 
+                                           style="width: 80px;"
+                                           hx-post="{% url 'main:update_material_qty' item.pk %}"
+                                           hx-trigger="change"
+                                           name="qty">
+                                    <small class="text-muted">{{ item.material.unit }}</small>
+                                </td>
+                                <td class="text-end">{{ item.material.price_per_unit }} грн</td>
+                                <td class="text-end">
+                                    <a href="{% url 'main:delete_material_step2' item.pk %}" class="text-danger"><i class="bi bi-x-lg"></i></a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted">Матеріали ще не додані</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                         <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#savePresetModal">
+                            <i class="bi bi-save"></i> Зберегти як шаблон
+                        </button>
+                        
+                        <h5 class="mb-0 text-success">Всього матеріалів: {{ job.total_materials_cost }} грн</h5>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Додати матеріал вручну</h6>
+                    <form method="post" class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <div class="col-md-6">
+                            {{ form.material }} </div>
+                        <div class="col-md-3">
+                            {{ form.quantity }} </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-success w-100">Додати</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-header bg-warning bg-gradient text-dark fw-bold">
+                    <i class="bi bi-lightning-charge"></i> Швидкі шаблони
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for preset in presets %}
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ preset.name }}</strong>
+                            <div class="small text-muted">{{ preset.items.count }} компонентів</div>
+                        </div>
+                        <div class="btn-group">
+                            <a href="{% url 'main:apply_preset' job.pk preset.pk %}" class="btn btn-sm btn-light border text-primary fw-bold">
+                                Застосувати
+                            </a>
+                            <a href="{% url 'main:delete_preset' job.pk preset.pk %}" class="btn btn-sm btn-light border text-danger" onclick="return confirm('Видалити цей шаблон?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="p-3 text-center text-muted small">Немає збережених шаблонів</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <a href="{% url 'main:order_detail' job.order.pk %}#painting" class="btn btn-secondary w-100 py-2">
+                    <i class="bi bi-arrow-left"></i> Повернутись в наряд
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="savePresetModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Зберегти набір як шаблон</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{% url 'main:save_preset' job.pk %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <label>Назва шаблону (напр. "Капот під лак")</label>
+                    <input type="text" name="preset_name" class="form-control" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/htmx.org@1.9.6"></script>
+{% endblock %}
