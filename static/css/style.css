@@ -29,3 +29,38 @@
     /* Щоб рядки матеріалів не перекривали випадаючі списки один одного */
     .material-form-row { position: relative; }
     .material-form-row:focus-within { z-index: 1000; }
+
+
+
+
+    /* --- 1. Плавна поява сторінки --- */
+    body {
+        opacity: 0; /* Спочатку сторінка невидима */
+        transition: opacity 0.3s ease-in-out; /* Плавність зміни прозорості */
+    }
+    body.loaded {
+        opacity: 1; /* Коли клас added, стає видимою */
+    }
+
+    /* --- 2. Анімація повідомлень (Alerts) --- */
+    .alert.fade {
+        /* Анімуємо ВСЕ: прозорість, висоту, відступи */
+        transition: all 1s ease-in-out; 
+        opacity: 0; 
+    }
+    
+    /* Стан, коли повідомлення ВИДИМЕ */
+    .alert.fade.show {
+        opacity: 1;
+    }
+
+    /* Стан, коли повідомлення ЗНИКАЄ (Bootstrap забрав клас .show) */
+    /* Ми змушуємо його схлопнутися в нуль */
+    .alert:not(.show) {
+        max-height: 0;
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border: none;
+        overflow: hidden; /* Ховаємо текст */
+    }

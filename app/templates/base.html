@@ -1,52 +1,49 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="uk">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ozzy Garage CRM</title>
-    
     <meta name="description" content="CRM система для управління автосервісом">
     <meta name="keywords" content="CRM, автосервіс, ремонт, клієнти">
-    
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
-      crossorigin="anonymous"
-    />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
-
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+          crossorigin="anonymous" />
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+          rel="stylesheet" />
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-
-    <style>/* Плавність при завантаженні */
-body {
-    opacity: 0;
-    transition: opacity 0.3s ease-in-out;
-}
-body.loaded {
-    opacity: 1;
-}</style>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+            crossorigin="anonymous"></script>
+   
     {% block head %}
     {% endblock head %}
     {% block style %}
-    
-    {% endblock style%}
+    {% endblock style %}
   </head>
   <body>
     <nav class="navbar navbar-expand-md bg-white border-bottom sticky-top py-2 shadow-sm">
       <div class="container-fluid">
-        <a class="navbar-brand fw-bold text-dark fs-4" href="#" style="letter-spacing: -0.5px">
+        <a class="navbar-brand fw-bold text-dark fs-4"
+           href="#"
+           style="letter-spacing: -0.5px">
           <span class="text-primary">VOLVO</span><span class="fw-light text-secondary">SERVICE</span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup">
+        <button class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarNavAltMarkup">
           <span class="navbar-toggler-icon"></span>
         </button>
-
-        <div class="collapse navbar-collapse justify-content-end" id="navbarNavAltMarkup">
+        <div class="collapse navbar-collapse justify-content-end"
+             id="navbarNavAltMarkup">
           <div class="navbar-nav">
             <a class="nav-link" href="{% url "main:dashboard" %}">dashbord</a>
             <a class="nav-link" href="{% url 'main:client_list' %}">clients</a>
@@ -58,29 +55,59 @@ body.loaded {
         </div>
       </div>
     </nav>
-
-    <div class="container p-sm-0 mt-4">
-        {% block content %}
-        {% endblock content %}
+    {#.error messedge #}
+    <div class="container mt-3">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm"
+               role="alert">
+            {{ message }}
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
     </div>
-
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
-      crossorigin="anonymous"
-    ></script>
-    {% block extra_js %}
-    {% endblock %}
+    {#.end error messedge #}
+    <div class="container p-sm-0 mt-4">
+      {% block content %}
+      {% endblock content %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+            crossorigin="anonymous"></script>
+    {% block extra_js %}{% endblock %}
+    {% block scripts %}{% endblock %}
     
-    {% block scripts %}
-    {% endblock %}
-    <script>
-    // Робить плавну появу сторінки
+   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
     document.addEventListener("DOMContentLoaded", function() {
+        
+        // --- 1. Показуємо сторінку (ефект Fade In) ---
         document.body.classList.add('loaded');
+
+
+        // --- 2. Авто-закриття повідомлень ---
+        setTimeout(function() {
+            // Знаходимо всі повідомлення
+            var alerts = document.querySelectorAll('.alert');
+            
+            alerts.forEach(function(alert) {
+                // Використовуємо Bootstrap, щоб запустити процес закриття
+                var bsAlert = new bootstrap.Alert(alert);
+                
+                // Ця команда прибирає клас .show
+                // Після цього спрацьовує наш CSS (блок .alert:not(.show))
+                // І повідомлення плавно зникає і згортається
+                bsAlert.close();
+            });
+        }, 5000); // 3000 мілісекунд = 3 секунди паузи перед зникненням
     });
 
-    // Робить плавне зникнення перед переходом (клік по посиланням)
+    // --- 3. Ефект зникнення при переході на іншу сторінку ---
     window.addEventListener('beforeunload', function() {
         document.body.style.opacity = '0';
     });

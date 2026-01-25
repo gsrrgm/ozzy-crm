@@ -124,6 +124,12 @@ class Order(models.Model):
 # ==========================================
 
 class ServiceJob(models.Model):
+
+    STATUS_CHOICES = [
+        ('start', '🔵 почато'),
+        ('worked', '🟡 в роботі'),
+        ('end', '🟢 зробленно'),
+    ]
     
     CATEGORY_CHOICES = [
         ('painting', '🎨 Фарбування'),
@@ -134,7 +140,7 @@ class ServiceJob(models.Model):
     ]  
 
     order = models.ForeignKey(Order, related_name='jobs', on_delete=models.CASCADE)
-    name = models.CharField("Назва роботи", max_length=100)
+    name = models.CharField("Назва роботи", choices=STATUS_CHOICES, max_length=100)
     work_price = models.DecimalField("Ціна роботи", max_digits=10, decimal_places=2, default=0)
     category = models.CharField("Категорія", max_length=20, choices=CATEGORY_CHOICES, default='defect')
 
