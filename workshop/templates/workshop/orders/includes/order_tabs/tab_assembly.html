@@ -1,0 +1,86 @@
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="text-secondary fw-bold mb-0">🛠 Роботи по кузову</h5>
+            <button class="btn btn-info text-white btn-sm shadow-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addAssemblyJobModal">
+                <i class="bi bi-plus-lg"></i> Додати роботу
+            </button>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="list-group list-group-flush">
+                {% for job in order.jobs.all %}
+                    {% if job.category == 'assembly' %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-light text-dark border rounded-circle"
+                                      style="width: 30px;
+                                             height: 30px;
+                                             line-height: 24px">{{ forloop.counter }}</span>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">{{ job.name }}</h6>
+                                    <small class="text-muted">Арматурні роботи</small>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-4">
+                                <span class="fw-bold text-dark">{{ job.work_price|floatformat:0 }} грн</span>
+                                <a href="{% url 'main:delete_job' job.pk %}"
+                                   class="text-danger opacity-50 hover-opacity-100"
+                                   title="Видалити роботу"
+                                   onclick="return confirm('Видалити цю роботу?')">
+                                    <i class="bi bi-x-circle-fill fs-5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                {% if not totals.assembly.sum %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-tools fs-1 opacity-25"></i>
+                        <p class="mt-2">Роботи ще не додані</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                <span class="text-uppercase small fw-bold text-muted">Всього по арматурці:</span>
+                <span class="fs-5 fw-bold text-info">{{ totals.assembly.sum|floatformat:0 }} грн</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm mb-3 bg-primary bg-gradient text-white">
+            <div class="card-body">
+                <h6 class="fw-bold">
+                    <i class="bi bi-search"></i> Треба запчастина?
+                </h6>
+                <p class="small opacity-75 mb-3">Перевір, чи немає кліпс або молдингів на складі.</p>
+                <a href="{% url 'main:warehouse' %}"
+                   target="_blank"
+                   class="btn btn-light btn-sm w-100 text-primary fw-bold">
+                    Відкрити склад <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold small text-uppercase">
+                <i class="bi bi-check2-square text-success"></i> Чек-лист
+            </div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item">
+                    <input class="form-check-input me-1" type="checkbox">
+                    Скласти всі болти в коробочки
+                </li>
+                <li class="list-group-item">
+                    <input class="form-check-input me-1" type="checkbox">
+                    Заклеїти фішки малярним скотчем
+                </li>
+                <li class="list-group-item">
+                    <input class="form-check-input me-1" type="checkbox">
+                    Перевірити зазори перед фарбуванням
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% include 'main/orders/modals/modal_add_assembly.html' %}

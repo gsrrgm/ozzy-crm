@@ -1,0 +1,134 @@
+{% extends 'layouts/base_detail.html' %}
+
+{# === 1. ЗАГОЛОВОК (Бренд + Модель) === #}
+{% block title %}
+    {{ car.brand }} {{ car.model }}
+{% endblock %}
+
+{# === 2. ПІДЗАГОЛОВОК (Номер + Рік) === #}
+{% block subtitle %}
+    <span class="badge bg-secondary fs-6">{{ car.license_plate }}</span>
+    {% if car.year %}
+        <span class="text-muted ms-2">({{ car.year }} р.)</span>
+    {% endif %}
+{% endblock %}
+
+{# === 3. КНОПКИ ДІЙ (Редагувати) === #}
+{% block actions %}
+    <button 
+        hx-get="#" 
+        hx-target="#modal-content-placeholder" 
+        data-bs-toggle="modal" 
+        data-bs-target="#universalModal"
+        class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil"></i> Редагувати
+    </button>
+{% endblock %}
+
+{# === 4. ЛІВА КОЛОНКА (Інфо-картка) === #}
+{% block info_card %}
+    <ul class="list-group list-group-flush">
+        <li class="list-group-item px-0">
+            <small class="text-muted d-block mb-1">Власник</small>
+            {% if car.owner %}
+                <a href="{% url 'workshop:client_detail' car.owner.pk %}" class="fw-bold text-decoration-none">
+                    <i class="bi bi-person"></i> {{ car.owner.first_name }} {{ car.owner.last_name }}
+                </a>
+                <div class="small text-muted mt-1">{{ car.owner.phone }}</div>
+            {% else %}
+                <span class="text-danger small">Немає власника</span>
+            {% endif %}
+        </li>
+
+        <li class="list-group-item px-0">
+            <small class="text-muted d-block mb-1">VIN код</small>
+            {% if car.vin %}
+                <code class="text-dark bg-light px-2 py-1 rounded border">{{ car.vin }}</code>
+            {% else %}
+                <span class="text-muted small">-</span>
+            {% endif %}
+        </li>
+
+        <li class="list-group-item px-0">
+            <small class="text-muted d-block mb-1">Колір</small>
+            {{ car.color|default:"-" }}
+        </li>
+
+        <li class="list-group-item px-0">
+            <small class="text-muted d-block mb-1">Клас (Прайс)</small>
+            {% if car.car_class %}
+                <span class="badge bg-info text-dark">{{ car.car_class.name }}</span>
+            {% else %}
+                <span class="text-muted small">Не вказано</span>
+            {% endif %}
+        </li>
+    </ul>
+{% endblock %}
+
+{# === 5. ПРАВА КОЛОНКА (Історія нарядів) === #}
+{% block related_content %}
+    
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">📜 Історія ремонтів</h5>
+            
+            <button 
+                hx-get="{% url 'workshop:create_order' %}?car={{ car.pk }}" 
+                hx-target="#modal-content-placeholder" 
+                data-bs-toggle="modal" 
+                data-bs-target="#universalModal"
+                class="btn btn-primary btn-sm">
+                <i class="bi bi-file-earmark-plus"></i> Новий наряд
+            </button>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light small text-muted">
+                        <tr>
+                            <th># Наряду</th>
+                            <th>Дата</th>
+                            <th>Статус</th>
+                            <th>Опис</th>
+                            <th class="text-end">Сума</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in car.orders.all %}
+                        <tr style="cursor: pointer;" onclick="window.location='{% url 'workshop:order_detail' order.pk %}'">
+                            <td class="fw-bold text-primary">#{{ order.pk }}</td>
+                            <td>{{ order.created_at|date:"d.m.Y" }}</td>
+                            <td>
+                                {% if order.status == 'done' %}
+                                    <span class="badge bg-success">Виконано</span>
+                                {% elif order.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">В роботі</span>
+                                {% elif order.status == 'paid' %}
+                                    <span class="badge bg-info text-dark">Оплачено</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ order.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-truncate" style="max-width: 200px;">
+                                {{ order.description|truncatechars:30 }}
+                            </td>
+                            <td class="text-end fw-bold">
+                                {{ order.final_price }} грн
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-folder2-open display-6 d-block mb-3"></i>
+                                Історія ремонтів поки що порожня
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

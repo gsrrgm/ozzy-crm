@@ -1,0 +1,23 @@
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>Робота</th>
+            <th>Деталь</th>
+            <th>Варіант</th>
+            <th class="text-end">Ціна</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for job in jobs_list %} <tr>
+            <td>{{ job.operation.name }}</td>
+            <td>{{ job.element_item.name }}</td>
+            <td>{{ job.operation_modifier.name }}</td>
+            <td class="text-end">{{ job.price }} грн</td>
+        </tr>
+        {% endfor %}
+        <tr class="table-light fw-bold">
+            <td colspan="3" class="text-end">Всього за етап:</td>
+            <td class="text-end">{{ total_sum }} грн</td>
+        </tr>
+    </tbody>
+</table>

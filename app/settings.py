@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
+import sys
 from dotenv import load_dotenv
 
 load_dotenv()  # Ця команда завантажує змінні з .env
@@ -38,17 +39,23 @@ INSTALLED_APPS = [
     
     'dal',
     'dal_select2',
+    'crispy_forms',
+    'crispy_bootstrap5',
+    
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
     'formset',
     'widget_tweaks',
     'main',
     'storage',
     'preset',
+    'workshop',
+
     'django.contrib.humanize'
 ]
 
@@ -102,6 +109,11 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT'),
     }
 }
+# if 'test' in sys.argv:
+#     DATABASES['default'] = {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': ':memory:',  # База буде створена прямо в оперативній пам'яті
+#     }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -155,4 +167,7 @@ FORMSET_DEFAULT_RENDERER = 'formset.renderers.bootstrap.FormRenderer'
 USE_THOUSAND_SEPARATOR = True
 THOUSAND_SEPARATOR = ' '  # Тут стоїть пробіл
 NUMBER_GROUPING = 3
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"
 

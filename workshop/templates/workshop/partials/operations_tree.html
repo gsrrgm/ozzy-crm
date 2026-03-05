@@ -1,0 +1,28 @@
+<div class="accordion accordion-flush border rounded shadow-sm" id="opsAccordion">
+    {% for op in operations %}
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed py-2 fw-bold bg-light" type="button" 
+                    data-bs-toggle="collapse" data-bs-target="#op-{{ op.id }}">
+                {{ op.name }}
+            </button>
+        </h2>
+        <div id="op-{{ op.id }}" class="accordion-collapse collapse" data-bs-parent="#opsAccordion">
+            <div class="list-group list-group-flush">
+                {% for mod in op.modifiers.all %}
+                <label class="list-group-item d-flex justify-content-between align-items-center cursor-pointer">
+                    <div class="py-1">
+                        <input class="form-check-input me-2" type="checkbox" 
+                               name="selected_jobs" 
+                               value="{{ op.id }}-{{ mod.id }}">
+                        <span>{{ mod.name }}</span>
+                    </div>
+                </label>
+                {% empty %}
+                <div class="list-group-item text-muted small">Немає варіантів для цієї роботи</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>

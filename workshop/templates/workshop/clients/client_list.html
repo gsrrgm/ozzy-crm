@@ -1,0 +1,53 @@
+{% extends 'layouts/base_list.html' %}
+{% block title %}👥 Клієнти{% endblock %}
+{% block add_button %}
+    <button hx-get="{% url 'workshop:create_client' %}"
+            hx-target="#modal-content-placeholder"
+            data-bs-toggle="modal"
+            data-bs-target="#universalModal"
+            class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Новий клієнт
+    </button>
+{% endblock %}
+{% block table_header %}
+    <tr>
+        <th>Ім'я</th>
+        <th>Телефон</th>
+        <th>Автомобілі</th>
+        <th class="text-end">Дії</th>
+    </tr>
+{% endblock %}
+{% block table_body %}
+    {% for client in object_list %}
+        <tr>
+            <td class="fw-bold text-primary">
+                <a href="#" class="text-decoration-none">{{ client.last_name }} {{ client.first_name }}</a>
+            </td>
+            <td>{{ client.phone }}</td>
+            <td>
+                {% for car in client.cars.all %}
+                    <span class="badge bg-light text-dark border">{{ car.license_plate }}</span>
+                {% empty %}
+                    <span class="text-muted small">-</span>
+                {% endfor %}
+            </td>
+            <td class="text-end">
+                <div class="btn-group">
+                    <a href="{% url 'workshop:client_detail' client.pk %}"
+                       class="btn btn-sm btn-outline-primary border-0"
+                       title="Деталі">
+                        <i class="bi bi-chevron-right fs-5"></i>
+                    </a>
+                    <a class="btn btn-outline-danger border-0 delete-btn"
+                       data-id="{{ client.id }}"
+                       data-url="#">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+                <a class="btn btn-sm btn-light border" title="Редагувати">
+                    <i class="bi bi-pencil"></i>
+                </a>
+            </td>
+        </tr>
+    {% endfor %}
+{% endblock %}

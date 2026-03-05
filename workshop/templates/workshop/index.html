@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+
+
+<button 
+    hx-get="{% url 'workshop:create_client' %}" 
+    hx-target="#modal-content-placeholder" 
+    data-bs-toggle="modal" 
+    data-bs-target="#universalModal"
+    class="btn btn-primary">
+    ➕ Новий клієнт
+</button>
+
+<button 
+    hx-get="{% url 'workshop:create_car' %}" 
+    hx-target="#modal-content-placeholder" 
+    data-bs-toggle="modal" 
+    data-bs-target="#universalModal"
+    class="btn btn-secondary">
+    🚗 Нове авто
+</button>
+
+<button 
+    hx-get="#" 
+    hx-target="#modal-content-placeholder" 
+    data-bs-toggle="modal" 
+    data-bs-target="#universalModal"
+    class="btn btn-secondary">
+    Нова Робота
+</button>
+
+{% endblock content %}

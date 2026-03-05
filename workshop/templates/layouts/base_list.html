@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between align-items-center my-4">
+            <h2 class="fw-bold text-dark">
+                {% block title %}Список{% endblock %}
+            </h2>
+            <div>
+                {% block add_button %}{% endblock %}
+            </div>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">{% include 'components/search_bar.html' %}</div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            {% block table_header %}{% endblock %}
+                        </thead>
+                        <tbody>
+                            {% block table_body %}{% endblock %}
+                        </tbody>
+                    </table>
+                </div>
+                {% comment %} <div id="job-list-container"
+                     hx-get="{% url 'workshop:order_detail' order.id %}"
+                     hx-trigger="jobListChanged from:body"
+                     hx-select="#job-list-table">{% include 'workshop/partials/job_table.html' %}
+                </div> {% endcomment %}
+                {% if not object_list %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        Нічого не знайдено
+                    </div>
+                {% endif %}
+                {% include 'components/pagination.html' %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

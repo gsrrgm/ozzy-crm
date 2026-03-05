@@ -1,0 +1,56 @@
+{% extends 'layouts/base_list.html' %}
+
+{% block title %}Інвойс{% endblock %}
+
+{% block add_button %}
+    <button 
+        hx-get="{% url 'workshop:create_order' %}" 
+        hx-target="#modal-content-placeholder" 
+        data-bs-toggle="modal" 
+        data-bs-target="#universalModal"
+        class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Додати Інвойс
+    </button>
+{% endblock %}
+
+{% block table_header %}
+    <tr>
+        <th>invoce</th>
+        <th></th>
+        <th>klient</th>
+        <th>auto</th>
+        <th class="text-end">Дії</th>
+    </tr>
+{% endblock %}
+
+{% block table_body %}
+    {% for order in object_list %}
+    <tr>
+        <td class="fw-bold text-primary">
+            <a href="#" class="text-decoration-none">{{ order.id }} {{ order.create_at}}</a>
+        </td>
+        <td></td>
+        <td>
+            {{ order.client}}
+        </td>
+        <td>{{ order.car }}</td>
+        <td class="text-end">
+            <div class="btn-group">
+                    <a href="{% url 'workshop:order_detail' order.pk %}"
+                       class="btn btn-sm btn-outline-primary border-0"
+                       title="Деталі">
+                        <i class="bi bi-chevron-right fs-5"></i>
+                    </a>
+                    <a class="btn btn-outline-danger border-0 delete-btn"
+                       data-id="{{ order.id }}"
+                       data-url="#">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+            <button class="btn btn-sm btn-light border" title="Редагувати">
+                <i class="bi bi-pencil"></i>
+            </button>
+        </td>
+    </tr>
+    {% endfor %}
+{% endblock %}

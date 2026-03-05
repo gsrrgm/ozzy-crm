@@ -17,12 +17,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from main import views
 
 urlpatterns = [
     path('admin/', admin.site.urls, name="admin"),
-    path('', include('main.urls', namespace='main' )), # Краще перенести це всередину main.urls
-    path('main/', include('main.urls', namespace='main')),
+    #path('', include('main.urls'), namespace='main'),
+    path('', include('main.urls', namespace='main')),
     path('storage/', include('storage.urls', namespace='storage')), # Було storage_app
-    path('preset/', include('preset.urls', namespace='preset')),    # Було preset_app
+    path('preset/', include('preset.urls', namespace='preset')),
+    path('workshop/', include('workshop.urls', namespace='workshop')),    # Було preset_app
 ]

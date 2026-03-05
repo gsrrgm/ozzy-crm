@@ -1,0 +1,20 @@
+<form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-auto flex-grow-1">
+        <div class="input-group">
+            <span class="input-group-text bg-white text-muted border-end-0">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" 
+                   name="q" 
+                   class="form-control border-start-0 ps-0" 
+                   placeholder="Пошук..." 
+                   value="{{ request.GET.q|default:'' }}">
+        </div>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Знайти</button>
+        {% if request.GET.q %}
+            <a href="{{ request.path }}" class="btn btn-outline-secondary" title="Скинути">✖</a>
+        {% endif %}
+    </div>
+</form>

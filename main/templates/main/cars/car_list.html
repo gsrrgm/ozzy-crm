@@ -3,11 +3,10 @@
     <div class="container py-3 py-md-5">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
             <div>
-                <h4 class="fw-bold text-primary mb-1">Кліенти</h4>
+                <h4 class="fw-bold text-primary mb-1">Авто</h4>
             </div>
-            {% comment %} <a href="{% url 'main:create_car' %}" {% endcomment %}
-               class="btn btn-primary shadow-sm px-4 rounded-pill">
-                <i class="bi bi-plus-lg"></i><span class="">Новий кліент</span>
+            <a href="#" class="btn btn-primary shadow-sm px-4 rounded-pill">
+                <i class="bi bi-plus-lg"></i><span class="">Додати авто</span>
             </a>
         </div>
         <div class="shadow-sm rounded-4 border overflow-hidden">
@@ -39,9 +38,7 @@
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ order.car.license_plate }}</div>
-                                <div class="small text-muted" style="font-size: 0.8rem; line-height: 1.1;">
-                                    {{ car.owner }} {{ order.car.model }}
-                                </div>
+                                <div class="small text-muted" style="font-size: 0.8rem; line-height: 1.1;">{{ car.owner }} {{ order.car.model }}</div>
                             </td>
                             <td class="d-none d-md-table-cell">
                                 <div>{{ car.brand }} {{ car.model }}</div>
@@ -55,8 +52,7 @@
                                 {% endif %}
                             </td>
                             <td class="text-end pe-3">
-                                <a href="#"
-                                   class="btn btn-sm btn-outline-secondary">
+                                <a href="{% url 'workshop:car_detail' car.pk %}" class="btn btn-sm btn-outline-secondary">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>

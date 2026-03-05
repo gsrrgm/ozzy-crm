@@ -1,0 +1,58 @@
+<div class="row g-4">
+    <div class="col-md">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="text-secondary fw-bold mb-0">🛠 Роботи по кузову</h5>
+            <button class="btn btn-info text-white btn-sm shadow-sm" 
+                    data-bs-toggle="modal"
+                    data-bs-target="#addDefectJobModal"
+                    data-category="defect">
+                <i class="bi bi-plus-lg"></i> Додати роботу
+            </button>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="list-group list-group-flush">
+                {% for job in order.jobs.all %}
+                    {% if job.category == 'defect' %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge bg-light text-dark border rounded-circle" style="width: 30px; height: 30px; line-height: 24px;">
+                                {{ forloop.counter }}
+                            </span>
+                            <div>
+                                <h6 class="mb-0 fw-bold">{{ job.name }}</h6>
+                                <small class="text-muted">Дефектовано</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-4">
+                            <span class="fw-bold text-dark">{{ job.work_price|floatformat:0 }} грн</span>
+                            
+                            <a href="{% url 'main:delete_job' job.pk %}" 
+                               class="text-danger opacity-50 hover-opacity-100"
+                               title="Видалити роботу"
+                               onclick="return confirm('Видалити цю роботу?')">
+                                <i class="bi bi-x-circle-fill fs-5"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+
+                {% if not totals.defect.sum %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-tools fs-1 opacity-25"></i>
+                    <p class="mt-2">Роботи ще не додані</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                <span class="text-uppercase small fw-bold text-muted">Всього по арматурці:</span>
+                <span class="fs-5 fw-bold text-info">{{ totals.defect.sum|floatformat:0 }} грн</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'main/orders/modals/modal_add_defect.html' %}

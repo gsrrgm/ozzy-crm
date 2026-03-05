@@ -1,0 +1,39 @@
+{% extends 'layouts/base_detail.html' %}
+
+{% block title %}{{ client.last_name }} {{ client.first_name }}{% endblock %}
+{% block subtitle %}Клієнт #{{ client.id }}{% endblock %}
+
+{% block actions %}
+    <a href="#" class="btn btn-outline-primary btn-sm">✏️ Редагувати</a>
+    <a href="#" class="btn btn-outline-danger btn-sm">🗑 Видалити</a>
+{% endblock %}
+
+{% block info_card %}
+    <p><strong>Телефон:</strong> <a href="tel:{{ client.phone }}">{{ client.phone }}</a></p>
+    <p><strong>Баланс:</strong> 0.00 грн</p>
+    <p><strong>Зареєстрований:</strong> ...</p>
+{% endblock %}
+
+{% block related_content %}
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Автомобілі ({{ client.cars.count }})</h5>
+            <button class="btn btn-sm btn-primary">➕ Додати авто</button>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                {% for car in client.cars.all %}
+                <tr>
+                    <td class="ps-4 fw-bold">
+                        <a href="{% url 'workshop:car_detail' car.id %}">{{ car.license_plate }}</a>
+                    </td>
+                    <td>{{ car.brand }} {{ car.model }}</td>
+                    <td>{{ car.vin|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td class="p-4 text-center text-muted">Автомобілів немає</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+{% endblock %}

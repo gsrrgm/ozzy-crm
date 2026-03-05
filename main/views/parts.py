@@ -105,23 +105,3 @@ def edit_part(request, pk):
     # але поки ми будемо юзати це тільки для POST з модалки або форми)
     # Щоб не ускладнювати, поки редірект
     return redirect('main:warehouse')
-
-
-# from django.shortcuts import redirect, get_object_or_404
-# # 
-# # main/views/orders.py
-# from main.models import Order
-# from ..forms import SparePartForm # Імпорт
-
-# def create_part(request, pk):
-#     order = get_object_or_404(Order, pk=pk)
-    
-#     if request.method == 'POST':
-#         form = SparePartForm(request.POST)
-#         if form.is_valid():
-#             part = form.save(commit=False)
-#             part.order = order
-#             part.save()
-#             return redirect(f'/order/{order.pk}/#parts') # 🔥 Повертаємо на вкладку запчастин
-            
-#     return redirect('main:order_detail', pk=pk)

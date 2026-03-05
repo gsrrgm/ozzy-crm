@@ -1,0 +1,16 @@
+{% load crispy_forms_tags %}
+
+<div class="modal-header bg-light">
+    <h5 class="modal-title">{% if form.instance.pk %}Редагування{% else %}Створення{% endif %}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<form method="post" hx-post="{{ request.path }}" hx-target="#modal-content-placeholder">
+    {% csrf_token %}
+    <div class="modal-body">
+        {% crispy form %} </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
+        <button type="submit" class="btn btn-primary px-4">Зберегти</button>
+    </div>
+</form>
