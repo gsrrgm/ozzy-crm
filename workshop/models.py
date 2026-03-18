@@ -211,6 +211,7 @@ class ServiceJob(models.Model):
     )
 
     element_item = models.ForeignKey(BodyElement, on_delete=models.PROTECT, verbose_name="Деталь")
+    element_loc = models.ForeignKey(Location, on_delete=models.PROTECT, verbose_name="Розташування", null=True, blank=True)
     operation = models.ForeignKey(Operation, on_delete=models.PROTECT, verbose_name="Робота")
     operation_modifier = models.ForeignKey(OperationModifier, on_delete=models.PROTECT, verbose_name="Варіант")
     

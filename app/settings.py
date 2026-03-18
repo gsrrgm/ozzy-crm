@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     'storage',
     'preset',
     'workshop',
+    'directory',
+    'finance',
 
     'django.contrib.humanize'
 ]

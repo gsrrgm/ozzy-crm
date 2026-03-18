@@ -1,96 +1,78 @@
-
-from asyncio import format_helpers
+from cProfile import label
 from django import forms
-from workshop.models import Client, Car, Order, ServiceJob, Operation
-
-# --- 🎨 MIXIN ДЛЯ КРАСИ (BOOTSTRAP) ---
-class StyleMixin:
-    """
-    Цей міксін автоматично додає клас 'form-control' до всіх полів.
-    Щоб форми в модалці виглядали стильно без зайвого HTML.
-    """
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field_name, field in self.fields.items():
-            # Додаємо клас Bootstrap
-            if isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs['class'] = 'form-check-input'
-            else:
-                field.widget.attrs['class'] = 'form-control'
+from crispy_forms.helper import FormHelper
+from crispy_forms.layout import Layout, Div
+from .models import Client, Car, Location, Order, ServiceJob, BodyElement
 
 # ==========================
-# 👥 ФОРМА КЛІЄНТА
+# 👥 ФОРМИ ОБ'ЄКТІВ (ModelForms)
 # ==========================
-class ClientForm(StyleMixin, forms.ModelForm):
+
+class ClientForm(forms.ModelForm):
     class Meta:
         model = Client
         fields = ['first_name', 'last_name', 'phone']
-        widgets = {
-            'phone': forms.TextInput(attrs={'placeholder': '+380...'}),
-        }
-
-# ==========================
-# 🚗 ФОРМА АВТОМОБІЛЯ
-# ==========================
-class CarForm(StyleMixin, forms.ModelForm):
-    class Meta:
-        model = Car
-        fields = ['license_plate', 'vin', 'brand', 'model', 'year', 'owner', 'car_class']
-        widgets = {
-            'license_plate': forms.TextInput(attrs={'placeholder': 'АА0000АА'}),
-            'year': forms.NumberInput(attrs={'min': 1900, 'max': 2025}),
-        }
-
-# ==========================
-# 📋 ФОРМА НАРЯДУ (ORDER)
-# ==========================
-class OrderForm(StyleMixin, forms.ModelForm):
-    class Meta:
-        model = Order
-        fields = ['car', 'client', 'description', 'status', 'stage']
-        widgets = {
-            'description': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Опис пошкоджень або скарги клієнта'}),
-        }
-    
-    # Можна додати логіку: якщо вибрали авто, клієнт підтягується сам (але це вже JS/HTMX магія на майбутнє)
-
-# ==========================
-# 🛠 ФОРМА РОБОТИ (Для додавання в наряд)
-# ==========================
-# workshop/forms.py
-from django.template.loader import render_to_string
-from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Div, HTML, LayoutObject
-from .models import ServiceJob, BodyElement
-
-# ... твої існуючі форми (ClientForm, CarForm тощо) ...
-class OperationsTreeLayout(LayoutObject):
-    def render(self, form, context, template_pack=None, **kwargs):
-        # Ми передаємо весь контекст, щоб шаблон бачив 'operations_tree'
-        return render_to_string('workshop/partials/operations_tree.html', context.flatten())
-
-class ServiceJobMultiForm(forms.Form):
-    """Форма для масового додавання робіт через дерево"""
-    element_item = forms.ModelChoiceField(
-        queryset=BodyElement.objects.all(),
-        label="Деталь/Елемент авто",
-        empty_label="--- Виберіть елемент ---",
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.helper = FormHelper()
-        self.helper.form_tag = False  # Важливо для універсальної модалки
+        self.helper.form_tag = False # Щоб Crispy не створював власну <form>
+
+class CarForm(forms.ModelForm):
+    class Meta:
+        model = Car
+        fields = ['license_plate', 'vin', 'brand', 'model', 'year', 'owner', 'car_class']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.form_tag = False
+
+class OrderForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = ['car', 'client', 'description', 'status', 'stage']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.form_tag = False
+
+# ==========================
+# 🛠 ФОРМА МАТРИЦІ (Audatex Style)
+# ==========================
+
+class ServiceJobMultiForm(forms.Form):
+    """
+    Чиста форма для вибору деталі. 
+    Більше не конфліктує з 'instance', бо не успадковує StyleMixin.
+    """
+    element_item = forms.ModelChoiceField(
+        queryset=BodyElement.objects.all(),
+        label="Деталь/Елемент кузова",
+        empty_label="--- Оберіть елемент ---"
+    )
+    element_loc = forms.ModelChoiceField(
+        queryset = Location.objects.all(),
+        label = "Розташування",
+        empty_label = "оберіть розташування"
+    )
+
+    def __init__(self, *args, **kwargs):
+        # Видаляємо instance про всяк випадок, якщо View його передасть
+        kwargs.pop('instance', None)
+        super().__init__(*args, **kwargs)
         
-        # Визначаємо структуру форми через Crispy Layout
+        self.helper = FormHelper()
+        self.helper.form_tag = False  
         self.helper.layout = Layout(
-            Div('element_item', css_class="mb-4"),
-            HTML('<label class="form-label fw-bold">Оберіть операції:</label>'),
-            OperationsTreeLayout(),  # Вставляємо наше дерево
+            Div('element_item', css_class='mb-4 fw-bold text-primary')
         )
 
-# Якщо тобі ще потрібен ServiceJobForm для РЕДАГУВАННЯ однієї роботи:
+# ==========================
+# 📝 РЕДАГУВАННЯ ОДНІЄЇ РОБОТИ
+# ==========================
+
 class ServiceJobForm(forms.ModelForm):
     class Meta:
         model = ServiceJob

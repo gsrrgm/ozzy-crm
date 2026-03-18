@@ -48,6 +48,7 @@ urlpatterns = [
     path('orders/add/', create_views.OrderCreateView.as_view(), name='create_order'),
 
     path('orders/<int:pk>/create', create_views.ServiceJobCreateView.as_view(), name='create_job'),
+    path('ajax/load-modifiers/', create_views.load_modifiers, name='load_modifiers'),
     # workshop/urls.py
     path('orders/<int:pk>/add-multi/', create_views.ServiceJobMultiCreateView.as_view(), name='create_job_multi'),
 ]

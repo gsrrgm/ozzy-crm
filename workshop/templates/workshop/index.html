@@ -1,34 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-
-
-
-
-<button 
-    hx-get="{% url 'workshop:create_client' %}" 
-    hx-target="#modal-content-placeholder" 
-    data-bs-toggle="modal" 
-    data-bs-target="#universalModal"
-    class="btn btn-primary">
-    ➕ Новий клієнт
-</button>
-
-<button 
-    hx-get="{% url 'workshop:create_car' %}" 
-    hx-target="#modal-content-placeholder" 
-    data-bs-toggle="modal" 
-    data-bs-target="#universalModal"
-    class="btn btn-secondary">
-    🚗 Нове авто
-</button>
-
-<button 
-    hx-get="#" 
-    hx-target="#modal-content-placeholder" 
-    data-bs-toggle="modal" 
-    data-bs-target="#universalModal"
-    class="btn btn-secondary">
-    Нова Робота
-</button>
-
+    <a id="vseazs_informer"
+       class="vseazs-informer"
+       href="https://vseazs.com"></a>
+       <script type="text/javascript" charset="UTF-8" src="https://vseazs.com/inf.php?reg=9&fuels=01100101"></script>
+    <button hx-get="{% url 'workshop:create_client' %}"
+            hx-target="#modal-content-placeholder"
+            data-bs-toggle="modal"
+            data-bs-target="#universalModal"
+            class="btn btn-primary">➕ Новий клієнт</button>
+    <button hx-get="{% url 'workshop:create_car' %}"
+            hx-target="#modal-content-placeholder"
+            data-bs-toggle="modal"
+            data-bs-target="#universalModal"
+            class="btn btn-secondary">🚗 Нове авто</button>
+    <button hx-get="#"
+            hx-target="#modal-content-placeholder"
+            data-bs-toggle="modal"
+            data-bs-target="#universalModal"
+            class="btn btn-secondary">Нова Робота</button>
 {% endblock content %}

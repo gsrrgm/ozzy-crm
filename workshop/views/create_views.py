@@ -1,15 +1,27 @@
 
 from django.http import HttpResponse 
-from django.shortcuts import get_object_or_404
+from django.shortcuts import render, get_object_or_404
 
 
-from workshop.models import Client, Car, Order, ServiceJob
-from workshop.forms import ClientForm, CarForm, OrderForm, ServiceJobForm, ServiceJobMultiForm
-from workshop.selectors import get_operations_list
+from main.forms import ServiceJobForm
+from workshop.models import Client, Car, OperationModifier, Order, ServiceJob
+from workshop.forms import ClientForm, CarForm, OrderForm, ServiceJobMultiForm
 from workshop.services import job_services # Припускаю, що ти їх створив
 
 from .mixins import AjaxCreateView
-from workshop import services
+
+
+def load_modifiers(request):
+    operation_id = request.GET.get('operation')
+    form = ServiceJobMultiForm()
+
+    if operation_id:
+        form.fields['operation_modifier'].queryset = OperationModifier.objects.filter(
+            operation_id=operation_id
+        ).order_by('name')
+    
+    # Використовуємо звичайний render з маленьким шаблоном
+    return render(request, 'workshop/partials/modifier_field.html', {'form': form})
 
 # Додавання клієнта - 2 рядки коду!
 class ClientCreateView(AjaxCreateView):
@@ -39,54 +51,67 @@ class ServiceJobCreateView(AjaxCreateView):
         return super().form_valid(form)
 
 
-class ServiceJobMultiCreateView(CarCreateView):
-    model = ServiceJob
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponse
+from workshop.models import Order, ServiceJob, OperationCategory, Operation, OperationModifier, BodyElement
+from workshop.services.price_services import get_operation_price
+
+from django.views.generic import CreateView # Використовуємо чистий CreateView
+from django.http import HttpResponse
+
+class ServiceJobMultiCreateView(CreateView):
     form_class = ServiceJobMultiForm
-    template_name = 'workshop/modals/universal_form.html' # Твій файл модалки
+    template_name = 'workshop/modals/audatex_matrix_form.html'
+
+    def get_form_kwargs(self):
+        # Очищаємо від instance, щоб звичайна Form не "падала"
+        kwargs = super().get_form_kwargs()
+        kwargs.pop('instance', None)
+        return kwargs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['operations'] = get_operations_list() # Викликаємо наш новий селектор
+        # Передаємо категорії для нашої Audatex-матриці
+        context['categories'] = OperationCategory.objects.prefetch_related(
+            'operations__modifiers'
+        ).all()
         return context
 
     def form_valid(self, form):
-        # 1. Отримуємо замовлення безпечно через ID з URL
-        order_id = self.kwargs.get('pk')
-        order = get_object_or_404(Order, pk=order_id)
-
-        # 2. Отримуємо інші дані з валідної форми
+        # Наша ручна логіка створення пачки записів
+        
+        order = get_object_or_404(Order, pk=self.kwargs.get('pk'))
         element = form.cleaned_data['element_item']
-        
-        # 3. ПАРСИМО ДАНІ З ДЕРЕВА (checkboxes)
-        # У шаблоні чекбокси матимуть name="selected_jobs" 
-        # і value="op_id-mod_id"
-        selected_pairs = self.request.POST.getlist('selected_jobs')
-        
-        formatted_data = []
-        for pair in selected_pairs:
-            # pair це "opid-modid"
+        element_loc = form.cleaned_data['element_loc']
+        selected_jobs = self.request.POST.getlist('selected_jobs')
+        # --- ТИМЧАСОВИЙ ДЕБАГ ---
+        print("--- DEBUG START ---")
+        print(f"Всього вибрано елементів: {len(selected_jobs)}")
+        print(f"Дані з форми (елемент): {form.cleaned_data.get('element_item')}")
+        print(f"Дані з форми (element_loc): {form.cleaned_data.get('element_loc')}")
+        print(f"Список ID робіт: {selected_jobs}")
+        print("--- DEBUG END ---")
+    # ------------------------
+        for item in selected_jobs:
             try:
-                op_id, mod_id = map(int, pair.split('-'))
-                formatted_data.append((op_id, mod_id))
-            except ValueError:
-                continue
+                op_id, mod_id = map(int, item.split('-'))
+                op = Operation.objects.get(id=op_id)
+                modifier = OperationModifier.objects.get(id=mod_id) if mod_id > 0 else None
+                
+                # Створюємо записи прямо в БД
+                ServiceJob.objects.create(
+                    order=order,
+                    operation=op,
+                    operation_modifier=modifier,
+                    element_item=element,
+                    element_loc=element_loc,
+                    category=op.category,
+                    price=get_operation_price(op, order.car.car_class, element, modifier)
+                )
+            except Exception as e:
+                print(f"Помилка: {e}")
 
-        # 4. Виклик сервісу для створення робіт
-        job_services.create_bulk_jobs_from_tree(
-            order=order,
-            tree_data=formatted_data,
-            element_item=element
-        )
-        
-        # 5. Повертаємо відповідь
-        return HttpResponse(
-            status=204, 
-            headers={
-                'HX-Trigger': 'jobListChanged, modalSuccess' 
-            }
-        )
-    def get_form_kwargs(self):
-        """Видаляємо 'instance' з аргументів, бо форма не ModelForm"""
-        kwargs = super().get_form_kwargs()
-        kwargs.pop('instance', None)  # Видаляємо instance, якщо він там є
-        return kwargs
+        # Повертаємо 204 для HTMX, щоб закрити модалку та оновити список
+        response = HttpResponse(status=204)
+        response['HX-Refresh'] = 'true'  # Це змусить браузер перезавантажити сторінку
+        return response

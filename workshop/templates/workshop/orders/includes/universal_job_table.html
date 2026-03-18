@@ -9,8 +9,8 @@
     </thead>
     <tbody>
         {% for job in jobs_list %} <tr>
+            <td>{{ job.element_item.name }} - {{ job.element_loc }}</td>
             <td>{{ job.operation.name }}</td>
-            <td>{{ job.element_item.name }}</td>
             <td>{{ job.operation_modifier.name }}</td>
             <td class="text-end">{{ job.price }} грн</td>
         </tr>

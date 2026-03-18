@@ -1,0 +1,74 @@
+<form hx-post="{{ request.path }}" 
+        hx-target="this" 
+        hx-swap="outerHTML" 
+        class="p-2">
+   
+        {% csrf_token %}
+    
+    <div class="mb-4 p-3 bg-light border rounded shadow-sm element_item">
+        <label class="fw-bold mb-2">{{ form.element_item.label }}</label>
+        {{ form.element_item }}
+         <label class="fw-bold mb-2">{{ form.element_loc.label }}</label>
+        {{ form.element_loc }}
+    </div>
+
+    <div class="audatex-matrix px-1" style="max-height: 60vh; overflow-y: auto; overflow-x: hidden;">
+        {% for cat in categories %}
+            <div class="category-section mb-4">
+                <h6 class="text-uppercase fw-bold text-primary border-bottom pb-1 mb-3"
+                    style="font-size: 0.8rem; letter-spacing: 0.05rem;">
+                    {{ cat.name }}
+                </h6>
+                
+                <div class="row g-2">
+                    {% for op in cat.operations.all %}
+                        <div class="col-12 col-md-6">
+                            <div class="card h-100 border-0 shadow-sm card-job">
+                                <div class="card-body p-2">
+                                    <div class="small fw-bold text-dark mb-2" style="line-height: 1.1;">
+                                        {{ op.name }}
+                                    </div>
+                                    
+                                    <div class="btn-group-vertical w-100" role="group">
+                                        {% for mod in op.modifiers.all %}
+                                            <input type="checkbox"
+                                                   class="btn-check"
+                                                   name="selected_jobs"
+                                                   id="op{{ op.id }}m{{ mod.id }}"
+                                                   value="{{ op.id }}-{{ mod.id }}"
+                                                   autocomplete="off">
+                                            <label class="btn btn-outline-primary btn-sm text-start ps-2"
+                                                   for="op{{ op.id }}m{{ mod.id }}"
+                                                   style="font-size: 0.75rem; padding: 5px 2px;">
+                                                {{ mod.name }}
+                                            </label>
+                                        {% empty %}
+                                            <input type="checkbox"
+                                                   class="btn-check"
+                                                   name="selected_jobs"
+                                                   id="op{{ op.id }}default"
+                                                   value="{{ op.id }}-0"
+                                                   autocomplete="off">
+                                            <label class="btn btn-outline-success btn-sm text-start ps-2" 
+                                                   for="op{{ op.id }}default"
+                                                   style="font-size: 0.75rem;">
+                                                <i class="fas fa-plus small me-1"></i> Додати роботу
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="modal-footer sticky-bottom bg-white border-top mt-3 pt-3 px-0">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Скасувати</button>
+        <button type="submit" class="btn btn-success btn-sm px-4 fw-bold">
+            Підтвердити та додати
+        </button>
+    </div>
+</form>
