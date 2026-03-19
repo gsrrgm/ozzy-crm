@@ -1,9 +1,7 @@
 from django.contrib import admin
-from workshop.models import (
-    Location, CarClass, BodyElement, 
-    OperationCategory, Operation, OperationModifier,
-    MatrixPrice, Client, Car, Order, ServiceJob, JobMaterial
-)
+from workshop.models import Client, Car, Order, ServiceJob, JobMaterial
+from finance.models import MatrixPrice
+from directory.models import Location, CarClass, BodyElement, OperationCategory, Operation, OperationModifier
 
 # ==========================================
 # 1. СПОЧАТКУ ВИЗНАЧАЄМО КЛАСИ (Inlines та Admins)
@@ -23,11 +21,11 @@ class OperationAdmin(admin.ModelAdmin):
     list_filter = ('category',)
     search_fields = ('name',)
 
-class MatrixPriceAdmin(admin.ModelAdmin):
-    list_display = ('car_class', 'element_item', 'operation', 'operation_modifier', 'price')
-    list_filter = ('car_class', 'operation__category')
-    search_fields = ('element_item__name', 'operation__name')
-    # search_fields виправив на lookup через __name, бо це ForeignKey
+# class MatrixPriceAdmin(admin.ModelAdmin):
+#     list_display = ('car_class', 'element_item', 'operation', 'operation_modifier', 'price')
+#     list_filter = ('car_class', 'operation__category')
+#     search_fields = ('element_item__name', 'operation__name')
+#     # search_fields виправив на lookup через __name, бо це ForeignKey
 
 class ClientAdmin(admin.ModelAdmin):
     search_fields = ('last_name', 'phone')
@@ -60,7 +58,7 @@ admin.site.register(JobMaterial)
 # Моделі з налаштуваннями (Модель, КласНалаштувань)
 admin.site.register(BodyElement, BodyElementAdmin)
 admin.site.register(Operation, OperationAdmin)
-admin.site.register(MatrixPrice, MatrixPriceAdmin)
+#admin.site.register(MatrixPrice, MatrixPriceAdmin)
 admin.site.register(Client, ClientAdmin)
 admin.site.register(Car, CarAdmin)
 admin.site.register(Order, OrderAdmin)

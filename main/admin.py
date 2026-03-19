@@ -1,6 +1,7 @@
 from django.contrib import admin
-from .models import Client, Car, LaborCatalog, Order, ServiceJob, JobMaterial, SparePart
+from .models import Client, Car, LaborCatalog, Order, ServiceJob, SparePart
 from django import forms
+
 
 
 # ==========================================
@@ -13,11 +14,11 @@ class CarInline(admin.TabularInline):
     extra = 0
     show_change_link = True
 
-class JobMaterialInline(admin.TabularInline):
-    """Показує матеріали всередині картки Роботи"""
-    model = JobMaterial
-    extra = 1
-    autocomplete_fields = ['material'] # Щоб не гортати список з 1000 матеріалів
+# class JobMaterialInline(admin.TabularInline):
+#     """Показує матеріали всередині картки Роботи"""
+#     model = JobMaterial
+#     extra = 1
+#     autocomplete_fields = ['material'] # Щоб не гортати список з 1000 матеріалів
 
 class ServiceJobInline(admin.StackedInline):
     """
@@ -105,7 +106,7 @@ class ServiceJobAdmin(admin.ModelAdmin):
     list_display = ['name', 'category', 'order', 'work_price', 'materials_cost_display']
     list_filter = ['category']
     search_fields = ['name', 'order__id']
-    inlines = [JobMaterialInline] # Тут додаємо матеріали
+    # inlines = [JobMaterialInline] # Тут додаємо матеріали
 
     def materials_cost_display(self, obj):
         return f"{obj.total_materials_cost} грн"

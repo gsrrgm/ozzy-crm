@@ -1,5 +1,5 @@
 # workshop/services/price_services.py
-from workshop.models import MatrixPrice
+from finance.models import MatrixPrice
 
 # workshop/services/price_services.py
 def get_operation_price(operation, car_class, element_item, operation_modifier):

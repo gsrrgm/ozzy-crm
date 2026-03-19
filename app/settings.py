@@ -51,7 +51,6 @@ INSTALLED_APPS = [
 
     'formset',
     'widget_tweaks',
-    'main',
     'storage',
     'preset',
     'workshop',

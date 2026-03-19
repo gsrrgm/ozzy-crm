@@ -1,6 +1,6 @@
 # workshop/selectors.py (або workshop/services/order_selectors.py)
 
-from workshop.models import OperationCategory
+from directory.models import OperationCategory
 
 
 def get_grouped_order_jobs(order):

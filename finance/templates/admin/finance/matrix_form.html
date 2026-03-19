@@ -1,0 +1,126 @@
+{% extends "admin/base_site.html" %}
+{% load finance_tags %}
+
+{% block extrastyle %}
+    <style>
+    .matrix-container {
+        background: #264b5d;
+        color: white;
+        padding: 20px;
+        border-radius: 8px;
+    }
+    .matrix-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 2px;
+    }
+    .matrix-table th {
+        background: #417690;
+        color: #f4f4f4;
+        padding: 12px;
+        border: 1px solid #5b80b2;
+    }
+    .matrix-table td {
+        background: #333;
+        border: 1px solid #444;
+        padding: 5px;
+        text-align: center;
+    }
+    /* Стиль для активних інпутів */
+    .price-input {
+        background: #fff !important;
+        color: #000 !important; /* Чорний колір цифр для читабельності */
+        border: 2px solid #ccc;
+        border-radius: 4px;
+        padding: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: right;
+        font-weight: bold;
+        display: block !important;
+    }
+    .price-input:focus {
+        border-color: #ffca28;
+        outline: none;
+        background: #fff !important;
+    }
+    .label-cell {
+        background: #122d3d !important;
+        font-weight: bold;
+        text-align: left !important;
+        padding-left: 15px !important;
+    }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="matrix-container">
+        <form method="get" id="matrix-filter-form">
+            <div style="margin-bottom: 20px; background: #122d3d; padding: 15px; border-radius: 4px">
+                <div class="form-row">
+                    <label style="color: #ffca28;">{{ form.operation.label }}:</label>
+                    {{ form.operation }}
+                    <label style="margin-left: 20px; color: #ffca28;">{{ form.element.label }}:</label>
+                    {{ form.element }}
+                </div>
+            </div>
+        </form>
+
+        <form method="post" id="price-matrix-form">
+            {% csrf_token %}
+            
+            <input type="hidden" name="operation" value="{{ request.GET.operation }}">
+            <input type="hidden" name="element" value="{{ request.GET.element }}">
+
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Клас авто \ Модифікатор</th>
+                        {% for mod in modifiers %}
+                            <th>{{ mod.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cc in car_classes %}
+                        <tr>
+                            <td class="label-cell">{{ cc.name }}</td>
+                            {% for mod in modifiers %}
+                                <td>
+                                    {% with cc_id=cc.id|stringformat:"s" mod_id=mod.id|stringformat:"s" %}
+                                        {% with f_name="price_"|add:cc_id|add:"_"|add:mod_id %}
+                                            {{ form|get_form_field:f_name }}
+                                        {% endwith %}
+                                    {% endwith %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="submit-row" style="margin-top: 20px;">
+                <input type="submit"
+                       value="Зберегти всі ціни"
+                       class="default"
+                       style="background: #28a745; height: 40px; width: 200px; cursor: pointer; border: none; color: white; border-radius: 4px;">
+            </div>
+        </form>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const opSelect = document.querySelector('select[name="operation"]');
+        const elSelect = document.querySelector('select[name="element"]');
+        const filterForm = document.getElementById('matrix-filter-form');
+
+        function updateData() {
+            // Просто відправляємо GET-форму, вона сама оновить URL
+            filterForm.submit();
+        }
+
+        opSelect.addEventListener('change', updateData);
+        elSelect.addEventListener('change', updateData);
+    });
+    </script>
+{% endblock %}

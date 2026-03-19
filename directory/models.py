@@ -71,8 +71,8 @@ class Operation(models.Model):
 
 
 class OperationModifier(models.Model):
-    operation = models.ForeignKey(
-        Operation, on_delete=models.CASCADE, related_name="modifiers"
+    operation = models.ManyToManyField(
+        Operation, related_name="modifiers"
     )
     name = models.CharField("Розширення", max_length=50)
 

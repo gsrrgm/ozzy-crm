@@ -161,17 +161,17 @@ class ServiceJob(models.Model):
         return total.quantize(Decimal("0.01"))
     
 
-class JobMaterial(models.Model):
-    job = models.ForeignKey(ServiceJob, related_name='materials_used', on_delete=models.CASCADE)
-    material = models.ForeignKey(Material, on_delete=models.PROTECT, verbose_name="Матеріал")
-    quantity = models.DecimalField("Кількість", max_digits=10, decimal_places=3, default=0)
+# class JobMaterial(models.Model):
+#     job = models.ForeignKey(ServiceJob, related_name='materials_used', on_delete=models.CASCADE)
+#     material = models.ForeignKey(Material, on_delete=models.PROTECT, verbose_name="Матеріал")
+#     quantity = models.DecimalField("Кількість", max_digits=10, decimal_places=3, default=0)
 
-    class Meta:
-        verbose_name = "Витрата матеріалу"
-        verbose_name_plural = "Витрати матеріалів"
+#     class Meta:
+#         verbose_name = "Витрата матеріалу"
+#         verbose_name_plural = "Витрати матеріалів"
     
-    def __str__(self):
-        return f"{self.material.name} ({self.quantity})"
+#     def __str__(self):
+#         return f"{self.material.name} ({self.quantity})"
 
 
 # ==========================================

@@ -21,7 +21,7 @@ from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls, name="admin"),
     #path('', include('main.urls'), namespace='main'),
-    path('', include('main.urls', namespace='main')),
+    # path('', include('main.urls', namespace='main')),
     path('storage/', include('storage.urls', namespace='storage')), # Було storage_app
     path('preset/', include('preset.urls', namespace='preset')),
     path('workshop/', include('workshop.urls', namespace='workshop')),    # Було preset_app

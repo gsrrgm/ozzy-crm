@@ -3,13 +3,17 @@ from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404
 
 
-from main.forms import ServiceJobForm
-from workshop.models import Client, Car, OperationModifier, Order, ServiceJob
+from workshop.forms import ServiceJobForm
+from workshop.models import Client,  Order, ServiceJob, Car
+from directory.models import  OperationCategory, Operation, OperationModifier, BodyElement
 from workshop.forms import ClientForm, CarForm, OrderForm, ServiceJobMultiForm
-from workshop.services import job_services # Припускаю, що ти їх створив
 
 from .mixins import AjaxCreateView
 
+from workshop.services.price_services import get_operation_price
+
+from django.views.generic import CreateView # Використовуємо чистий CreateView
+from django.http import HttpResponse
 
 def load_modifiers(request):
     operation_id = request.GET.get('operation')
@@ -51,13 +55,8 @@ class ServiceJobCreateView(AjaxCreateView):
         return super().form_valid(form)
 
 
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponse
-from workshop.models import Order, ServiceJob, OperationCategory, Operation, OperationModifier, BodyElement
-from workshop.services.price_services import get_operation_price
 
-from django.views.generic import CreateView # Використовуємо чистий CreateView
-from django.http import HttpResponse
+
 
 class ServiceJobMultiCreateView(CreateView):
     form_class = ServiceJobMultiForm

@@ -16,3 +16,6 @@ class MatrixPrice(models.Model):
 
     def __str__(self):
         return f"{self.operation} ({self.car_class}) - {self.price} грн"
+    
+
+    

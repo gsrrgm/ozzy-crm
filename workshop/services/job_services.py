@@ -1,5 +1,5 @@
 # workshop/services/job_services.py
-from workshop.models import Operation, OperationModifier, ServiceJob
+from directory.models import Operation, OperationModifier
 from .price_services import set_job_price
 
 # workshop/services/job_services.py

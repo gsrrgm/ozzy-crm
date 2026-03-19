@@ -2,7 +2,8 @@ from cProfile import label
 from django import forms
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Div
-from .models import Client, Car, Location, Order, ServiceJob, BodyElement
+from .models import Client, Car, Order, ServiceJob
+from directory.models import BodyElement, Location
 
 # ==========================
 # 👥 ФОРМИ ОБ'ЄКТІВ (ModelForms)

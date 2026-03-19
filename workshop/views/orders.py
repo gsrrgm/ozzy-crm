@@ -1,6 +1,7 @@
 # workshop/views/clients.py
 from django.views.generic import ListView, DetailView
-from workshop.models import Order, OperationCategory
+from workshop.models import Order
+from directory.models import OperationCategory
 from workshop.views.mixins import SearchMixin # Наш новий міксін
 from workshop.services.order_selectors import get_grouped_order_jobs
 

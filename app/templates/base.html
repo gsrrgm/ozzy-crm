@@ -44,12 +44,12 @@
         <div class="collapse navbar-collapse justify-content-end"
              id="navbarNavAltMarkup">
           <div class="navbar-nav">
-            <a class="nav-link" href="{% url "main:dashboard" %}">dashbord</a>
+            {% comment %} <a class="nav-link" href="{% url "main:dashboard" %}">dashbord</a>
+            <a class="nav-link" href="{% url 'main:order_list' %}">order list</a>
+            <a class="nav-link" href="{% url 'main:warehouse' %}">warehouse</a> {% endcomment %}
             <a class="nav-link" href="{% url 'workshop:client_list' %}">clients</a>
             <a class="nav-link" href="{% url 'workshop:car_list' %}">cars</a>
-            <a class="nav-link" href="{% url 'main:order_list' %}">order list</a>
             <a class="nav-link" href="{% url 'workshop:order_list' %}">workshop order list</a>
-            <a class="nav-link" href="{% url 'main:warehouse' %}">warehouse</a>
             <a class="nav-link" href="{% url 'workshop:index' %}">workshop</a>
             <a class="nav-link" href="{% url 'admin:index' %}">admin panel</a>
           </div>
