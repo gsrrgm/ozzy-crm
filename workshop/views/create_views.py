@@ -1,104 +1,76 @@
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.generic import CreateView
 
-from django.http import HttpResponse 
-from django.shortcuts import render, get_object_or_404
-
-
-from workshop.forms import ServiceJobForm
-from workshop.models import Client,  Order, ServiceJob, Car
-from directory.models import  OperationCategory, Operation, OperationModifier, BodyElement
-from workshop.forms import ClientForm, CarForm, OrderForm, ServiceJobMultiForm
+from workshop.models import Client, Order, ServiceJob, Car
+from directory.models import OperationCategory, Operation, OperationModifier
+from workshop.forms import ClientForm, CarForm, OrderForm, ServiceJobMultiForm, ServiceJobForm
 
 from .mixins import AjaxCreateView
-
 from workshop.services.price_services import get_operation_price
 
-from django.views.generic import CreateView # Використовуємо чистий CreateView
-from django.http import HttpResponse
 
-def load_modifiers(request):
-    operation_id = request.GET.get('operation')
-    form = ServiceJobMultiForm()
 
-    if operation_id:
-        form.fields['operation_modifier'].queryset = OperationModifier.objects.filter(
-            operation_id=operation_id
-        ).order_by('name')
-    
-    # Використовуємо звичайний render з маленьким шаблоном
-    return render(request, 'workshop/partials/modifier_field.html', {'form': form})
-
-# Додавання клієнта - 2 рядки коду!
+# Прості в'юхи для створення об'єктів через Ajax
 class ClientCreateView(AjaxCreateView):
     model = Client
     form_class = ClientForm
 
-# Додавання авто
 class CarCreateView(AjaxCreateView):
     model = Car
     form_class = CarForm
 
-# Додавання наряду
 class OrderCreateView(AjaxCreateView):
     model = Order
     form_class = OrderForm
 
 class ServiceJobCreateView(AjaxCreateView):
-    model =ServiceJob
+    model = ServiceJob
     form_class = ServiceJobForm
 
     def form_valid(self, form):
-        # 🔥 МАГІЯ ТУТ:
-        # Ми беремо 'pk' з URL (це ID наряду: orders/5/create)
-        # і записуємо його в поле order_id нової роботи.
+        # Прив'язуємо роботу до наряду через ID з URL
         form.instance.order_id = self.kwargs['pk']
-        
         return super().form_valid(form)
 
 
-
-
-
 class ServiceJobMultiCreateView(CreateView):
+    """Матричне створення робіт (Audatex Style)"""
     form_class = ServiceJobMultiForm
     template_name = 'workshop/modals/audatex_matrix_form.html'
 
     def get_form_kwargs(self):
-        # Очищаємо від instance, щоб звичайна Form не "падала"
         kwargs = super().get_form_kwargs()
         kwargs.pop('instance', None)
         return kwargs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Передаємо категорії для нашої Audatex-матриці
+        # Оптимізуємо запит до дерева категорій
         context['categories'] = OperationCategory.objects.prefetch_related(
             'operations__modifiers'
         ).all()
         return context
 
     def form_valid(self, form):
-        # Наша ручна логіка створення пачки записів
-        
         order = get_object_or_404(Order, pk=self.kwargs.get('pk'))
         element = form.cleaned_data['element_item']
-        element_loc = form.cleaned_data['element_loc']
+        element_loc = form.cleaned_data.get('element_loc')
         selected_jobs = self.request.POST.getlist('selected_jobs')
-        # --- ТИМЧАСОВИЙ ДЕБАГ ---
-        print("--- DEBUG START ---")
-        print(f"Всього вибрано елементів: {len(selected_jobs)}")
-        print(f"Дані з форми (елемент): {form.cleaned_data.get('element_item')}")
-        print(f"Дані з форми (element_loc): {form.cleaned_data.get('element_loc')}")
-        print(f"Список ID робіт: {selected_jobs}")
-        print("--- DEBUG END ---")
-    # ------------------------
+
+        jobs_to_create = []
+        
         for item in selected_jobs:
             try:
+                # Розбираємо рядок 'ID_операції-ID_модифікатора'
                 op_id, mod_id = map(int, item.split('-'))
+                
+                # В ідеалі ці об'єкти краще закешувати, але для невеликих пачок це ок
                 op = Operation.objects.get(id=op_id)
                 modifier = OperationModifier.objects.get(id=mod_id) if mod_id > 0 else None
                 
-                # Створюємо записи прямо в БД
-                ServiceJob.objects.create(
+                # Формуємо об'єкт у пам'яті
+                job = ServiceJob(
                     order=order,
                     operation=op,
                     operation_modifier=modifier,
@@ -107,10 +79,16 @@ class ServiceJobMultiCreateView(CreateView):
                     category=op.category,
                     price=get_operation_price(op, order.car.car_class, element, modifier)
                 )
-            except Exception as e:
-                print(f"Помилка: {e}")
+                jobs_to_create.append(job)
+                
+            except (ValueError, Operation.DoesNotExist, OperationModifier.DoesNotExist):
+                continue
 
-        # Повертаємо 204 для HTMX, щоб закрити модалку та оновити список
+        # Пакетне збереження одним SQL-запитом
+        if jobs_to_create:
+            ServiceJob.objects.bulk_create(jobs_to_create)
+
+        # HTMX відповідь для закриття модалки
         response = HttpResponse(status=204)
-        response['HX-Refresh'] = 'true'  # Це змусить браузер перезавантажити сторінку
+        response['HX-Refresh'] = 'true' 
         return response

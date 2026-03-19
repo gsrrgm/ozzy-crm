@@ -1,64 +1,41 @@
 from django.contrib import admin
-from workshop.models import Client, Car, Order, ServiceJob, JobMaterial
-from finance.models import MatrixPrice
-from directory.models import Location, CarClass, BodyElement, OperationCategory, Operation, OperationModifier
+from .models import Client, Car, Order, ServiceJob, JobMaterial
+from .selectors import get_order_total_costs
 
-# ==========================================
-# 1. СПОЧАТКУ ВИЗНАЧАЄМО КЛАСИ (Inlines та Admins)
-# ==========================================
+class JobMaterialInline(admin.TabularInline):
+    model = JobMaterial
+    extra = 0
 
-# Інлайн повинен бути оголошений РАНІШЕ, ніж OrderAdmin
-class ServiceJobInline(admin.TabularInline):
+class ServiceJobInline(admin.StackedInline):
     model = ServiceJob
     extra = 0
-    autocomplete_fields = ['element_item', 'operation'] # Рекомендую додати
+    # Використовуємо autocomplete для великих довідників
+    autocomplete_fields = ['element_item', 'operation', 'operation_modifier']
 
-class BodyElementAdmin(admin.ModelAdmin):
-    list_filter = ('location',)
-    search_fields = ('name',)
-
-class OperationAdmin(admin.ModelAdmin):
-    list_filter = ('category',)
-    search_fields = ('name',)
-
-# class MatrixPriceAdmin(admin.ModelAdmin):
-#     list_display = ('car_class', 'element_item', 'operation', 'operation_modifier', 'price')
-#     list_filter = ('car_class', 'operation__category')
-#     search_fields = ('element_item__name', 'operation__name')
-#     # search_fields виправив на lookup через __name, бо це ForeignKey
-
+@admin.register(Client)
 class ClientAdmin(admin.ModelAdmin):
+    list_display = ('last_name', 'first_name', 'phone')
     search_fields = ('last_name', 'phone')
 
+@admin.register(Car)
 class CarAdmin(admin.ModelAdmin):
-    list_display = ('license_plate', 'brand', 'model', 'owner')
+    list_display = ('license_plate', 'brand', 'model', 'car_class', 'owner')
     search_fields = ('license_plate', 'vin')
+    list_filter = ('car_class', 'brand')
 
+@admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'car', 'status', 'stage', 'created_at', 'final_price_display')
-    list_filter = ('status', 'stage')
+    list_display = ('id', 'car', 'status', 'display_total_price', 'created_at')
+    list_filter = ('status', 'stage', 'created_at')
     inlines = [ServiceJobInline]
+    readonly_fields = ('created_at',)
     
-    def final_price_display(self, obj):
-        return f"{obj.final_price} грн"
-    final_price_display.short_description = "Загальна сума"
+    def display_total_price(self, obj):
+        # Використовуємо наш чистий селектор замість @property моделі
+        costs = get_order_total_costs(obj)
+        return f"{costs['total']} грн"
+    display_total_price.short_description = "Загальна сума"
 
-# ==========================================
-# 2. РЕЄСТРАЦІЯ В САМОМУ НИЗУ (Це найнадійніший метод)
-# ==========================================
-
-# Прості моделі
-admin.site.register(Location)
-admin.site.register(CarClass)
-admin.site.register(OperationCategory)
-admin.site.register(OperationModifier)
+# Реєструємо допоміжні моделі воркшопа без кастомних налаштувань
 admin.site.register(ServiceJob)
 admin.site.register(JobMaterial)
-
-# Моделі з налаштуваннями (Модель, КласНалаштувань)
-admin.site.register(BodyElement, BodyElementAdmin)
-admin.site.register(Operation, OperationAdmin)
-#admin.site.register(MatrixPrice, MatrixPriceAdmin)
-admin.site.register(Client, ClientAdmin)
-admin.site.register(Car, CarAdmin)
-admin.site.register(Order, OrderAdmin)
