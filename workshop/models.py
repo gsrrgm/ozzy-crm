@@ -18,7 +18,7 @@ class Client(models.Model):
 
 class Car(models.Model):
     license_plate = models.CharField("Держ. номер", max_length=15, unique=True)
-    vin = models.CharField("VIN код", max_length=17, blank=True, null=True)
+    vin = models.CharField("VIN код", max_length=17, unique=True)
     brand = models.CharField("Марка", max_length=50)
     model = models.CharField("Модель", max_length=50)
     year = models.PositiveIntegerField("Рік випуску", blank=True, null=True)
@@ -59,11 +59,13 @@ class ServiceJob(models.Model):
     order = models.ForeignKey(Order, related_name="jobs", on_delete=models.CASCADE)
     category = models.ForeignKey(OperationCategory, on_delete=models.PROTECT, verbose_name="Категорія")
     element_item = models.ForeignKey(BodyElement, on_delete=models.PROTECT, verbose_name="Деталь")
-    element_loc = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Розташування")
+    element_loc= models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Розташування")
     operation = models.ForeignKey(Operation, on_delete=models.PROTECT, verbose_name="Робота")
     operation_modifier = models.ForeignKey(OperationModifier, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Варіант")
     price = models.DecimalField("Вартість", max_digits=10, decimal_places=2, default=0)
     name = models.CharField("Примітка", max_length=100, blank=True)
+    is_approved = models.BooleanField(default=True)  # Роботи від майстра схвалені за замовчуванням
+    added_by_painter = models.BooleanField(default=False) # Помітка, що роботу додав маляр
 
     def __str__(self):
         return f"{self.operation.name} - {self.element_item.name}"

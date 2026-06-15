@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="fw-bold mb-4 text-uppercase">{{ title }}</h2>
+
+    <div class="row g-2 mb-4 p-3 bg-light rounded shadow-sm border" id="input-bar">
+        {% for field in fields %}
+        <div class="col">
+            <input type="{{ field.type }}" id="input-{{ field.name }}" 
+                   class="form-control" placeholder="{{ field.label }}">
+        </div>
+        {% endfor %}
+        <div class="col-auto">
+            <button onclick="universalSave()" class="btn btn-primary fw-bold">➕ ДОДАТИ</button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <table class="table align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    {% for field in fields %} <th>{{ field.label }}</th> {% endfor %}
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody id="universal-tbody">
+                {% for item in object_list %}
+                <tr id="row-{{ item.id }}">
+                    {% for field in fields %}
+                    <td></td> 
+                    {% endfor %}
+                    <td class="text-end">
+                        <button onclick="editItem({{ item.id }})" class="btn btn-sm btn-outline-secondary border-0">✏️</button>
+                        <button onclick="deleteItem({{ item.id }})" class="btn btn-sm btn-outline-danger border-0">🗑️</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+    const API_URL = "{{ api_url }}"; // Динамічний шлях
+
+function universalSave() {
+    const data = {};
+    // Автоматично збираємо всі інпути, що починаються на 'input-'
+    document.querySelectorAll('[id^="input-"]').forEach(input => {
+        const fieldName = input.id.replace('input-', '');
+        data[fieldName] = input.value;
+    });
+
+    fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify(data)
+    }).then(res => res.ok ? location.reload() : alert("Помилка збереження"));
+}
+
+function deleteItem(id) {
+    if (!confirm("Видалити цей запис?")) return;
+    fetch(`${API_URL}${id}/delete/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    }).then(res => document.getElementById(`row-${id}`).remove());
+}
+</script>
+{% endblock %}

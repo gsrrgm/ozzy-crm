@@ -20,6 +20,11 @@ class CarCreateView(AjaxCreateView):
     model = Car
     form_class = CarForm
 
+    def form_invalid(self, form):
+        # Якщо форма невалідна (наприклад, дубль), повертаємо статус 200 
+        # HTMX замінить вміст модалки на цей HTML з помилками
+        return render(self.request, self.template_name, {'form': form}, status=200)
+
 class OrderCreateView(AjaxCreateView):
     model = Order
     form_class = OrderForm

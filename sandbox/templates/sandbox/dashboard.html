@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+    {% for section in sections %}
+        {% include "includes/universal_section.html" with type=section.type title=section.title items=section.items form_template=section.form_template %}
+    {% endfor %}
+
+    <script type="module" src="/static/js/mine.js"></script>
+{% endblock %}

@@ -1,0 +1,136 @@
+<div class="mb-3">
+    <input type="hidden" class="main-input" id="selected-job-name"> <input type="hidden" class="desc-input" id="selected-element">
+    <input type="hidden" class="desc-input" id="selected-location">
+    <input type="hidden" class="desc-input" id="selected-operation">
+    <input type="hidden" class="desc-input" id="selected-modifier">
+
+    <label class="small fw-bold text-muted mb-1 text-uppercase">Деталь та сторона</label>
+    <div class="dropdown mb-3">
+        <button class="btn btn-white border w-100 text-start py-2 shadow-sm d-flex justify-content-between align-items-center"
+                type="button" id="matrixMenu" data-bs-toggle="dropdown">
+            <span id="menu-label" class="text-truncate">Оберіть елемент...</span>
+            <i class="bi bi-chevron-down small"></i>
+        </button>
+        <ul class="dropdown-menu shadow-lg border-0 py-2 w-100" style="max-height: 300px; overflow-y: auto;">
+            {% for el in body_elements %}
+            <li class="dropend">
+                <a class="dropdown-item d-flex justify-content-between align-items-center py-2" href="#">
+                    {{ el.name }} <i class="bi bi-chevron-right small opacity-50"></i>
+                </a>
+                <ul class="dropdown-menu shadow-lg border-0 py-2">
+                    <li>
+                        <a class="dropdown-item fw-bold text-primary" href="#" 
+                           onclick="selectPart('{{ el.id }}', '{{ el.name }}', '', 'Весь елемент')">
+                            Центральна / Весь елемент
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    {% for loc in locations %}
+                    <li>
+                        <a class="dropdown-item" href="#" 
+                           onclick="selectPart('{{ el.id }}', '{{ el.name }}', '{{ loc.id }}', '{{ loc.name }}')">
+                            {{ loc.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <label class="small fw-bold text-muted mb-1 text-uppercase">Робота та варіант</label>
+    <div class="dropdown mb-3">
+        <button class="btn btn-white border w-100 text-start py-2 shadow-sm d-flex justify-content-between align-items-center"
+                type="button" id="workMenu" data-bs-toggle="dropdown">
+            <span id="work-label" class="text-truncate">Оберіть роботу...</span>
+            <i class="bi bi-gear small text-secondary"></i>
+        </button>
+        <ul class="dropdown-menu shadow-lg border-0 py-2 w-100" style="max-height: 300px; overflow-y: auto;">
+            {% for op in operations %}
+            <li class="dropend">
+                <a class="dropdown-item d-flex justify-content-between align-items-center py-2" href="#">
+                    {{ op.name }} <i class="bi bi-chevron-right small opacity-50"></i>
+                </a>
+                <ul class="dropdown-menu shadow-lg border-0 py-2">
+                    <li>
+                        <a class="dropdown-item fw-bold text-success" href="#"
+                           onclick="selectWork('{{ op.id }}', '{{ op.name }}', '', 'Стандарт')">
+                            Стандартне виконання
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    {% for mod in op.modifiers.all %}
+                    <li>
+                        <a class="dropdown-item" href="#"
+                           onclick="selectWork('{{ op.id }}', '{{ op.name }}', '{{ mod.id }}', '{{ mod.name }}')">
+                            {{ mod.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<style>
+    /* 1. Дозволяємо вкладеним меню виходити за межі батьківського */
+    .dropdown-menu {
+        overflow: visible !important; 
+    }
+
+    /* 2. Позиціонування вкладеного меню (локацій та модифікаторів) */
+    .dropend:hover > .dropdown-menu {
+        display: block !important;
+        position: absolute;
+        top: 0;
+        left: 100%; /* Зсуваємо вправо */
+        margin-top: -5px;
+        margin-left: 0;
+        z-index: 1050; /* Щоб було поверх усього */
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    /* 3. "Місток" для мишки, щоб меню не зникало при переході */
+    .dropend > .dropdown-menu::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -20px; 
+        width: 20px;
+        height: 100%;
+    }
+
+    /* 4. Стиль кнопок */
+    .btn-white { background: white; border-color: #dee2e6; }
+    .dropdown-item { cursor: pointer; }
+    .dropdown-item:hover { background-color: #f8f9fa; color: #0d6efd; }
+</style>
+
+<script>
+// Ці функції оновлюють приховані поля, які потім зчитає наш App.js
+function selectPart(elId, elName, locId, locName) {
+    document.getElementById('selected-element').value = elId;
+    document.getElementById('selected-location').value = locId;
+    document.getElementById('menu-label').innerHTML = `<b>${elName}</b> <span class="text-primary small ms-1">${locName}</span>`;
+    updateMainHeader();
+}
+
+function selectWork(opId, opName, modId, modName) {
+    document.getElementById('selected-operation').value = opId;
+    document.getElementById('selected-modifier').value = modId;
+    document.getElementById('work-label').innerHTML = `<b>${opName}</b> <span class="text-success small ms-1">${modName}</span>`;
+    updateMainHeader();
+}
+
+function updateMainHeader() {
+    const el = document.getElementById('menu-label').innerText;
+    const work = document.getElementById('work-label').innerText;
+    if (el !== 'Оберіть елемент...' && work !== 'Оберіть роботу...') {
+        document.getElementById('selected-job-name').value = `${work} (${el})`;
+    }
+}
+</script>

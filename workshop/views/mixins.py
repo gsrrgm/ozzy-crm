@@ -1,7 +1,8 @@
 # workshop/views/mixins.py
-from django.views.generic import CreateView
+from django.views.generic import CreateView, DetailView, DeleteView
 from django.http import HttpResponse
 from django.db.models import Q
+
 
 
 class AjaxCreateView(CreateView):
@@ -24,6 +25,18 @@ class AjaxCreateView(CreateView):
         )
 
 
+class AjaxDeleteMixin:
+    def delete(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        self.object.delete()
+        response = HttpResponse("")
+        response['HX-Trigger'] = 'orderUpdated' # Цей сигнал оновлює суми
+        return response
+
+    def post(self, request, *args, **kwargs):
+        return self.delete(request, *args, **kwargs)
+    
+    
 class SearchMixin:
     """
     Міксін, який автоматично фільтрує QuerySet, якщо є параметр ?q=

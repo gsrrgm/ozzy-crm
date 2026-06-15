@@ -38,11 +38,13 @@
                        title="Деталі">
                         <i class="bi bi-chevron-right fs-5"></i>
                     </a>
-                    <a class="btn btn-outline-danger border-0 delete-btn"
-                       data-id="{{ client.id }}"
-                       data-url="#">
+                    <button hx-post="{% url 'workshop:client_delete' client.pk %}"
+                            hx-confirm="Видалити весь наряд?"
+                            hx-target="closest tr"
+                            hx-swap="outerHTML"
+                            class="btn btn-sm btn-outline-danger border-0 delete-btn">
                         <i class="bi bi-x-lg"></i>
-                    </a>
+                    </button>
                 </div>
                 <a class="btn btn-sm btn-light border" title="Редагувати">
                     <i class="bi bi-pencil"></i>

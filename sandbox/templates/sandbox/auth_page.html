@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card shadow border-0">
+                <div class="card-header bg-dark text-white text-center py-3">
+                    <h5 class="mb-0 fw-bold" id="auth-title">Вхід в Ozzy Service</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="auth-error" class="alert alert-danger d-none small"></div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted text-uppercase">Логін</label>
+                        <input type="text" id="username" class="form-control form-control-lg" placeholder="Введіть логін">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted text-uppercase">Пароль</label>
+                        <input type="password" id="password" class="form-control form-control-lg" placeholder="••••••••">
+                    </div>
+                    
+                    <button id="auth-btn" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
+                        УВІЙТИ
+                    </button>
+                    
+                    <div class="mt-4 text-center">
+                        <a href="#" id="toggle-auth" class="text-decoration-none small text-primary">
+                            Ще немає аккаунта? Зареєструватися
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <p class="text-center text-muted mt-3 small">Sandbox Mode: Django + JS Auth</p>
+        </div>
+    </div>
+</div>
+
+<script>
+const AuthApp = {
+    isLogin: true, // Стан: або Вхід (true), або Реєстрація (false)
+
+    init() {
+        this.btn = document.getElementById('auth-btn');
+        this.title = document.getElementById('auth-title');
+        this.toggle = document.getElementById('toggle-auth');
+        this.errorBox = document.getElementById('auth-error');
+        
+        // Обробка перемикання режимів
+        this.toggle.onclick = (e) => { 
+            e.preventDefault(); 
+            this.switchMode(); 
+        };
+
+        // Обробка натискання кнопки
+        this.btn.onclick = () => this.submit();
+
+        // Дозволяємо натискати Enter для входу
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') this.submit();
+        });
+    },
+
+    switchMode() {
+        this.isLogin = !this.isLogin;
+        this.title.innerText = this.isLogin ? 'Вхід в Ozzy Service' : 'Створити акаунт';
+        this.btn.innerText = this.isLogin ? 'УВІЙТИ' : 'ЗАРЕЄСТРУВАТИСЯ';
+        this.toggle.innerText = this.isLogin ? 'Ще немає аккаунта? Зареєструватися' : 'Вже є акаунт? Увійти';
+        this.errorBox.classList.add('d-none');
+    },
+
+    async submit() {
+        // Визначаємо URL залежно від режиму
+        const url = this.isLogin ? '{% url "sandbox:api_login" %}' : '{% url "sandbox:api_register" %}';
+        
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+        };
+
+        if (!data.username || !data.password) {
+            this.showError("Заповніть всі поля!");
+            return;
+        }
+
+        this.btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Обробка...';
+        this.btn.disabled = true;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json', 
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                // РЕВОЛЮЦІЙНИЙ МОМЕНТ: Йдемо на корінь сайту
+                // root_redirect у views.py сам розбереться, куди нас пустити далі
+                window.location.href = "/"; 
+            } else {
+                this.showError(result.message || "Сталася помилка");
+            }
+        } catch (err) {
+            this.showError("Сервер не відповідає");
+        } finally {
+            this.btn.disabled = false;
+            this.btn.innerText = this.isLogin ? 'УВІЙТИ' : 'ЗАРЕЄСТРУВАТИСЯ';
+        }
+    },
+
+    showError(msg) {
+        this.errorBox.innerText = msg;
+        this.errorBox.classList.remove('d-none');
+    }
+};
+
+// Запуск при завантаженні
+document.addEventListener('DOMContentLoaded', () => AuthApp.init());
+</script>
+{% endblock %}

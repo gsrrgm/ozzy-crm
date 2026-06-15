@@ -29,27 +29,29 @@
                    "
                    class="text-decoration-none">{{ car.brand }} {{ car.model }}</a>
             </td>
-            <td></td>
+            <td>{{car.vin}}</td>
             <td>{{ car.owner }}</td>
             <td>{{ car.license_plate }}</td>
             <td class="text-end">
                 <div class="btn-group">
+                    <button href="{% url 'workshop:car_detail' car.pk %}"
+                            class="btn btn-sm btn-light border"
+                            title="Редагувати">
+                        <i class="bi bi-pencil"></i>
+                    </button>
                     <a href="{% url 'workshop:car_detail' car.pk %}"
                        class="btn btn-sm btn-outline-primary border-0"
                        title="Деталі">
                         <i class="bi bi-chevron-right fs-5"></i>
                     </a>
-                    <button class="btn btn-outline-danger border-0 delete-btn"
-                            data-id="{{ client.id }}"
-                            data-url="#">
+                    <button hx-post="{% url 'workshop:car_delete' car.pk %}"
+                            hx-confirm="Видалити весь наряд?"
+                            hx-target="closest tr"
+                            hx-swap="outerHTML"
+                            class="btn btn-sm btn-outline-danger border-0 delete-btn">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
-                <button href="{% url 'workshop:car_detail' car.pk %}"
-                        class="btn btn-sm btn-light border"
-                        title="Редагувати">
-                    <i class="bi bi-pencil"></i>
-                </button>
             </td>
         </tr>
     {% endfor %}

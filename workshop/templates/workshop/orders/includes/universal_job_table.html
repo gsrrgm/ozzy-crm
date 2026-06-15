@@ -1,23 +1,47 @@
-<table class="table table-hover">
+<table class="table table-hover align-middle">
     <thead>
         <tr>
-            <th>Робота</th>
-            <th>Деталь</th>
-            <th>Варіант</th>
+            <th>Робота / Деталь</th>
+            <th>Операція</th>
+            <th>Модифікатор</th>
             <th class="text-end">Ціна</th>
+            <th class="text-end" style="width: 100px;">Дії</th>
         </tr>
     </thead>
     <tbody>
-        {% for job in jobs_list %} <tr>
-            <td>{{ job.element_item.name }} - {{ job.element_loc }}</td>
-            <td>{{ job.operation.name }}</td>
-            <td>{{ job.operation_modifier.name }}</td>
-            <td class="text-end">{{ job.price }} грн</td>
-        </tr>
+        {% for job in jobs_list %}
+            <tr>
+                <td>{{ job.element_item.name }} {% if job.element_loc %}<small class="text-muted">({{ job.element_loc }})</small>{% endif %}</td>
+                <td>{{ job.operation.name }}</td>
+                <td>{{ job.operation_modifier.name|default:"-" }}</td>
+                <td class="text-end">{{ job.price }} грн</td>
+                <td class="text-end">
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-link text-primary p-1"
+                                hx-get="{% url 'workshop:job_update' job.pk %}"
+                                hx-target="#modal-content-placeholder"
+                                data-bs-toggle="modal"
+                                data-bs-target="#universalModal">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-link text-danger p-1"
+                                hx-post="{% url 'workshop:job_delete' job.pk %}"
+                                hx-confirm="Видалити цю роботу?"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
         {% endfor %}
-        <tr class="table-light fw-bold">
-            <td colspan="3" class="text-end">Всього за етап:</td>
-            <td class="text-end">{{ total_sum }} грн</td>
-        </tr>
     </tbody>
+    <tfoot>
+        <tr class="table-light fw-bold border-top">
+            <td colspan="3" class="text-end">Всього:</td>
+            <td class="text-end text-primary">{{ total_sum }} грн</td>
+            <td></td>
+        </tr>
+    </tfoot>
 </table>

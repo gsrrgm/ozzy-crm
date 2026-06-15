@@ -1,38 +1,53 @@
 {% extends 'layouts/base_detail.html' %}
 {% block actions %}
-    <button hx-get="{% url "workshop:create_job_multi" order.pk %}"
+    <button hx-get="{% url 'workshop:create_job_multi' order.pk %}"
             hx-target="#modal-content-placeholder"
             data-bs-toggle="modal"
             data-bs-target="#universalModal"
-            class="btn btn-secondary">
-            Нова Робота
-    </button>
+            class="btn btn-secondary">Нова Робота</button>
 {% endblock actions %}
 {% block related_content %}
-    <ul class="nav nav-tabs" id="orderTabs" role="tablist">
-        <li class="nav-item">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#info">📋 Інфо</button>
-        </li>
-        {% for group in grouped_jobs %}
+    <div id="order-content-wrapper">
+        <ul class="nav nav-tabs" id="orderTabs" role="tablist">
             <li class="nav-item">
-                <button class="nav-link"
-                        data-bs-toggle="tab"
-                        data-bs-target="#cat-{{ group.category.id }}">
-                    {{ group.category.name }}
-                    <span class="badge bg-secondary ms-1">{{ group.jobs.count }}</span>
-                </button>
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#info">📋 Інфо</button>
             </li>
-        {% endfor %}
-    </ul>
-    <div class="tab-content p-3 bg-white border border-top-0">
-        <div class="tab-pane fade show active" id="info">
-            <p>Клієнт: {{ order.client }}</p>
-            <p>Опис: {{ order.description }}</p>
-        </div>
-        {% for group in grouped_jobs %}
-            <div class="tab-pane fade" id="cat-{{ group.category.id }}">
-                {% include 'workshop/orders/includes/universal_job_table.html' with jobs_list=group.jobs total_sum=group.total %}
+            {% for group in grouped_jobs %}
+                <li class="nav-item">
+                    <button class="nav-link"
+                            data-bs-toggle="tab"
+                            data-bs-target="#cat-{{ group.category.id }}">
+                        {{ group.category.name }}
+                        <span id="badge-cat-{{ group.category.id }}"
+                              class="badge bg-secondary ms-1"
+                              hx-swap="outerHTML"
+                              hx-get="{% url 'workshop:order_detail' order.pk %}"
+                              hx-trigger="orderUpdated from:body"
+                              hx-select="#badge-cat-{{ group.category.id }}">{{ group.jobs.count }}</span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+        <div class="tab-content p-3 bg-white border border-top-0 shadow-sm">
+            <div class="tab-pane fade show active" id="info">
+                <p>
+                    <strong>Клієнт:</strong> {{ order.client }}
+                </p>
+                <p>
+                    <strong>Опис:</strong> {{ order.description|default:"Немає опису" }}
+                </p>
             </div>
-        {% endfor %}
+            {% for group in grouped_jobs %}
+                <div class="tab-pane fade" id="cat-{{ group.category.id }}">
+                    <div id="jobs-container-{{ group.category.id }}"
+                         hx-get="{% url 'workshop:order_detail' order.pk %}"
+                         hx-trigger="orderUpdated from:body"
+                         hx-select="#jobs-container-{{ group.category.id }}"
+                         hx-target="#jobs-container-{{ group.category.id }}">
+                        {% include 'workshop/orders/includes/universal_job_table.html' with jobs_list=group.jobs total_sum=group.total %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 {% endblock %}

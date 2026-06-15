@@ -1,7 +1,7 @@
 from django.urls import path
 
 from workshop import views
-from workshop.views import create_views, clients, cars, orders, partials
+from workshop.views import create_views, clients, cars, edit_views, orders, partials
 
 
 app_name = 'workshop'
@@ -51,4 +51,14 @@ urlpatterns = [
     path('ajax/load-modifiers/', partials.load_modifiers, name='load_modifiers'),
     # workshop/urls.py
     path('orders/<int:pk>/add-multi/', create_views.ServiceJobMultiCreateView.as_view(), name='create_job_multi'),
+    path('order/<int:pk>/edit/', edit_views.OrderUpdateView.as_view(), name='order_update'),
+    path('client/<int:pk>/edit/', edit_views.ClientUpdateView.as_view(), name='client_update'),
+    path('car/<int:pk>/edit/', edit_views.CarUpdateView.as_view(), name='car_update'),
+    path('job/<int:pk>/edit/', edit_views.ServiceJobUpdateView.as_view(), name='job_update'),
+    path('order/<int:pk>/delete/', edit_views.OrderDeleteView.as_view(), name='order_delete'),
+    path('client/<int:pk>/delete/', edit_views.ClientDeleteView.as_view(), name='client_delete'),
+    path('car/<int:pk>/delete/', edit_views.CarDeleteView.as_view(), name='car_delete'),
+
+    # Видалення
+    path('job/<int:pk>/delete/', edit_views.ServiceJobDeleteView.as_view(), name='job_delete'),
 ]

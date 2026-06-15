@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="container" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        <h2>Додати нову запчастину (Sandbox)</h2>
+        <div class="mb-4" style="max-width: 400px;" oninput="const input = event.target; 
+              if(input.classList.contains('is-invalid')) {
+                  input.classList.remove('is-invalid');
+                  const errorFeedback = input.closest('.mb-3').querySelector('.invalid-feedback');
+                  if(errorFeedback) errorFeedback.remove();
+              }">{% include 'sandbox/partials/item_form.html' %}</div>
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Назва</th>
+                    <th>Дія</th>
+                </tr>
+            </thead>
+            <tbody id="item-table-body"
+                   hx-get="{% url 'sandbox:list' %}"
+                   hx-trigger="itemAdded from:body"
+                   hx-select="#item-table-body"
+                   hx-swap="outerHTML">
+                {% for item in object_list %}
+                    {% include 'sandbox/partials/item_row.html' %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+<a href="{% url 'sandbox:js_matrix' %}" class="btn btn-danger shadow-sm fw-bold">
+    <i class="bi bi-lightning-charge-fill me-2"></i>
+    JS REVOLUTION MATRIX
+</a>
+<a href="{% url 'sandbox:one_ci' %}" class="btn btn-outline-dark shadow-sm fw-bold">
+    <i class="bi bi-person-circle me-2"></i>
+    ADD WORK
+</a>
+{% endblock content %}

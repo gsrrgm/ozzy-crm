@@ -6,28 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ozzy Garage CRM</title>
     <meta name="description" content="CRM система для управління автосервісом">
-    <meta name="keywords" content="CRM, автосервіс, ремонт, клієнти">
+    
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-          rel="stylesheet"
-          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
-          crossorigin="anonymous" />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
-          rel="stylesheet" />
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.8/jquery.inputmask.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
-            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
-            crossorigin="anonymous"></script>
-    {% block head %}
-    {% endblock head %}
-    {% block style %}
-    {% endblock style %}
+
+    {% block head %}{% endblock head %}
   </head>
-  <body>
+  <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     <nav class="navbar navbar-expand-md bg-white border-bottom sticky-top py-2 shadow-sm">
       <div class="container-fluid">
         <a class="navbar-brand fw-bold text-dark fs-4"
@@ -44,9 +37,10 @@
         <div class="collapse navbar-collapse justify-content-end"
              id="navbarNavAltMarkup">
           <div class="navbar-nav">
-            {% comment %} <a class="nav-link" href="{% url "main:dashboard" %}">dashbord</a>
-            <a class="nav-link" href="{% url 'main:order_list' %}">order list</a>
-            <a class="nav-link" href="{% url 'main:warehouse' %}">warehouse</a> {% endcomment %}
+            <a class="nav-link" href="{% url "invoce:index" %}">invoce</a>
+            <a class="nav-link" href="{% url "sandbox:dashboard" %}">dashboard</a>
+            <a class="nav-link" href="{% url 'bodypaint:order_list' %}">bodypaintlist</a>
+            <a class="nav-link" href="{% url 'sandbox:list' %}">sandbox</a>
             <a class="nav-link" href="{% url 'workshop:client_list' %}">clients</a>
             <a class="nav-link" href="{% url 'workshop:car_list' %}">cars</a>
             <a class="nav-link" href="{% url 'workshop:order_list' %}">workshop order list</a>
@@ -56,26 +50,12 @@
         </div>
       </div>
     </nav>
-    {#.error messedge #}
-    <div class="container mt-3">
-      {% if messages %}
-        {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm"
-               role="alert">
-            {{ message }}
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close"></button>
-          </div>
-        {% endfor %}
-      {% endif %}
-    </div>
-    {#.end error messedge #}
+  
     <div class="container p-sm-0 mt-4">
       {% block content %}
       {% endblock content %}
     </div>
+
     {# --------- universal modal ------------------------------------------ #}
     <div class="modal fade"
          id="universalModal"
@@ -85,58 +65,103 @@
         <div class="modal-content" id="modal-content-placeholder"></div>
       </div>
     </div>
+
     {# --------- universal modal ------------------------------------------ #}
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
-            crossorigin="anonymous"></script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     {% block extra_js %}{% endblock %}
     {% block scripts %}{% endblock %}
-    
     <script>
+    // ---------------------------------------------------------
+    // Головний обробник HTMX-модалок (Маски + Select2 + Focus)
+    // ---------------------------------------------------------
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        if (evt.target.id === "modal-content-placeholder") {
+            const container = evt.target;
+            const $container = $(container);
+
+            // Спільні налаштування для всіх масок (щоб дані не зникали)
+            const globalMaskOptions = {
+                showMaskOnHover: false,
+                showMaskOnFocus: true,
+                clearIncomplete: false,
+                noValuePatching: true
+            };
+
+            // 1. Автофокус на першому полі
+            setTimeout(() => {
+                const firstInput = container.querySelector('input:not([type=hidden]), select, textarea');
+                if (firstInput) firstInput.focus();
+            }, 100);
+
+            // 2. Маска телефону
+            const phoneField = container.querySelector('.phone-mask-ua');
+            if (phoneField && window.Inputmask) {
+                Inputmask("+38 (099) 999-99-99", globalMaskOptions).mask(phoneField);
+            }
+
+            // 3. Маска номеру авто
+            // --- 3. МАСКА НОМЕРУ АВТО (Універсальна) ---
+            const plateField = container.querySelector('.plate-mask-ua');
+            if (plateField && window.Inputmask) {
+                Inputmask({
+                    mask: "aa 9999 aa", // Використовуємо 'a' для літер
+                    definitions: {
+                        'a': {
+                            validator: "[A-Za-zА-Яа-яіІїЇєЄ]", // Дозволяємо укр та лат літери
+                            casing: "upper"
+                        }
+                    },
+                    placeholder: " ",
+                    ...globalMaskOptions
+                }).mask(plateField);
+            }
+
+            // --- 4. МАСКА VIN-КОДУ (Дозволяємо літери та цифри) ---
+            const vinField = container.querySelector('.vin-mask');
+            if (vinField && window.Inputmask) {
+                Inputmask({
+                    mask: "*****************",
+                    definitions: {
+                        '*': {
+                            validator: "[A-Hj-NPR-Z0-9a-hj-npr-z]",
+                            casing: "upper"
+                        }
+                    },
+                    placeholder: "_",
+                    ...globalMaskOptions
+                }).mask(vinField);
+            }
+
+            // 5. Select2
+            const $selects = $container.find('select.select2-dynamic, #id_operations, #id_operation, #id_car, #id_client');
+            if ($selects.length > 0 && $.fn.select2) {
+                $selects.select2({
+                    theme: "bootstrap-5",
+                    width: '100%',
+                    dropdownParent: $('#universalModal') 
+                });
+            }
+        }
+    });
+
+    // Релоад після успішного збереження форми
     document.body.addEventListener('modalSuccess', function() {
-        // 1. Закриваємо модалку
-        var modalEl = document.getElementById('universalModal');
-        var modal = bootstrap.Modal.getInstance(modalEl);
-        modal.hide();
-        
-        // 2. Варіант А: Просто перезавантажити сторінку (найпростіше)
+        const modalEl = document.getElementById('universalModal');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
         window.location.reload(); 
-        
-        // 2. Варіант Б: Якщо ти крутий, можна оновити тільки таблицю через HTMX, 
-        // але для початку релоад - це ок.
     });
-    </script>
-    <script>
+
+    // Авто-закриття алертів
     document.addEventListener("DOMContentLoaded", function() {
-        
-        // --- 1. Показуємо сторінку (ефект Fade In) ---
         document.body.classList.add('loaded');
-
-
-        // --- 2. Авто-закриття повідомлень ---
         setTimeout(function() {
-            // Знаходимо всі повідомлення
-            var alerts = document.querySelectorAll('.alert');
-            
-            alerts.forEach(function(alert) {
-                // Використовуємо Bootstrap, щоб запустити процес закриття
-                var bsAlert = new bootstrap.Alert(alert);
-                
-                // Ця команда прибирає клас .show
-                // Після цього спрацьовує наш CSS (блок .alert:not(.show))
-                // І повідомлення плавно зникає і згортається
-                bsAlert.close();
+            document.querySelectorAll('.alert').forEach(function(alert) {
+                new bootstrap.Alert(alert).close();
             });
-        }, 5000); // 3000 мілісекунд = 3 секунди паузи перед зникненням
-    });
-
-    // --- 3. Ефект зникнення при переході на іншу сторінку ---
-    window.addEventListener('beforeunload', function() {
-        document.body.style.opacity = '0';
+        }, 5000);
     });
     </script>
-    
   </body>
 </html>

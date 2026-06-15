@@ -1,0 +1,15 @@
+<tr id="row-{{ item.pk }}"> 
+    <td>{{ item.name }}</td>
+    <td>
+        <button class="btn btn-danger btn-sm"
+                hx-post="{% url 'sandbox:delete' item.pk %}"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+                hx-confirm="Are you sure you wish to delete your account?"
+                oninput="this.querySelector('.is-invalid')?.classList.remove('is-invalid'); 
+                   this.querySelector('.invalid-feedback')?.remove();"
+      hx-on::after-settle="this.querySelector('input[name=name]').focus()">
+            Видалити
+        </button>
+    </td>
+</tr>

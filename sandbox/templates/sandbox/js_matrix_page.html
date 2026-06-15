@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid mt-3" id="app">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary">
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary">1. Деталь</h6>
+                    <select id="js-element" class="form-select mb-2">
+                        {% for el in elements %}<option value="{{ el.id }}">{{ el.name }}</option>{% endfor %}
+                    </select>
+                    <select id="js-location" class="form-select">
+                        <option value="">Без сторони</option>
+                        {% for loc in locations %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary">2. Пошук роботи</h6>
+                    <input type="text" id="op-search" class="form-control mb-3" placeholder="Наберіть назву (напр. фарб)..." autocomplete="off">
+                    <div id="search-results" class="list-group" style="max-height: 500px; overflow-y: auto;">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm bg-light border-success">
+                <div class="card-header d-flex justify-content-between align-items-center bg-white">
+                    <span class="fw-bold text-success">Черга на додавання</span>
+                    <span id="queue-count" class="badge bg-success">0</span>
+                </div>
+                <ul id="job-queue" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                    </ul>
+                <div class="p-3 bg-white border-top">
+                    <button id="save-all" class="btn btn-success w-100 fw-bold py-2 shadow-sm disabled">
+                        <i class="bi bi-cloud-arrow-up-fill me-2"></i>ЗБЕРЕГТИ ВСЕ В БАЗУ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ОБ'ЄКТ СТАНУ (MatrixApp)
+ * Тут ми тримаємо всю логіку в одному місці, щоб не плутатися.
+ */
+const MatrixApp = {
+    // 1. ДАНІ
+    state: {
+        catalog: {{ catalog_json|safe }}, // Дані з Django
+        queue: [] // Порожня черга при старті
+    },
+
+    // 2. ЗАПУСК
+    init() {
+        this.cacheDOM();
+        this.bindEvents();
+        console.log("Ozzy JS Matrix: Ready");
+    },
+
+    // 3. ПОШУК ЕЛЕМЕНТІВ (щоб не шукати їх щоразу в HTML)
+    cacheDOM() {
+        this.elSelect = document.getElementById('js-element');
+        this.locSelect = document.getElementById('js-location');
+        this.searchInput = document.getElementById('op-search');
+        this.resultsBox = document.getElementById('search-results');
+        this.queueBox = document.getElementById('job-queue');
+        this.queueCounter = document.getElementById('queue-count');
+        this.saveBtn = document.getElementById('save-all');
+    },
+
+    // 4. ПІДПИСКА НА ПОДІЇ (кліки, введення тексту)
+    bindEvents() {
+        this.searchInput.addEventListener('input', (e) => this.handleSearch(e.target.value));
+        this.saveBtn.addEventListener('click', () => this.sendToBackend());
+    },
+
+    // 5. ЛОГІКА ПОШУКУ
+    handleSearch(query) {
+        query = query.toLowerCase().trim();
+        this.resultsBox.innerHTML = ''; // Очищуємо старі результати
+
+        if (query.length < 2) return;
+
+        this.state.catalog.forEach(cat => {
+            cat.operations.forEach(op => {
+                if (op.name.toLowerCase().includes(query)) {
+                    this.renderSearchResult(op, cat.name);
+                }
+            });
+        });
+    },
+
+    // 6. МАЛЮВАННЯ КНОПКИ ПОШУКУ
+    renderSearchResult(op, categoryName) {
+        const div = document.createElement('div');
+        div.className = 'list-group-item d-flex justify-content-between align-items-center p-2 border-start border-4 border-info mb-1 shadow-sm';
+        
+        // Генеруємо кнопки модифікаторів
+        let buttonsHtml = '';
+        if (op.modifiers.length > 0) {
+            buttonsHtml = op.modifiers.map(m => 
+                `<button class="btn btn-sm btn-outline-info" onclick="MatrixApp.addToQueue(${op.id}, '${op.name}', ${m.id}, '${m.name}')">${m.name}</button>`
+            ).join(' ');
+        } else {
+            buttonsHtml = `<button class="btn btn-sm btn-outline-success" onclick="MatrixApp.addToQueue(${op.id}, '${op.name}', null, 'Стандарт')">Додати</button>`;
+        }
+
+        div.innerHTML = `
+            <div style="flex: 1;">
+                <div class="fw-bold" style="font-size: 0.85rem;">${op.name}</div>
+                <small class="text-muted text-uppercase" style="font-size: 0.65rem;">${categoryName}</small>
+            </div>
+            <div class="btn-group gap-1">${buttonsHtml}</div>
+        `;
+        this.resultsBox.appendChild(div);
+    },
+
+    // 7. ДОДАВАННЯ В ЧЕРГУ
+    addToQueue(opId, opName, modId, modName) {
+        const item = {
+            op_id: opId,
+            op_name: opName,
+            mod_id: modId,
+            mod_name: modName,
+            el_id: this.elSelect.value,
+            el_name: this.elSelect.options[this.elSelect.selectedIndex].text,
+            loc_id: this.locSelect.value,
+            loc_name: this.locSelect.options[this.locSelect.selectedIndex].text
+        };
+
+        this.state.queue.push(item);
+        this.renderQueue();
+        
+        // Очищуємо пошук для наступної роботи
+        this.searchInput.value = '';
+        this.resultsBox.innerHTML = '';
+        this.searchInput.focus();
+    },
+
+    // 8. МАЛЮВАННЯ ЧЕРГИ
+    renderQueue() {
+        this.queueBox.innerHTML = this.state.queue.map((j, index) => `
+            <li class="list-group-item d-flex justify-content-between align-items-center p-2 border-0 border-bottom">
+                <div style="line-height: 1.2;">
+                    <div class="fw-bold" style="font-size: 0.8rem;">${j.op_name}</div>
+                    <small class="text-muted">${j.el_name} ${j.loc_name ? '(' + j.loc_name + ')' : ''} — ${j.mod_name}</small>
+                </div>
+                <button class="btn btn-sm text-danger px-1" onclick="MatrixApp.removeFromQueue(${index})">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </li>
+        `).join('');
+
+        this.queueCounter.innerText = this.state.queue.length;
+        this.saveBtn.classList.toggle('disabled', this.state.queue.length === 0);
+    },
+
+    // 9. ВИДАЛЕННЯ З ЧЕРГИ
+    removeFromQueue(index) {
+        this.state.queue.splice(index, 1);
+        this.renderQueue();
+    },
+
+    // 10. ВІДПРАВКА НА БЕКЕНД
+    sendToBackend() {
+        this.saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Зберігаю...';
+        this.saveBtn.classList.add('disabled');
+
+        fetch('{% url "sandbox:save_js_queue" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(this.state.queue)
+        })
+        .then(response => {
+            if (response.ok) {
+                window.location.href = "{% url 'sandbox:list' %}";
+            } else {
+                alert("Помилка збереження!");
+                this.saveBtn.innerHTML = 'ЗБЕРЕГТИ ВСЕ В БАЗУ';
+                this.saveBtn.classList.remove('disabled');
+            }
+        });
+    }
+};
+
+// ЗАПУСК
+document.addEventListener('DOMContentLoaded', () => MatrixApp.init());
+</script>
+
+<style>
+    /* Плавна анімація появи результатів */
+    .list-group-item {
+        transition: all 0.2s;
+        animation: fadeIn 0.3s ease-in;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .btn-outline-info:hover { color: white; }
+</style>
+{% endblock %}

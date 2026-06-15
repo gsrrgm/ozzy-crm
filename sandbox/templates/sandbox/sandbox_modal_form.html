@@ -1,0 +1,21 @@
+{% load crispy_forms_tags %}
+
+<div class="modal-header bg-light">
+    <h5 class="modal-title">Пісочниця: Матриця робіт</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+    <form hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML">
+        {% csrf_token %}
+        
+        <div style="max-height: 100vh; overflow-y: auto; padding-right: 10px;">
+            {% crispy form %}
+        </div>
+
+        <div class="modal-footer sticky-bottom bg-white border-top mt-3 pt-3 px-0">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрити</button>
+            <button type="submit" class="btn btn-primary">Зберегти в пісочниці</button>
+        </div>
+    </form>
+</div>

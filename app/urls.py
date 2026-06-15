@@ -14,13 +14,23 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path, include
+
+from directory import views
+
+
 
 
 urlpatterns = [
     path('admin/', admin.site.urls, name="admin"),
-    #path('', include('main.urls'), namespace='main'),
+    path('', include('users.urls')), # Корінь тепер під контролем users
+    # У головному urls.py (або в urls.py додатка sandbox)
+    path('bodypaint/', include('bodypaint.urls', namespace='bodypaint')),
+    path('invoce/', include('invoce.urls', namespace='invoce')),
+
+    path('sandbox/', include('sandbox.urls', namespace='sandbox')),
     # path('', include('main.urls', namespace='main')),
     path('storage/', include('storage.urls', namespace='storage')), # Було storage_app
     path('preset/', include('preset.urls', namespace='preset')),

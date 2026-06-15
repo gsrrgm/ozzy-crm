@@ -5,10 +5,13 @@
     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
 </div>
 
-<form method="post" hx-post="{{ request.path }}" hx-target="#modal-content-placeholder">
+<form method="post" hx-post="{{ request.path }}" hx-target="#modal-content-placeholder"
+      oninput="this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid')); 
+               this.querySelectorAll('.invalid-feedback').forEach(el => el.remove());">
     {% csrf_token %}
     <div class="modal-body">
-        {% crispy form %} </div>
+        {% crispy form %} 
+    </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Скасувати</button>
         <button type="submit" class="btn btn-primary px-4">Зберегти</button>

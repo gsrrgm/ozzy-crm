@@ -1,71 +1,69 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="container-fluid px-4 mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold mb-0">
-                {% block title %}Деталі{% endblock %}
-            </h2>
-            <div class="text-muted small">
-                {% block subtitle %}{% endblock %}
-            </div>
-        </div>
-        
-        <div class="btn-group">
-            {% block actions %}
-                {% endblock %}
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-bold">
-                    📋 Інформація
-                </div>
-                <div class="card-body">
-                    {% block info_card %}
-                        {% endblock %}
+    <div class="container-fluid px-4 mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-0">
+                    {% block title %}Деталі{% endblock %}
+                </h2>
+                <div class="text-muted small">
+                    {% block subtitle %}{% endblock %}
                 </div>
             </div>
+            <div class="btn-group gap-2">
+                {% block actions %}{% endblock %}
+            </div>
         </div>
-
-        <div class="col-md-8">
-            {% block related_content %}
-                {% endblock %}
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div id="info-card-container" class="card shadow-sm border-0">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                        <span>📋 Інформація</span>
+                        {% block info_actions %}{% endblock %}
+                    </div>
+                    <div class="card-body">
+                        {% block info_card %}{% endblock %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                {% block related_content %}{% endblock %}
+            </div>
         </div>
     </div>
-
-</div>
-
 {% endblock %}
-{% block scripts %}
-<script>
-    // Слухаємо подію HTMX: "Контент завантажено в модалку"
+{% comment %} {% block scripts %}
+    {{ block.super }}
+   <script>
     document.body.addEventListener('htmx:afterSwap', function(evt) {
-        
-        // Перевіряємо, чи це саме наша модалка оновилась
         if (evt.target.id === "modal-content-placeholder") {
+            // Використовуємо звичайний JS для пошуку, щоб не залежати від версії jQuery
+            const phoneField = evt.target.querySelector('.phone-mask-ua');
             
-            // Шукаємо наше поле по ID (який ми задали в forms.py)
-            const $operationsField = $('#id_operations');
-            
-            // Якщо поле існує — ініціалізуємо Select2
-            if ($operationsField.length > 0) {
-                $operationsField.select2({
+            if (phoneField) {
+                // Перевіряємо через вікно, чи завантажена бібліотека
+                if (window.Inputmask) {
+                    Inputmask("+38 (099) 999-99-99", {
+                        showMaskOnHover: false,
+                        showMaskOnFocus: true,
+                        placeholder: "_"
+                    }).mask(phoneField);
+                    console.log("✅ Inputmask активована успішно");
+                } else {
+                    console.error("❌ Помилка: Inputmask не знайдено у window. Перевір head у base.html");
+                }
+            }
+
+            // Select2 (залишаємо як було)
+            const $selects = $(evt.target).find('select.select2-dynamic, #id_operations, #id_operation');
+            if ($selects.length > 0) {
+                $selects.select2({
                     theme: "bootstrap-5",
                     width: '100%',
-                    placeholder: "Оберіть роботи",
-                    allowClear: true,
-                    closeOnSelect: false, // Щоб список не закривався після кожного кліку
-                    
-                    // 🔥 НАЙВАЖЛИВІШЕ ДЛЯ МОДАЛОК:
-                    // Без цього пошук всередині Select2 не працюватиме!
                     dropdownParent: $('#universalModal') 
                 });
             }
         }
     });
 </script>
-{% endblock scripts %}
+{% endblock scripts %} {% endcomment %}

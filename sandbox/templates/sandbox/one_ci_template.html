@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container mt-5">
+        
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4 text-uppercase" style="letter-spacing: 1px;">Додати роботу (1С Style)</h5>
+                <input type="hidden" id="selected-element">
+                <input type="hidden" id="selected-location">
+                <input type="hidden" id="selected-element-name">
+                <input type="hidden" id="selected-location-name">
+                <input type="hidden" id="selected-operation-name">
+                <input type="hidden" id="selected-modifier-name">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="small fw-bold text-muted mb-1">ДЕТАЛЬ ТА СТОРОНА</label>
+                        <div class="dropdown">
+                            <button class="btn btn-white border w-100 text-start py-2 shadow-sm d-flex justify-content-between align-items-center"
+                                    type="button"
+                                    id="matrixMenu"
+                                    data-bs-toggle="dropdown">
+                                <span id="menu-label">Оберіть елемент...</span>
+                                <i class="bi bi-chevron-down small"></i>
+                            </button>
+                            <ul class="dropdown-menu shadow-lg border-0 py-2" id="main-dropdown">
+                                {% for el in elements %}
+                                    <li class="dropend">
+                                        <a class="dropdown-item d-flex justify-content-between align-items-center py-2"
+                                           href="#">
+                                            {{ el.name }} <i class="bi bi-chevron-right small ms-4 opacity-50"></i>
+                                        </a>
+                                        <ul class="dropdown-menu shadow-lg border-0 py-2">
+                                            <li>
+                                                <a class="dropdown-item fw-bold text-primary"
+                                                   href="#"
+                                                   onclick="selectPart('{{ el.id }}', '{{ el.name }}', '', 'Без сторони')">
+                                                    Центральна / Весь елемент
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <hr class="dropdown-divider">
+                                            </li>
+                                            {% for loc in locations %}
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="#"
+                                                       onclick="selectPart('{{ el.id }}', '{{ el.name }}', '{{ loc.id }}', '{{ loc.name }}')">
+                                                        {{ loc.name }}
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="small fw-bold text-muted mb-1">РОБОТА ТА ВАРІАНТ</label>
+                        <input type="hidden" id="selected-operation">
+                        <input type="hidden" id="selected-modifier">
+                        <div class="dropdown">
+                            <button class="btn btn-white border w-100 text-start py-2 shadow-sm d-flex justify-content-between align-items-center"
+                                    type="button"
+                                    id="workMenu"
+                                    data-bs-toggle="dropdown">
+                                <span id="work-label">Оберіть роботу...</span>
+                                <i class="bi bi-gear small text-secondary"></i>
+                            </button>
+                            <ul class="dropdown-menu shadow-lg border-0 py-2" id="op-dropdown">
+                                {% for op in operations %}
+                                    <li class="dropend">
+                                        <a class="dropdown-item d-flex justify-content-between align-items-center py-2"
+                                           href="#">
+                                            {{ op.name }} <i class="bi bi-chevron-right small ms-4 opacity-50"></i>
+                                        </a>
+                                        <ul class="dropdown-menu shadow-lg border-0 py-2">
+                                            <li>
+                                                <a class="dropdown-item fw-bold text-success"
+                                                   href="#"
+                                                   onclick="selectWork('{{ op.id }}', '{{ op.name }}', '', 'Стандарт')">
+                                                    Стандартне виконання
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <hr class="dropdown-divider">
+                                            </li>
+                                            {% for mod in op.modifiers.all %}
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="#"
+                                                       onclick="selectWork('{{ op.id }}', '{{ op.name }}', '{{ mod.id }}', '{{ mod.name }}')">
+                                                        {{ mod.name }}
+                                                    </a>
+                                                </li>
+                                            {% empty %}
+                                                <li class="px-3 small text-muted italic">Немає дод. варіантів</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button onclick="saveWork()"
+                                class="btn btn-success w-100 py-2 fw-bold shadow-sm">ОК</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-4 shadow-sm border-0">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">СПИСОК РОБІТ (ЧЕРНЕТКА)</h6>
+                <span class="badge bg-primary" id="jobs-count">0</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0" id="draft-table">
+                    <thead class="table-light">
+                        <tr class="small text-uppercase">
+                            <th>Деталь/Сторона</th>
+                            
+                            <th>Операція/Варіант</th>
+                            
+                            <th class="text-end">Дія</th>
+                        </tr>
+                    </thead>
+                    <tbody id="draft-body">
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white text-end py-3">
+                <button onclick="clearDraft()" class="btn btn-outline-danger me-2">ОЧИСТИТИ</button>
+                <button onclick="sendAllToDB()"
+                        id="send-btn"
+                        class="btn btn-primary px-5 fw-bold"
+                        disabled>
+                    ЗБЕРЕГТИ ВСЕ У НАРЯД <i class="bi bi-cloud-arrow-up ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <style>
+    /* ПРАВИЛЬНИЙ КАСКАД */
+    .dropend:hover > .dropdown-menu {
+        display: block !important;
+        position: absolute;
+        top: 0;
+        left: 100%;
+        margin-top: -5px;
+        margin-left: -1px; /* Прибираємо "дірку", щоб меню не зникало */
+    }
+
+    /* Невидимий місток для стабільності мишки */
+    .dropend > .dropdown-menu::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -15px; 
+        width: 15px;
+        height: 100%;
+    }
+
+    .dropdown-item:hover {
+        background-color: #f8f9fa;
+        color: #0d6efd;
+    }
+    
+    .btn-white { background: white; }
+    </style>
+    <script>
+let jobsQueue = []; // Масив для зберігання чернетки робіт
+
+// 1. Фіксація вибору деталі та сторони
+function selectPart(elId, elName, locId, locName) {
+    document.getElementById('selected-element').value = elId;
+    document.getElementById('selected-element-name').value = elName; // приховане поле для назви
+    document.getElementById('selected-location').value = locId;
+    document.getElementById('selected-location-name').value = locName; // приховане поле для назви
+    document.getElementById('menu-label').innerHTML = `<b>${elName}</b> <span class="text-primary small ms-1">${locName}</span>`;
+}
+
+// 2. Фіксація вибору роботи та модифікатора
+function selectWork(opId, opName, modId, modName) {
+    document.getElementById('selected-operation').value = opId;
+    document.getElementById('selected-operation-name').value = opName; // приховане поле для назви
+    document.getElementById('selected-modifier').value = modId;
+    document.getElementById('selected-modifier-name').value = modName; // приховане поле для назви
+    
+    const label = document.getElementById('work-label');
+    label.innerHTML = `<b>${opName}</b> <span class="text-success small ms-1">${modName}</span>`;
+}
+
+// 3. Додавання роботи в локальну чернетку (без відправки на сервер)
+function saveWork() {
+    const el_id = document.getElementById('selected-element').value;
+    const el_name = document.getElementById('selected-element-name').value;
+    const loc_id = document.getElementById('selected-location').value;
+    const loc_name = document.getElementById('selected-location-name').value || "Центр";
+    
+    const op_id = document.getElementById('selected-operation').value;
+    const op_name = document.getElementById('selected-operation-name').value;
+    const mod_id = document.getElementById('selected-modifier').value;
+    const mod_name = document.getElementById('selected-modifier-name').value || "Стандарт";
+
+    if (!el_id || !op_id) {
+        alert("Потрібно обрати і Деталь, і Роботу!");
+        return;
+    }
+
+    // Додаємо об'єкт у масив
+    const newJob = {
+        el_id: el_id,
+        el_name: el_name,
+        loc_id: loc_id,
+        loc_name: loc_name,
+        op_id: op_id,
+        op_name: op_name,
+        mod_id: mod_id,
+        mod_name: mod_name
+    };
+
+    jobsQueue.push(newJob);
+    updateDraftTable(); // Оновлюємо таблицю на сторінці
+}
+
+// 4. Оновлення візуальної таблиці чернетки
+function updateDraftTable() {
+    const tbody = document.getElementById('draft-body');
+    tbody.innerHTML = ''; // Очищаємо перед рендером
+
+    jobsQueue.forEach((job, index) => {
+        const row = `
+            <tr class="align-middle">
+                <td><small class="fw-bold">${job.el_name}</small>
+                    <span class="badge bg-light text-primary small ms-1">${job.loc_name}</span>
+                </td>
+                <td><small>${job.op_name}</small>
+                    <span class="badge bg-light text-primary small ms-1">${job.mod_name}</span>
+                </td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-danger border-0" onclick="removeJob(${index})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+
+    // Керування кнопкою відправки
+    const sendBtn = document.getElementById('send-btn');
+    if (sendBtn) {
+        sendBtn.disabled = jobsQueue.length === 0;
+    }
+}
+
+// 5. Видалення одного рядка з чернетки
+function removeJob(index) {
+    jobsQueue.splice(index, 1);
+    updateDraftTable();
+}
+
+// 6. МАСОВА ВІДПРАВКА ВСЬОГО СПИСКУ В БАЗУ (Bulk Save)
+function sendAllToDB() {
+    const order_id = "{{ order.id }}";
+
+    if (jobsQueue.length === 0) return;
+
+    fetch("{% url 'sandbox:save_js_queue' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(jobsQueue) // Відправляємо весь масив об'єктів
+    }).then(response => {
+        if (response.ok) {
+            alert("Всі роботи успішно збережені в наряд!");
+            location.reload();
+        } else {
+            alert("Помилка при масовому збереженні");
+        }
+    });
+}
+    </script>
+{% endblock %}

@@ -1,6 +1,6 @@
 # workshop/views/clients.py
 from django.views.generic import ListView, DetailView
-from workshop.models import Client, Car
+from workshop.models import Car
 from workshop.views.mixins import SearchMixin # Наш новий міксін
 
 class CarListView(SearchMixin, ListView):

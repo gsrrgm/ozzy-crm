@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block content %}
+    <div class="container-fluid mt-4">
+        {# Блок для виводу помилок валідації та повідомлень успіху #}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show"
+                     role="alert">
+                    {{ message }}
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                            aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        {# Помилки форми (напр. з методу clean) #}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card shadow-sm sticky-top" style="top: 80px; z-index: 1000;">
+                        <div class="card-body">
+                            <h5 class="fw-bold border-bottom pb-2 mb-3 text-primary">Деталь</h5>
+                            {# Рендеримо поля вибору деталі #}
+                            {{ form.element_item|as_crispy_field }}
+                            {{ form.element_loc|as_crispy_field }}
+                            <hr>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary fw-bold py-2">
+                                    <i class="bi bi-check2-all me-2"></i>Зберегти вибір
+                                </button>
+                                <a href="{% url 'sandbox:list' %}"
+                                   class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-arrow-left me-1"></i>До списку пісочниці
+                                </a>
+                            </div>
+                            {# Приховане поле для передачі даних у POST #}
+                            <div class="d-none">{{ form.selected_jobs }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-9">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-sliders me-2"></i>Операції
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% for cat in categories %}
+                                <div class="category-block mb-4">
+                                    <h6 class="text-uppercase fw-bold text-muted border-bottom pb-1 mb-3"
+                                        style="font-size: 0.8rem">{{ cat.name }}</h6>
+                                    <div class="row g-2">
+                                        {# Цикл операцій у категорії #}
+                                        {% for op in cat.operations.all %}
+                                            <div class="col-md-6 col-lg-4 mb-3">
+                                                <div class="card h-100 border-0 shadow-sm">
+                                                    <div class="card-body p-2">
+                                                        <div class="small fw-bold mb-2">{{ op.name }}</div>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            <div class="btn-group-vertical w-100" role="group">
+                                                                {% for mod in op.modifiers.all %}
+                                                                    <input type="checkbox"
+                                                                           class="btn-check"
+                                                                           name="selected_jobs"
+                                                                           id="op{{ op.id }}m{{ mod.id }}"
+                                                                           value="{{ op.id }}-{{ mod.id }}"
+                                                                           autocomplete="off">
+                                                                    <label class="btn btn-outline-primary btn-sm text-start ps-2"
+                                                                           for="op{{ op.id }}m{{ mod.id }}"
+                                                                           style="font-size: 0.75rem;
+                                                                                  padding: 5px 2px">
+                                                                        {{ mod.name }}
+                                                                    </label>
+                                                                {% empty %}
+                                                                    <input type="checkbox"
+                                                                           class="btn-check"
+                                                                           name="selected_jobs"
+                                                                           id="op{{ op.id }}default"
+                                                                           value="{{ op.id }}-0"
+                                                                           autocomplete="off">
+                                                                    <label class="btn btn-outline-success btn-sm text-start ps-2"
+                                                                           for="op{{ op.id }}default"
+                                                                           style="font-size: 0.75rem">
+                                                                        <i class="fas fa-plus small me-1"></i> Додати роботу
+                                                                    </label>
+                                                                {% endfor %}
+                                                            </div>
+                                                        </div>
+                                                        {% if op.id in existing_job_ids %}
+                                                            <div class="text-success small mt-1">
+                                                                <i class="bi bi-check-circle-fill"></i> Вже додано
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                        {# В самому низу перед {% endblock %} #}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <style>
+    .hover-bg-light:hover { background-color: #dbdee0ff; border-color: #0d6efd; }
+    .form-check-label { cursor: pointer; }
+    .sticky-top { z-index: 1020; }
+    </style>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const itemSelect = document.getElementById('id_element_item');
+    const locSelect = document.getElementById('id_element_loc');
+
+    function refresh() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('element_item', itemSelect.value);
+        url.searchParams.set('element_loc', locSelect.value);
+        window.location.href = url.toString();
+    }
+
+    itemSelect.addEventListener('change', refresh);
+    locSelect.addEventListener('change', refresh);
+});
+    </script>
+{% endblock %}

@@ -1,0 +1,38 @@
+<div class="mb-3">
+    <label class="form-label small fw-bold">Назва роботи / Примітка</label>
+    <input type="text" class="form-control mb-2 main-input" placeholder="Фарбування переднього крила">
+
+    <label class="form-label small fw-bold">Категорія та Деталь</label>
+    <div class="row g-2 mb-2">
+        <div class="col-6">
+            <select class="form-select form-select-sm desc-input">
+                <option value="" disabled selected>Категорія</option>
+                {% for cat in operation_categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6">
+            <select class="form-select form-select-sm desc-input">
+                <option value="" disabled selected>Деталь</option>
+                {% for element in body_elements %}
+                    <option value="{{ element.id }}">{{ element.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <label class="form-label small fw-bold">Варіант складності (Модифікатор)</label>
+    <select class="form-select form-select-sm desc-input mb-3">
+        <option value="1.0">Стандарт (1.0)</option>
+        {% for modifier in operation_modifiers %}
+            <option value="{{ modifier.factor }}">{{ modifier.name }} ({{ modifier.factor }})</option>
+        {% endfor %}
+    </select>
+
+    <label class="form-label small fw-bold text-success">Вартість (₴)</label>
+    <div class="input-group">
+        <input type="number" class="form-control fw-bold price-input" placeholder="0.00" step="0.01">
+        <span class="input-group-text">грн</span>
+    </div>
+</div>

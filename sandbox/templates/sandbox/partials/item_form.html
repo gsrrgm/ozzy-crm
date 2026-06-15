@@ -1,0 +1,9 @@
+{% load crispy_forms_tags %}
+<form hx-post="{% url 'sandbox:create' %}" 
+      hx-target="this" 
+      hx-swap="outerHTML"> {% csrf_token %}
+    <div class="mb-3">
+        {{ form|crispy }} 
+        <button class="btn btn-success mt-2" type="submit">Додати</button>
+    </div>
+</form>

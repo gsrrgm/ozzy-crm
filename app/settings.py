@@ -56,6 +56,10 @@ INSTALLED_APPS = [
     'workshop',
     'directory',
     'finance',
+    'sandbox',
+    'users',
+    'bodypaint',
+    'invoce',
 
     'django.contrib.humanize'
 ]

@@ -1,0 +1,83 @@
+ <div class="container-fluid mb-5 generic-component shadow-sm p-4 bg-white rounded"
+         data-type="{{ type }}">
+        <div class="row border-bottom pb-3 mb-4">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="section-title h4 mb-0 fw-bold text-uppercase">Управління: {{ title }}</h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb small mb-0">
+                            <li class="breadcrumb-item">
+                                <a href="#">Головна</a>
+                            </li>
+                            <li class="breadcrumb-item active">{{ title }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary rounded-pill">ID системи: {{ type }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-8 border-end">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0">Наявні записи</h5>
+                    <input type="text"
+                           class="form-control form-control-sm w-50"
+                           placeholder="Швидкий пошук...">
+                </div>
+                <div class="list-group custom-scroll"
+                     id="{{ type }}-list"
+                     style="max-height: 600px;
+                            overflow-y: auto">
+                    {% for item in items %}
+                        <button type="button"
+                                class="list-group-item list-group-item-action item-row border-start-0 border-end-0 mb-1 rounded shadow-sm"
+                                data-id="{{ item.id }}"
+                                data-header="{{ item.header }}"
+                                data-details="{{ item.details|join:'|' }}">
+                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                <h6 class="mb-1 fw-bold text-dark">{{ item.header }}</h6>
+                                <span class="badge bg-light text-muted border">#{{ item.id }}</span>
+                            </div>
+                            <p class="mb-1 small text-secondary italic">
+                                {% for d in item.details %}
+                                    {{ d }}
+                                    {% if not forloop.last %}<span class="text-primary mx-1">|</span>{% endif %}
+                                {% endfor %}
+                            </p>
+                        </button>
+                    {% empty %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-folder-x display-4"></i>
+                            <p>Тут поки порожньо...</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-4 offset-sd-1">
+                <div class="sticky-top" style="top: 20px;">
+                    <div class="card border-0 bg-light shadow-sm">
+                        <div class="card-header bg-dark text-white fw-bold py-3">
+                            <i class="bi bi-pencil-square me-2"></i>
+                            <span id="form-title-{{ type }}">Створити запис</span>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="dynamic-form-fields">{% include form_template %}</div>
+                            <div class="d-grid gap-2 mt-4">
+                                <button class="btn btn-success btn-lg btn-save shadow-sm fw-bold"
+                                        >
+                                    <i class="bi bi-check-circle me-1"></i> Зберегти
+                                </button>
+                                <button class="btn btn-outline-secondary btn-sm d-none btn-cancel"
+                                        >Скасувати редагування</button>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 text-center pb-3">
+                            <small class="text-muted italic">Дані зберігаються автоматично в БД</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">🚗 {{ order.car.model }} <span class="badge bg-secondary">{{ order.car.license_plate }}</span></h2>
+        <a href="{% url 'bodypaint:order_list' %}" class="btn btn-outline-dark">До списку нарядів</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-dark text-white fw-bold text-uppercase">Завдання на фарбування</div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr class="table-light small">
+                                <th>Деталь</th>
+                                <th>Робота</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job in paint_jobs %}
+                            <tr>
+                                <td><b>{{ job.element_item.name }}</b> <small class="text-muted">{{ job.element_loc|default:"" }}</small></td>
+                                <td>{{ job.operation.name }} {% if job.operation_modifier %}({{ job.operation_modifier.name }}){% endif %}</td>
+                                <td>
+                                    {% if job.is_approved %}
+                                        <span class="badge bg-success">В роботі</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Очікує апруву</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm border-primary">
+                <div class="card-body">
+                    <h5 class="fw-bold text-primary mb-3">Додати роботу (доп)</h5>
+                    <select id="js-element" class="form-select mb-3">
+                        {% for el in elements %}<option value="{{ el.id }}">{{ el.name }}</option>{% endfor %}
+                    </select>
+                    
+                    <input type="text" id="paint-search" class="form-control mb-2" placeholder="Пошук малярної роботи...">
+                    <div id="paint-results" class="list-group"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Використовуємо твій MatrixApp, але з надсиланням is_approved = false
+const PainterApp = {
+    catalog: {{ catalog_json|safe }},
+    
+    init() {
+        document.getElementById('paint-search').oninput = (e) => this.search(e.target.value);
+    },
+
+    search(val) {
+        const box = document.getElementById('paint-results');
+        box.innerHTML = '';
+        if (val.length < 2) return;
+
+        this.catalog.forEach(op => {
+            if (op.name.toLowerCase().includes(val.toLowerCase())) {
+                const btn = document.createElement('button');
+                btn.className = 'list-group-item list-group-item-action small py-3';
+                btn.innerHTML = `<b>+ ${op.name}</b>`;
+                btn.onclick = () => this.sendToApprove(op.id);
+                box.appendChild(btn);
+            }
+        });
+    },
+
+    sendToApprove(opId) {
+        const data = {
+            op_id: opId,
+            el_id: document.getElementById('js-element').value,
+            is_approved: false, // Ця робота потребує підтвердження
+            order_id: {{ order.id }}
+        };
+
+        fetch('{% url "bodypaint:add_job_api" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify(data)
+        }).then(r => r.ok ? location.reload() : alert("Помилка"));
+    }
+};
+PainterApp.init();
+</script>
+{% endblock %}
