@@ -4,24 +4,34 @@ from .models import (
     OperationCategory, Operation, OperationModifier
 )
 
+@admin.register(Location)
+class LocationAdmin(admin.ModelAdmin):
+    list_display = ('id', 'icon', 'name')
+    search_fields = ('name',)
+
+@admin.register(CarClass)
+class CarClassAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'descr')
+    search_fields = ('name',)
+
 @admin.register(BodyElement)
 class BodyElementAdmin(admin.ModelAdmin):
-    list_display = ('name', 'location')
+    list_display = ('id', 'name', 'location')
     list_filter = ('location',)
-    search_fields = ('name',) # Обов'язково для autocomplete
+    search_fields = ('name',)
+
+@admin.register(OperationCategory)
+class OperationCategoryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name')
+    search_fields = ('name',)
 
 @admin.register(Operation)
 class OperationAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category')
+    list_display = ('id', 'name', 'category')
     list_filter = ('category',)
-    search_fields = ('name',) # Обов'язково для autocomplete
+    search_fields = ('name',)
 
 @admin.register(OperationModifier)
 class OperationModifierAdmin(admin.ModelAdmin):
-    list_display = ('name',)
+    list_display = ('id', 'name')
     search_fields = ('name',)
-
-# Прості реєстрації
-admin.site.register(Location)
-admin.site.register(CarClass)
-admin.site.register(OperationCategory)

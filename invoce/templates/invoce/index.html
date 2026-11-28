@@ -1,7 +1,83 @@
 {% extends "base.html" %}
 {% block content %}
-    <a href="{% url 'sandbox:one_ci' %}" class="btn btn-outline-primary shadow-sm fw-bold">
-    ADD WORK
-</a>
-{% endblock content %}
 
+    <form method="post" class="container" class="form-control ">
+        {% csrf_token %}
+        <div class="container">
+            <div class="row mb-2">
+                <div class="col">
+                    <input class="form-control"
+                           class="form-control"
+                           type="text"
+                           name="first_name"
+                           placeholder="Ім'я"
+                           required>
+                </div>
+                <div class="col">
+                    <input class="form-control"
+                           type="text"
+                           name="last_name"
+                           placeholder="Прізвище"
+                           required>
+                </div>
+                <div class="col">
+                    <input class="form-control"
+                           type="text"
+                           name="phone"
+                           placeholder="Телефон"
+                           required>
+                </div>
+                <div class="col"></div>
+            </div>
+            <div class="row mb-2">
+                <div class="col">
+                    <input class="form-control"
+                           type="text"
+                           name="brand"
+                           placeholder="Марка"
+                           required>
+                </div>
+                <div class="col">
+                    <input class="form-control"
+                           type="text"
+                           name="model"
+                           placeholder="Модель"
+                           required>
+                </div>
+                <div class="col">
+                    <input class="form-control"
+                           type="text"
+                           name="license_plate"
+                           placeholder="Держ. номер"
+                           required>
+                </div>
+                <div class="col">
+                    <select name="car_class" id="car_class" class="form-control" required>
+                        <option value="" selected disabled>Оберіть клас авто...</option>
+                        {% for cc in car_classes %}
+                            <option value="{{ cc.id }}">
+                                {{ cc.name }}
+                                {% if cc.descr %}({{ cc.descr }}){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <textarea class="form-control"
+                      name="description"
+                      placeholder="Зі слів клієнта..."></textarea>
+        </div>
+        <!-- Вибір класу автомобіля -->
+        <div class="container">
+            <div class="row">
+                <div class="col">
+                    <button type="submit" class="btn btn-primary mt-3">Створити клієнта, авто та наряд</button>
+                </div>
+                <div class="col">
+                </div>
+                <div class="col"></div>
+                <div class="col"></div>
+            </div>
+        </div>
+    </form>
+{% endblock content %}

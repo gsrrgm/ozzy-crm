@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404, reverse
 
 from main.forms import OrderForm, ServiceJobForm, SparePartForm
-from main.models import LaborCatalog, Order, JobMaterial, Client, Car
+# from main.models import LaborCatalog, Order, JobMaterial, Client, Car
 
 # ==========================================
 # 🏠 ЗАГАЛЬНІ СТОРІНКИ

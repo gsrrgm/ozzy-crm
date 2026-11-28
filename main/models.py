@@ -1,5 +1,4 @@
 from decimal import Decimal
-from pyexpat import model
 from django.db import models
 from django.db.models import Sum, F, DecimalField
 from django.db.models.functions import Coalesce

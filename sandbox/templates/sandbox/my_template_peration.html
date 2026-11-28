@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block head %}
+    <!-- 1. Підключаємо стилі бібліотеки -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/multi-select-dropdown-js/MultiSelect.min.css">
+    
+{% endblock head %}
+{% block content %}
+   <form class="container"
+          onsubmit="event.preventDefault(); alert('Success! Form validation passed and data is ready to be submitted.');">
+        <h1>Multi Select JS з групами</h1>
+       
+        <!-- Зверніть увагу: атрибут data-multi-select сам активує плагін, але ми робимо ініціалізацію через JS -->
+        <select id="grouped-select" name="elements[]" data-placeholder="Оберіть деталі..." multiple data-multi-select></select>
+        
+        <button type="submit" class="btn btn-primary mt-3">Test Form Submission</button>
+    </form>
+
+    <!-- Передаємо дані з Django -->
+    {{ elements_json|json_script:"my-elements-data" }}
+
+    <!-- 2. Підключаємо скрипт бібліотеки -->
+    <script src="https://cdn.jsdelivr.net/npm/multi-select-dropdown-js/MultiSelect.min.js"></script>
+
+    <!-- 3. Ініціалізуємо бібліотеку -->
+    <script>
+        // Читаємо дані з тегу json_script
+        const myDataElements = JSON.parse(document.getElementById('my-elements-data').textContent);
+
+        // Запускаємо плагін (він сам розіб'є елементи по групах завдяки ключу "group")
+        const mySelect = new MultiSelect('#grouped-select', {
+            placeholder: 'Оберіть деталі з групами...',
+            search: true, 
+            data: myDataElements  
+        });
+    </script>
+{% endblock %}

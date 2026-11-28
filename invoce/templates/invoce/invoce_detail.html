@@ -1,1 +1,84 @@
 {% extends "base.html" %}
+{% block content %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Наряд № {{ order.pk }}</h2>
+                <!-- Інформація про статус та етап -->
+                <p>
+                    <strong>Статус:</strong> {{ order.get_status_display }}
+                </p>
+                <p>
+                    <strong>Етап робіт:</strong> {{ order.get_stage_display }}
+                </p>
+                <p>
+                    <strong>Опис/Скарга:</strong> {{ order.description }}
+                </p>
+                <p>
+                    <strong>Дата створення:</strong> {{ order.created_at|date:"d.m.Y H:i" }}
+                </p>
+                <hr>
+                <!-- Інформація про клієнта (береться напряму з order.client) -->
+                <h3>Клієнт</h3>
+                <p>{{ order.client.first_name }} {{ order.client.last_name }}</p>
+                <p>Тел: {{ order.client.phone }}</p>
+                <hr>
+                <!-- Інформація про автомобіль (береться напряму з order.car) -->
+                <h3>Автомобіль</h3>
+                <p>{{ order.car.brand }} {{ order.car.model }}</p>
+                <p>номер: {{ order.car.license_plate }}</p>
+                <p>VIN: {{ order.car.vin }}</p>
+                <p>{{ order.car.car_class.name }}</p>
+            </div>
+            <div class="col">
+                <div class="card mt-4">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Додані роботи</h5>
+                        <span class="fw-bold text-success">Загалом: {{ total_sum }} грн</span>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Деталь кузова</th>
+                                    <th>Локація</th>
+                                    <th>Операція (Робота)</th>
+                                    <th>Модифікатор</th>
+                                    <th class="text-end">Ціна</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Зверніть увагу: перебираємо jobs_with_prices, а змінна називається item -->
+                                {% for item in jobs_with_prices %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ item.job.body_element.name }}</td>
+                                        <td>{{ item.job.location.name }}</td>
+                                        <!-- Звертаємося через item.job -->
+                                        <td>{{ item.job.operation.name }}</td>
+                                        <td>
+                                            {% if item.job.modifier %}
+                                                <span class="badge bg-secondary">{{ item.job.modifier.name }}</span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <!-- Виводимо готову ціну з ключа price -->
+                                        <td class="text-end fw-bold">{{ item.price }} грн</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">До цього замовлення ще не додано жодної роботи.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <a href="{% url 'invoce:invoce_added' order.pk %}"
+                           class="btn btn-primary mt-2">+ Додати роботу</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

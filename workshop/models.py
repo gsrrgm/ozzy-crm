@@ -22,7 +22,7 @@ class Car(models.Model):
     brand = models.CharField("Марка", max_length=50)
     model = models.CharField("Модель", max_length=50)
     year = models.PositiveIntegerField("Рік випуску", blank=True, null=True)
-    car_class = models.ForeignKey(CarClass, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Клас авто")
+    car_class = models.ForeignKey(CarClass, on_delete=models.SET_NULL, null=True, blank=True, related_name="workshop_cars", verbose_name="Клас авто")
     owner = models.ForeignKey(Client, related_name="cars", on_delete=models.SET_NULL, null=True, verbose_name="Власник")
 
     class Meta:

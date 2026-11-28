@@ -11,8 +11,8 @@ from django.views.generic import ListView
 
 
 
-from .models import Item
-from .forms import ItemForm, OneCiForm
+from sandbox.models import Item
+from sandbox.forms import ItemForm, OneCiForm
 from directory.models import Operation, OperationModifier, BodyElement, Location, OperationCategory
 from workshop.models import Car, Client, Order, ServiceJob
 from workshop.services.price_services import get_operation_price
@@ -25,6 +25,7 @@ from workshop.models import Order, ServiceJob
 from directory.models import BodyElement, Location, Operation, OperationModifier
 
 
+
 @login_required
 def one_ci_page(request):
     """Просто відображає сторінку з даними для нашого меню."""
@@ -33,6 +34,7 @@ def one_ci_page(request):
         'locations': Location.objects.all(),
         'operations': Operation.objects.all(),
         'order': Order.objects.last(), # Для тесту беремо останній наряд
+        
     }
     return render(request, 'sandbox/one_ci_template.html', context)
 

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Client, Car, Order, ServiceJob, JobMaterial, SparePart
+from .models import Client, Car, Order, ServiceJob, SparePart
 from storage.models import Material 
 
 # ==========================================
@@ -85,14 +85,14 @@ class ServiceJobForm(forms.ModelForm):
 # 🎨 МАТЕРІАЛИ (MATERIALS)
 # ==========================================
 
-class JobMaterialForm(forms.ModelForm):
-    class Meta:
-        model = JobMaterial
-        fields = ['material', 'quantity']
-        widgets = {
-            'material': forms.Select(attrs={'class': 'form-select select2'}), # select2 для пошуку (якщо підключиш JS)
-            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-        }
+# class JobMaterialForm(forms.ModelForm):
+#     class Meta:
+#         model = JobMaterial
+#         fields = ['material', 'quantity']
+#         widgets = {
+#             'material': forms.Select(attrs={'class': 'form-select select2'}), # select2 для пошуку (якщо підключиш JS)
+#             'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+#         }
 
 
 # ==========================================

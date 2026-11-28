@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'users',
     'bodypaint',
     'invoce',
+    'main',
 
     'django.contrib.humanize'
 ]

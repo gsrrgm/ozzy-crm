@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container my-4">
+        <h2>Додати роботу до рахунку № {{ orders.pk }}</h2>
+        <form method="POST" class="mt-4">
+            {% csrf_token %}
+            <div class="mb-3">
+                {{ form.operation.label_tag }}
+                {{ form.operation }}
+            </div>
+            <div class="mb-3">
+                {{ form.modifier.label_tag }}
+                {{ form.modifier }}
+            </div>
+            <div class="mb-3">
+                {{ form.body_element.label_tag }}
+                {{ form.body_element }}
+            </div>
+            <div class="mb-3">
+                {{ form.location.label_tag }}
+                {{ form.location }}
+            </div>
+            <button type="submit" class="btn btn-success">Зберегти роботу</button>
+            <a href="{% url 'invoce:invoce_detail' orders.pk %}"
+               class="btn btn-secondary">Скасувати</a>
+        </form>
+    </div>
+{% endblock %}

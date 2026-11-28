@@ -10,6 +10,9 @@ urlpatterns = [
     
     # Головна сторінка пісочниці зі списком
     path('', views.ItemListView.as_view(), name='list'),
+
+    path('my_template_peration/', views.my_view, name='my_view'),
+
     
     # Шлях для видалення (саме сюди HTMX буде штовхати POST-запит)
     path('delete/<int:pk>/', views.delete_item, name='delete'),
