@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Вибір робіт для списку деталей (Наряд №{{ order.pk }})</h2>
+        <a href="{% url 'invoce:select_parts' order.pk %}" class="btn btn-outline-secondary btn-sm">&larr; Змінити список деталей</a>
+    </div>
+
+    <!-- Блок-нагадування: які деталі вибрані -->
+    <div class="card bg-light mb-4 shadow-sm">
+        <div class="card-body">
+            <h6 class="text-muted mb-2">Обрані деталі для обробки:</h6>
+            <div class="d-flex flex-wrap gap-2">
+                {% for part in selected_parts %}
+                    <span class="badge bg-dark px-3 py-2 fs-6">
+                        {{ part.name }} <small class="text-white-50">({{ part.location.name }})</small>
+                    </span>
+                {% empty %}
+                    <span class="text-danger">Деталі не вибрано! <a href="{% url 'invoce:select_parts' order.pk %}">Повернутися назад</a></span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="parts_hidden" value="{{ parts_param }}">
+
+        <!-- Блок вибору робіт для всього списку -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">
+                Оберіть роботи, які будуть застосовані до всіх обраних деталей вище:
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for operation in operations %}
+                        <div class="col-md-4 mb-3 border-end">
+                            <div class="form-check">
+                                <!-- Чекбокс самої роботи (наприклад, Фарбування) -->
+                                <input class="form-check-input" type="checkbox" name="work_{{ operation.id }}" value="1" id="op_{{ operation.id }}">
+                                <label class="form-check-label fw-bold" for="op_{{ operation.id }}">
+                                    {{ operation.name }} <span class="text-muted small">({{ operation.category.name }})</span>
+                                </label>
+                            </div>
+                            
+                            <!-- Випадаючий список модифікаторів (якщо є) -->
+                            {% if operation.modifiers.exists %}
+                                <div class="mt-2 ms-4">
+                                    <select name="mod_{{ operation.id }}" class="form-select form-select-sm">
+                                        <option value="">-- Без модифікатора --</option>
+                                        {% for mod in operation.modifiers.all %}
+                                            <option value="{{ mod.id }}">{{ mod.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% if selected_parts %}
+            <div class="sticky-bottom bg-white py-3 border-top text-end">
+                <a href="{% url 'invoce:select_parts' order.pk %}" class="btn btn-secondary">Назад</a>
+                <button type="submit" class="btn btn-success px-5">Зберегти роботи для всіх деталей</button>
+            </div>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

@@ -66,6 +66,14 @@
                                         </td>
                                         <!-- Виводимо готову ціну з ключа price -->
                                         <td class="text-end fw-bold">{{ item.price }} грн</td>
+                                        <td>
+                                            <a href="{% url 'invoce:delete_order_job' order.pk item.job.pk %}"
+                                               class="btn btn-outline-danger border-0"
+                                               onclick="return confirm('Видалити?')"
+                                               title="Видалити">
+                                                <i class="bi bi-x-lg"></i>
+                                            </a>
+                                        </td>
                                     </tr>
                                 {% empty %}
                                     <tr>
@@ -74,7 +82,7 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                        <a href="{% url 'invoce:invoce_added' order.pk %}"
+                        <a href="{% url 'invoce:select_parts' order.pk %}"
                            class="btn btn-primary mt-2">+ Додати роботу</a>
                     </div>
                 </div>
