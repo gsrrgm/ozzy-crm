@@ -5,9 +5,9 @@ from invoce import views
 app_name = 'invoce'
 
 urlpatterns = [
-    path(' ', views.index, name='index'),
+    
     path("", views.invoce_list, name="invoce_list"),
-    path("create/", views.index, name="invoce_create"),
+    path("create/", views.invoce_create, name="invoce_create"),
     path("<int:pk>/", views.invoce_detail, name="invoce_detail"),
     
     # Нові шляхи для двокрокового додавання робіт:

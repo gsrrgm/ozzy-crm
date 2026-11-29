@@ -41,7 +41,7 @@
         <div class="collapse navbar-collapse justify-content-end"
              id="navbarNavAltMarkup">
           <div class="navbar-nav">
-            <a class="nav-link" href="{% url "invoce:index" %}">invoce</a>
+            <a class="nav-link disabled" href="#">invoce</a>
             <a class="nav-link" href="{% url 'invoce:invoce_list' %}">invoce list</a>
             <a class="nav-link" href="{% url "sandbox:dashboard" %}">dashboard</a>
             <a class="nav-link" href="{% url 'bodypaint:order_list' %}">bodypaintlist</a>
@@ -55,7 +55,7 @@
         </div>
       </div>
     </nav>
-    <div class="container-fluid p-sm-0 mt-4">
+    <div class="container p-sm-0 mt-4">
 
       {% block content %}
       {% endblock content %}

@@ -1,0 +1,34 @@
+# invoce/utils.py (або твій файл з утилітами)
+from django.db import transaction
+from .models import Client, Car, Order
+from directory.models import CarClass
+
+def create_order_with_client_and_car(post_data):
+    """Створює клієнта, авто та наряд-замовлення в одній транзакції"""
+    car_class_id = post_data.get("car_class")
+    car_class_obj = CarClass.objects.get(id=car_class_id) if car_class_id else None
+
+    first_name = post_data.get("first_name")
+    last_name = post_data.get("last_name")
+    phone = post_data.get("phone")
+
+    license_plate = post_data.get("license_plate")
+    brand = post_data.get("brand")
+    model = post_data.get("model")
+    description = post_data.get("description")
+
+    with transaction.atomic():
+        client, created = Client.objects.get_or_create(
+            phone=phone, defaults={"first_name": first_name, "last_name": last_name}
+        )
+
+        car, _ = Car.objects.update_or_create(
+            license_plate=license_plate,
+            defaults={"brand": brand, "model": model, "owner": client, "car_class": car_class_obj},
+        )
+
+        order = Order.objects.create(
+            client=client, car=car, description=description, status="pending", stage="new"
+        )
+
+    return order

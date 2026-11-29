@@ -1,45 +1,26 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+
 from directory.models import BodyElement, CarClass, Location, Operation, OperationModifier
-from finance.utils import get_matrix_price
 from invoce.models import Car, Client, Order, OrderOperation
+
 from finance.utils import calculate_order_jobs
+from invoce.utils import create_order_with_client_and_car
 
 
-def index(request):
+def invoce_create(request): 
     car_classes = CarClass.objects.all()
 
-    if request.method == "POST":
-        car_class_id = request.POST.get("car_class")
-        car_class_obj = CarClass.objects.get(id=car_class_id) if car_class_id else None
+    if request.method == 'POST':
+        # Передаємо `request.POST` у нашу утиліту invoce/utils.py, яка все збереже і поверне готовий order
+        order = create_order_with_client_and_car(request.POST)
+        
+        return redirect('invoce:invoce_detail', pk=order.pk)
 
-        first_name = request.POST.get("first_name")
-        last_name = request.POST.get("last_name")
-        phone = request.POST.get("phone")
-
-        license_plate = request.POST.get("license_plate")
-        brand = request.POST.get("brand")
-        model = request.POST.get("model")
-        description = request.POST.get("description")
-
-        with transaction.atomic():
-            client, created = Client.objects.get_or_create(
-                phone=phone, defaults={"first_name": first_name, "last_name": last_name}
-            )
-
-            car, _ = Car.objects.update_or_create(
-                license_plate=license_plate,
-                defaults={"brand": brand, "model": model, "owner": client, "car_class": car_class_obj},
-            )
-
-            order = Order.objects.create(
-                client=client, car=car, description=description, status="pending", stage="new"
-            )
-
-        return redirect("invoce:invoce_detail", pk=order.pk)
-
-    context = {"car_classes": car_classes}
-    return render(request, "invoce/index.html", context)
+    context = {
+        'car_classes': car_classes
+    }
+    return render(request, 'invoce/invoce_create.html', context)
 
 
 def invoce_detail(request, pk):
