@@ -31,62 +31,97 @@
                 <p>{{ order.car.car_class.name }}</p>
             </div>
             <div class="col">
-                <div class="card mt-4">
+                <div class="card mt-4 shadow-sm">
                     <div class="card-header bg-light d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">Додані роботи</h5>
-                        <span class="fw-bold text-success">Загалом: {{ total_sum }} грн</span>
+                        <span class="fw-bold text-success fs-5">Загалом: {{ total_sum }} грн</span>
                     </div>
-                    <div class="card-body">
-                        <table class="table table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>№</th>
-                                    <th>Деталь кузова</th>
-                                    <th>Локація</th>
-                                    <th>Операція (Робота)</th>
-                                    <th>Модифікатор</th>
-                                    <th class="text-end">Ціна</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Зверніть увагу: перебираємо jobs_with_prices, а змінна називається item -->
-                                {% for item in jobs_with_prices %}
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle mb-0">
+                                <thead class="table-light">
                                     <tr>
-                                        <td>{{ forloop.counter }}</td>
-                                        <td>{{ item.job.body_element.name }}</td>
-                                        <td>{{ item.job.location.name }}</td>
-                                        <!-- Звертаємося через item.job -->
-                                        <td>{{ item.job.operation.name }}</td>
-                                        <td>
-                                            {% if item.job.modifier %}
-                                                <span class="badge bg-secondary">{{ item.job.modifier.name }}</span>
-                                            {% else %}
-                                                -
-                                            {% endif %}
-                                        </td>
-                                        <!-- Виводимо готову ціну з ключа price -->
-                                        <td class="text-end fw-bold">{{ item.price }} грн</td>
-                                        <td>
-                                            <a href="{% url 'invoce:delete_order_job' order.pk item.job.pk %}"
-                                               class="btn btn-outline-danger border-0"
-                                               onclick="return confirm('Видалити?')"
-                                               title="Видалити">
-                                                <i class="bi bi-x-lg"></i>
-                                            </a>
-                                        </td>
+                                        <th style="width: 50px;">№</th>
+                                        <th>Деталь кузова</th>
+                                        <th>Локація</th>
+                                        <th>Операція (Робота)</th>
+                                        <th>Модифікатор</th>
+                                        <th class="text-end">Ціна</th>
+                                        <th style="width: 50px;"></th>
+                                        <!-- Колонка для кнопки видалення -->
                                     </tr>
-                                {% empty %}
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted py-3">До цього замовлення ще не додано жодної роботи.</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        <a href="{% url 'invoce:select_parts' order.pk %}"
-                           class="btn btn-primary mt-2">+ Додати роботу</a>
+                                </thead>
+                                <tbody>
+                                    {% for item in jobs_with_prices %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td>
+                                                <strong>{{ item.job.body_element.name }}</strong>
+                                            </td>
+                                            <td class="text-muted small">{{ item.job.location.name }}</td>
+                                            <td>{{ item.job.operation.name }}</td>
+                                            <td>
+                                                <select class="form-select form-select-sm item-modifier-change"
+                                                        data-item-id="{{ item.pk }}">
+                                                    <option value="">Стандарт</option>
+                                                    {% for modifier in item.operation.modifiers.all %}
+                                                        <option value="{{ modifier.pk }}"
+                                                                {% if item.modifier_id == modifier.pk %}selected{% endif %}>
+                                                            {{ modifier.name }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td class="text-end fw-bold">{{ item.price }} грн</td>
+                                            <td class="text-end">
+                                                <a href="{% url 'invoce:delete_order_job' order.pk item.job.pk %}"
+                                                   class="btn btn-outline-danger btn-sm border-0"
+                                                   onclick="return confirm('Видалити цю роботу з наряду?')"
+                                                   title="Видалити">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">До цього замовлення ще не додано жодної роботи.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white p-3">
+                        <!-- Залишаємо правильний перехід у конструктор деталей та робіт -->
+                        <a href="{% url 'invoce:order_constructor' order.pk %}"
+                           class="btn btn-primary">
+                            <i class="bi bi-plus-lg"></i> Додати роботи та деталі
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    <script>
+        // Зміна модифікатора для одного рядка
+document.querySelectorAll('.item-modifier-change').forEach(select => {
+    select.addEventListener('change', function() {
+        const itemId = this.dataset.itemId;
+        const modifierId = this.value;
+
+        fetch(`/invoce/item/${itemId}/update-modifier/`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token }}"
+            },
+            body: JSON.jsdelivr ? ... : JSON.stringify({ modifier_id: modifierId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") alert("Помилка збереження");
+        });
+    });
+});
+    </script>
 {% endblock content %}

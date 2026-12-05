@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="container my-3" style="max-width: 1200px;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">
+                Конструктор робіт і деталей <small class="text-muted">(Наряд №{{ order.pk }})</small>
+            </h4>
+            <a href="{% url 'invoce:invoce_detail' order.pk %}"
+               class="btn btn-outline-secondary btn-sm">&larr; До наряду</a>
+        </div>
+        <div class="row">
+            <!-- БЛОК 1: Вибір деталей -->
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-dark text-white py-2">
+                        <h6 class="mb-0">1. Оберіть деталі кузова</h6>
+                    </div>
+                    <div class="card-body p-2">
+                        {% for location in locations %}
+                            <div class="mb-2">
+                                <span class="text-muted fw-bold small">{{ location.name }}:</span>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <!-- У БЛОКІ ВИБОРУ ДЕТАЛЕЙ -->
+                                    {% for element in location.bodyelement_set.all %}
+                                        <div>
+                                            <input type="checkbox"
+                                                   class="btn-check part-checkbox"
+                                                   value="{{ element.pk }}"
+                                                   id="part_{{ element.pk }}"
+                                                   autocomplete="off"
+                                                   {% if element.pk in existing_part_ids %}checked{% endif %}>
+                                            <!-- Автоматично активний, якщо вже є в наряді -->
+                                            <label class="btn {% if element.pk in existing_part_ids %}btn-outline-success{% else %}btn-outline-secondary{% endif %} btn-sm py-1 px-2"
+                                                   for="part_{{ element.pk }}">
+                                                {{ element.name }}
+                                                {% if element.pk in existing_part_ids %}✓{% endif %}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <!-- БЛОК 2: Вибір робіт та модифікаторів -->
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-dark text-white py-2">
+                        <h6 class="mb-0">2. Оберіть роботи</h6>
+                    </div>
+                    <div class="card-body p-3">
+                        <!-- Виводимо роботи у вигляді зручних кнопок-бейджів (аналогічно деталям) -->
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for operation in operations %}
+                                <div>
+                                    <!-- Прихований чекбокс -->
+                                    <input type="checkbox"
+                                           class="btn-check work-checkbox"
+                                           value="{{ operation.pk }}"
+                                           id="op_{{ operation.pk }}"
+                                           autocomplete="off"
+                                           {% if operation.pk in existing_op_ids %}checked{% endif %}>
+                                    <!-- Візуальна кнопка-бейдж -->
+                                    <label class="btn {% if operation.pk in existing_op_ids %}btn-outline-success{% else %}btn-outline-secondary{% endif %} btn-sm py-1 px-2"
+                                           for="op_{{ operation.pk }}">
+                                        {{ operation.name }}
+                                        {% if operation.pk in existing_op_ids %}✓{% endif %}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Кнопка збереження та сповіщення -->
+        <div class="card shadow-sm bg-light">
+            <div class="card-body d-flex justify-content-between align-items-center py-2">
+                <div id="response-message" class="small fw-bold text-success"></div>
+                <button id="save-btn" class="btn btn-success px-5">Зберегти в наряд (JSON)</button>
+            </div>
+        </div>
+    </div>
+    <!-- JavaScript для AJAX/JSON відправки -->
+    <script>
+document.getElementById('save-btn').addEventListener('click', function() {
+    const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'))
+                               .map(cb => parseInt(cb.value));
+
+    const selectedWorks = Array.from(document.querySelectorAll('.work-checkbox:checked'))
+                             .map(cb => parseInt(cb.value));
+
+    if (selectedParts.length === 0 || selectedWorks.length === 0) {
+        alert("Оберіть хоча б одну деталь та роботу!");
+        return;
+    }
+
+    const payload = {
+        parts: selectedParts,
+        operations: selectedWorks  // Просто масив ID робіт
+    };
+
+    fetch("{% url 'invoce:api_add_works' order.pk %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === "success") {
+            window.location.href = "{% url 'invoce:invoce_detail' order.pk %}";
+        } else {
+            alert("Помилка: " + (data.error || ""));
+        }
+    });
+});
+    </script>
+{% endblock %}

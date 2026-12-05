@@ -1,41 +1,55 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<div class="container my-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Вибір деталей для наряду №{{ order.pk }}</h2>
-        <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary">Назад до наряду</a>
-    </div>
-
-    <form method="POST">
-        {% csrf_token %}
-        <div class="row">
+    <div class="container my-3" style="max-width: 1140px;">
+        <!-- Верхня панель -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">
+                Крок 1: Вибір деталей <small class="text-muted">(Наряд №{{ order.pk }})</small>
+            </h4>
+            <a href="{% url 'invoce:invoce_detail' order.pk %}"
+               class="btn btn-outline-secondary btn-sm">&larr; Назад до наряду</a>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
             {% for location in locations %}
-                <div class="col-md-6 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-light fw-bold">
-                            {{ location.icon }} {{ location.name }}
-                        </div>
-                        <div class="card-body">
-                            <div class="d-flex flex-wrap gap-2">
-                                {% for part in location.bodyelement_set.all %}
-                                    <input type="checkbox" class="btn-check" name="parts" value="{{ part.id }}" id="part_{{ part.id }}" autocomplete="off">
-                                    <label class="btn btn-outline-secondary btn-sm px-3 py-2" for="part_{{ part.id }}">
-                                        {{ part.name }}
+                <div class="card shadow-sm mb-3">
+                    <!-- Заголовок локації став меншим і компактнішим -->
+                    <div class="card-header text-secondary py-2 px-3">
+                        <h6 class="mb-0 fs-6">
+                            <strong>{{ location.name }}</strong>
+                        </h6>
+                    </div>
+                    <div class="card-body p-2">
+                        <!-- Змінили сітку: на середніх екранах тепер по 4 або 6 елементів у рядок, зменшили міжрядкові відступи (g-1) -->
+                        <div class="row g-1">
+                            {% for element in location.bodyelement_set.all %}
+                                <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                                    <input type="checkbox"
+                                           class="btn-check"
+                                           name="parts"
+                                           value="{{ element.pk }}"
+                                           id="part_{{ element.pk }}"
+                                           autocomplete="off"
+                                           {% if element.pk in existing_part_ids %}checked{% endif %}>
+                                    <!-- Зменшені відступи (py-1), менший шрифт (fs-7 / small) -->
+                                    <label class="btn btn-sm btn-outline-primary w-100 py-1 px-2 text-start text-truncate small"
+                                           for="part_{{ element.pk }}"
+                                           title="{{ element.name }}">
+                                        {{ element.name }}
+                                        {% comment %} {% if element.pk in existing_part_ids %}
+                                            <span class="badge bg-success float-end mt-1" style="font-size: 0.65rem;">✓ є</span>
+                                        {% endif %} {% endcomment %}
                                     </label>
-                                {% empty %}
-                                    <span class="text-muted small">Немає деталей у цій локації</span>
-                                {% endfor %}
-                            </div>
+                                </div>
+                            {% endfor %}
                         </div>
                     </div>
                 </div>
             {% endfor %}
-        </div>
-
-        <div class="sticky-bottom bg-white py-3 border-top text-end">
-            <button type="submit" class="btn btn-primary px-5">Далі: Вибір робіт &rarr;</button>
-        </div>
-    </form>
-</div>
+            {% if form.parts.errors %}<div class="alert alert-danger py-2">{{ form.parts.errors }}</div>{% endif %}
+            <div class="text-end mb-4">
+                <button type="submit" class="btn btn-primary px-4 btn-sm">Далі: Вибір робіт &rarr;</button>
+            </div>
+        </form>
+    </div>
 {% endblock %}
