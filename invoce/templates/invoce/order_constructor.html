@@ -11,29 +11,69 @@
         <!-- БЛОК 1: Деталі -->
         <div class="col-md-6">
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-dark text-white py-2">
+                <div class="card-header bg-dark text-white py-2 d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">1. Оберіть деталі кузова</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-secondary" id="parts-selected-count">Обрано: 0</span>
+                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2 d-none" id="clear-parts-btn">
+                            Скинути
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body p-3">
-                    <div class="d-flex flex-wrap gap-2">
+                    <!-- Фільтри деталей -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-7">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="parts-search" class="form-control" placeholder="Пошук деталі...">
+                                <button type="button" class="btn btn-outline-secondary d-none" id="parts-search-clear" title="Очистити">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-sm-5">
+                            <select id="parts-location-filter" class="form-select form-select-sm">
+                                <option value="">Всі локації</option>
+                                {% for location in locations %}
+                                    {% if location.bodyelement_set.all %}
+                                        <option value="{{ location.pk }}">{{ location.name }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2" id="parts-list">
                         {% for location in locations %}
                             {% with elements=location.bodyelement_set.all %}
                                 {% if elements %}
-                                    <div class="w-100 mb-1"><small class="text-muted fw-bold">{{ location.name }}</small></div>
-                                    {% for element in elements %}
-                                        <div>
-                                            <input type="checkbox" class="btn-check part-checkbox" 
-                                                   value="{{ element.pk }}" 
-                                                   data-name="{{ element.name }}"
-                                                   id="part_{{ element.pk }}" autocomplete="off">
-                                            <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="part_{{ element.pk }}">
-                                                {{ element.name }}
-                                            </label>
+                                    <div class="w-100 part-location-group" data-location-id="{{ location.pk }}">
+                                        <div class="w-100 mb-1"><small class="text-muted fw-bold">{{ location.name }}</small></div>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            {% for element in elements %}
+                                                <div class="part-item"
+                                                     data-name="{{ element.name|lower }}"
+                                                     data-location-id="{{ location.pk }}">
+                                                    <input type="checkbox" class="btn-check part-checkbox"
+                                                           value="{{ element.pk }}"
+                                                           data-name="{{ element.name }}"
+                                                           data-location="{{ location.name }}"
+                                                           data-location-id="{{ location.pk }}"
+                                                           id="part_{{ element.pk }}" autocomplete="off">
+                                                    <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="part_{{ element.pk }}">
+                                                        {{ element.name }}
+                                                    </label>
+                                                </div>
+                                            {% endfor %}
                                         </div>
-                                    {% endfor %}
+                                    </div>
                                 {% endif %}
                             {% endwith %}
                         {% endfor %}
+                        <div id="parts-empty-filter" class="text-muted small py-2 w-100 text-center d-none">
+                            Деталей за таким фільтром не знайдено.
+                        </div>
                     </div>
                 </div>
             </div>
@@ -42,22 +82,55 @@
         <!-- БЛОК 2: Роботи -->
         <div class="col-md-6">
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-dark text-white py-2">
+                <div class="card-header bg-dark text-white py-2 d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">2. Оберіть роботи</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-secondary" id="works-selected-count">Обрано: 0</span>
+                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2 d-none" id="clear-works-btn">
+                            Скинути
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body p-3">
-                    <div class="d-flex flex-wrap gap-2">
+                    <!-- Фільтри робіт -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-7">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="works-search" class="form-control" placeholder="Пошук роботи...">
+                                <button type="button" class="btn btn-outline-secondary d-none" id="works-search-clear" title="Очистити">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-sm-5">
+                            <select id="works-category-filter" class="form-select form-select-sm">
+                                <option value="">Всі категорії</option>
+                                {% for category in operation_categories %}
+                                    <option value="{{ category.pk }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2" id="works-list">
                         {% for operation in operations %}
-                            <div>
-                                <input type="checkbox" class="btn-check work-checkbox" 
-                                       value="{{ operation.pk }}" 
+                            <div class="work-item"
+                                 data-name="{{ operation.name|lower }}"
+                                 data-category-id="{{ operation.category_id|default:'' }}">
+                                <input type="checkbox" class="btn-check work-checkbox"
+                                       value="{{ operation.pk }}"
                                        data-name="{{ operation.name }}"
+                                       data-category-id="{{ operation.category_id|default:'' }}"
                                        id="op_{{ operation.pk }}" autocomplete="off">
                                 <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="op_{{ operation.pk }}">
                                     {{ operation.name }}
                                 </label>
                             </div>
                         {% endfor %}
+                        <div id="works-empty-filter" class="text-muted small py-2 w-100 text-center d-none">
+                            Робіт за таким фільтром не знайдено.
+                        </div>
                     </div>
                 </div>
             </div>
@@ -69,12 +142,59 @@
         <button type="button" id="add-to-list-btn" class="btn btn-outline-primary px-4">
             <i class="bi bi-arrow-down-circle"></i> Сформувати список комбінацій
         </button>
+        <div id="constructor-feedback" class="small text-muted mt-2"></div>
     </div>
 
     <!-- БЛОК 3: Попередній список (деталь + робота + модифікатор) -->
     <div class="card shadow-sm mb-4 border-primary">
-        <div class="card-header bg-primary text-white py-2">
+        <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
             <h6 class="mb-0">Попередній список для збереження</h6>
+            <span class="badge bg-light text-primary" id="preview-total-count">Позицій: 0</span>
+        </div>
+        <div class="bg-light border-bottom p-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-3 col-sm-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="preview-part-search" class="form-control" placeholder="Пошук деталі...">
+                        <button type="button" class="btn btn-outline-secondary d-none" id="preview-part-search-clear" title="Очистити">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <select id="preview-location-filter" class="form-select form-select-sm">
+                        <option value="">Всі локації</option>
+                        {% for location in locations %}
+                            {% if location.bodyelement_set.all %}
+                                <option value="{{ location.pk }}">{{ location.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="preview-work-search" class="form-control" placeholder="Пошук роботи...">
+                        <button type="button" class="btn btn-outline-secondary d-none" id="preview-work-search-clear" title="Очистити">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="d-flex gap-2">
+                        <select id="preview-category-filter" class="form-select form-select-sm">
+                            <option value="">Всі категорії</option>
+                            {% for category in operation_categories %}
+                                <option value="{{ category.pk }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" id="preview-filters-reset" class="btn btn-outline-secondary btn-sm d-none" title="Скинути фільтри">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -91,6 +211,9 @@
                         <tr id="empty-row">
                             <td colspan="4" class="text-center text-muted py-3">Оберіть деталі та роботи вище й натисніть «Сформувати список»</td>
                         </tr>
+                        <tr id="preview-filter-empty-row" class="d-none">
+                            <td colspan="4" class="text-center text-muted py-3">Позицій за таким фільтром не знайдено.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -106,22 +229,312 @@
 </div>
 
 {{ operation_modifiers_map|json_script:"operation-modifiers-data" }}
+{{ existing_items|json_script:"existing-items-data" }}
 
 <script>
     const operationModifiersMap = JSON.parse(
         document.getElementById('operation-modifiers-data').textContent
     );
+    const existingItems = JSON.parse(
+        document.getElementById('existing-items-data').textContent
+    );
+    const tbody = document.getElementById('preview-tbody');
+    const feedbackEl = document.getElementById('constructor-feedback');
 
-    function createEmptyRow() {
-        const tr = document.createElement('tr');
-        tr.id = 'empty-row';
-        const td = document.createElement('td');
-        td.colSpan = 4;
-        td.className = 'text-center text-muted py-3';
-        td.textContent = 'Список порожній';
-        tr.appendChild(td);
-        return tr;
+    // Універсальне налаштування пошуку, фільтрації за групою та лічильника вибору
+    function setupFilterGroup({
+        searchInputId,
+        searchClearId,
+        selectFilterId,
+        itemSelector,
+        groupAttr,
+        groupWrapperSelector,
+        emptyMsgId,
+        checkboxSelector,
+        countBadgeId,
+        clearSelectionBtnId
+    }) {
+        const searchInput = document.getElementById(searchInputId);
+        const searchClear = document.getElementById(searchClearId);
+        const selectFilter = document.getElementById(selectFilterId);
+        const items = Array.from(document.querySelectorAll(itemSelector));
+        const emptyMsg = document.getElementById(emptyMsgId);
+        const checkboxes = Array.from(document.querySelectorAll(checkboxSelector));
+        const countBadge = document.getElementById(countBadgeId);
+        const clearBtn = document.getElementById(clearSelectionBtnId);
+
+        function applyFilters() {
+            const query = searchInput.value.trim().toLowerCase();
+            const selectedGroup = selectFilter.value;
+            searchClear.classList.toggle('d-none', query.length === 0);
+
+            let visibleTotal = 0;
+            items.forEach(item => {
+                const name = item.dataset.name || '';
+                const itemGroup = item.dataset[groupAttr] || '';
+                const matchesQuery = !query || name.includes(query);
+                const matchesGroup = !selectedGroup || itemGroup === selectedGroup;
+                const isVisible = matchesQuery && matchesGroup;
+
+                item.classList.toggle('d-none', !isVisible);
+                if (isVisible) visibleTotal += 1;
+            });
+
+            if (groupWrapperSelector) {
+                document.querySelectorAll(groupWrapperSelector).forEach(groupEl => {
+                    const hasVisible = groupEl.querySelector(`${itemSelector}:not(.d-none)`) !== null;
+                    groupEl.classList.toggle('d-none', !hasVisible);
+                });
+            }
+
+            emptyMsg.classList.toggle('d-none', visibleTotal > 0);
+        }
+
+        function updateSelectedCount() {
+            const checkedCount = checkboxes.filter(cb => cb.checked).length;
+            countBadge.textContent = `Обрано: ${checkedCount}`;
+            countBadge.className = checkedCount > 0 ? 'badge bg-primary' : 'badge bg-secondary';
+            clearBtn.classList.toggle('d-none', checkedCount === 0);
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        selectFilter.addEventListener('change', applyFilters);
+        searchClear.addEventListener('click', () => {
+            searchInput.value = '';
+            applyFilters();
+            searchInput.focus();
+        });
+        checkboxes.forEach(cb => cb.addEventListener('change', updateSelectedCount));
+        clearBtn.addEventListener('click', () => {
+            checkboxes.forEach(cb => { cb.checked = false; });
+            updateSelectedCount();
+        });
     }
+
+    setupFilterGroup({
+        searchInputId: 'parts-search',
+        searchClearId: 'parts-search-clear',
+        selectFilterId: 'parts-location-filter',
+        itemSelector: '.part-item',
+        groupAttr: 'locationId',
+        groupWrapperSelector: '.part-location-group',
+        emptyMsgId: 'parts-empty-filter',
+        checkboxSelector: '.part-checkbox',
+        countBadgeId: 'parts-selected-count',
+        clearSelectionBtnId: 'clear-parts-btn'
+    });
+
+    setupFilterGroup({
+        searchInputId: 'works-search',
+        searchClearId: 'works-search-clear',
+        selectFilterId: 'works-category-filter',
+        itemSelector: '.work-item',
+        groupAttr: 'categoryId',
+        groupWrapperSelector: null,
+        emptyMsgId: 'works-empty-filter',
+        checkboxSelector: '.work-checkbox',
+        countBadgeId: 'works-selected-count',
+        clearSelectionBtnId: 'clear-works-btn'
+    });
+
+    const previewTotalCountEl = document.getElementById('preview-total-count');
+    const previewFilterEmptyRow = document.getElementById('preview-filter-empty-row');
+    const previewPartSearch = document.getElementById('preview-part-search');
+    const previewPartSearchClear = document.getElementById('preview-part-search-clear');
+    const previewLocationFilter = document.getElementById('preview-location-filter');
+    const previewWorkSearch = document.getElementById('preview-work-search');
+    const previewWorkSearchClear = document.getElementById('preview-work-search-clear');
+    const previewCategoryFilter = document.getElementById('preview-category-filter');
+    const previewFiltersReset = document.getElementById('preview-filters-reset');
+
+    function ensureEmptyRow() {
+        const hasDataRows = tbody.querySelector('tr[data-part-id]') !== null;
+        if (!hasDataRows && !document.getElementById('empty-row')) {
+            const tr = document.createElement('tr');
+            tr.id = 'empty-row';
+            const td = document.createElement('td');
+            td.colSpan = 4;
+            td.className = 'text-center text-muted py-3';
+            td.textContent = 'Список порожній';
+            tr.appendChild(td);
+            tbody.insertBefore(tr, previewFilterEmptyRow);
+        }
+    }
+
+    function applyPreviewFilters() {
+        const partQuery = previewPartSearch.value.trim().toLowerCase();
+        const selectedLocation = previewLocationFilter.value;
+        const workQuery = previewWorkSearch.value.trim().toLowerCase();
+        const selectedCategory = previewCategoryFilter.value;
+
+        previewPartSearchClear.classList.toggle('d-none', partQuery.length === 0);
+        previewWorkSearchClear.classList.toggle('d-none', workQuery.length === 0);
+
+        const hasActiveFilter = Boolean(partQuery || selectedLocation || workQuery || selectedCategory);
+        previewFiltersReset.classList.toggle('d-none', !hasActiveFilter);
+
+        const dataRows = Array.from(tbody.querySelectorAll('tr[data-part-id]'));
+        let visibleCount = 0;
+
+        dataRows.forEach(row => {
+            const partName = row.dataset.partName || '';
+            const locationId = row.dataset.locationId || '';
+            const workName = row.dataset.workName || '';
+            const categoryId = row.dataset.categoryId || '';
+
+            const matchesPart = !partQuery || partName.includes(partQuery);
+            const matchesLocation = !selectedLocation || locationId === selectedLocation;
+            const matchesWork = !workQuery || workName.includes(workQuery);
+            const matchesCategory = !selectedCategory || categoryId === selectedCategory;
+
+            const isVisible = matchesPart && matchesLocation && matchesWork && matchesCategory;
+            row.classList.toggle('d-none', !isVisible);
+            if (isVisible) visibleCount += 1;
+        });
+
+        previewTotalCountEl.textContent = hasActiveFilter
+            ? `Показано: ${visibleCount} з ${dataRows.length}`
+            : `Позицій: ${dataRows.length}`;
+
+        const showFilterEmpty = dataRows.length > 0 && visibleCount === 0;
+        previewFilterEmptyRow.classList.toggle('d-none', !showFilterEmpty);
+    }
+
+    previewPartSearch.addEventListener('input', applyPreviewFilters);
+    previewLocationFilter.addEventListener('change', applyPreviewFilters);
+    previewWorkSearch.addEventListener('input', applyPreviewFilters);
+    previewCategoryFilter.addEventListener('change', applyPreviewFilters);
+
+    previewPartSearchClear.addEventListener('click', () => {
+        previewPartSearch.value = '';
+        applyPreviewFilters();
+        previewPartSearch.focus();
+    });
+    previewWorkSearchClear.addEventListener('click', () => {
+        previewWorkSearch.value = '';
+        applyPreviewFilters();
+        previewWorkSearch.focus();
+    });
+    previewFiltersReset.addEventListener('click', () => {
+        previewPartSearch.value = '';
+        previewLocationFilter.value = '';
+        previewWorkSearch.value = '';
+        previewCategoryFilter.value = '';
+        applyPreviewFilters();
+    });
+
+    function appendPreviewRow({
+        partId,
+        partName,
+        locationId = '',
+        locationName,
+        workId,
+        workName,
+        categoryId = '',
+        modifierId = null,
+        isSaved = false
+    }) {
+        const existingRow = tbody.querySelector(`tr[data-part-id="${partId}"][data-work-id="${workId}"]`);
+        if (existingRow) {
+            return false;
+        }
+
+        document.getElementById('empty-row')?.remove();
+
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-part-id', String(partId));
+        tr.setAttribute('data-work-id', String(workId));
+        tr.setAttribute('data-part-name', (partName || '').toLowerCase());
+        tr.setAttribute('data-location-id', locationId !== null && locationId !== undefined ? String(locationId) : '');
+        tr.setAttribute('data-work-name', (workName || '').toLowerCase());
+        tr.setAttribute('data-category-id', categoryId !== null && categoryId !== undefined ? String(categoryId) : '');
+        if (isSaved) {
+            tr.setAttribute('data-saved', 'true');
+        }
+
+        const partTd = document.createElement('td');
+        const partStrong = document.createElement('strong');
+        partStrong.textContent = partName;
+        partTd.appendChild(partStrong);
+
+        if (locationName) {
+            const locSmall = document.createElement('small');
+            locSmall.className = 'text-muted ms-1';
+            locSmall.textContent = `(${locationName})`;
+            partTd.appendChild(locSmall);
+        }
+
+        const badge = document.createElement('span');
+        badge.className = isSaved ? 'badge bg-secondary ms-2' : 'badge bg-success ms-2';
+        badge.textContent = isSaved ? 'В наряді' : 'Нове';
+        partTd.appendChild(badge);
+
+        const workTd = document.createElement('td');
+        workTd.textContent = workName;
+
+        const modTd = document.createElement('td');
+        const select = document.createElement('select');
+        select.className = 'form-select form-select-sm row-modifier';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = 'Стандарт';
+        select.appendChild(defaultOpt);
+
+        const opModifiers = operationModifiersMap[String(workId)] || [];
+        opModifiers.forEach(mod => {
+            const opt = document.createElement('option');
+            opt.value = mod.id;
+            opt.textContent = mod.name;
+            select.appendChild(opt);
+        });
+        if (modifierId !== null && modifierId !== undefined && modifierId !== '') {
+            select.value = String(modifierId);
+        }
+        modTd.appendChild(select);
+
+        const actionTd = document.createElement('td');
+        actionTd.className = 'text-center';
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-outline-danger btn-sm border-0 remove-row-btn';
+        removeBtn.title = 'Видалити';
+        removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+        removeBtn.addEventListener('click', function() {
+            if (isSaved && !confirm('Видалити цю роботу зі списку наряду?')) {
+                return;
+            }
+            tr.remove();
+            ensureEmptyRow();
+            applyPreviewFilters();
+        });
+        actionTd.appendChild(removeBtn);
+
+        tr.appendChild(partTd);
+        tr.appendChild(workTd);
+        tr.appendChild(modTd);
+        tr.appendChild(actionTd);
+
+        tbody.insertBefore(tr, previewFilterEmptyRow);
+        applyPreviewFilters();
+        return true;
+    }
+
+    // Відображаємо вже збережені роботи при відкритті конструктора
+    existingItems.forEach(item => {
+        appendPreviewRow({
+            partId: item.part_id,
+            partName: item.part_name,
+            locationId: item.location_id,
+            locationName: item.location_name,
+            workId: item.operation_id,
+            workName: item.operation_name,
+            categoryId: item.category_id,
+            modifierId: item.modifier_id,
+            isSaved: true
+        });
+    });
+    applyPreviewFilters();
 
     document.getElementById('add-to-list-btn').addEventListener('click', function() {
         const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'));
@@ -132,78 +545,47 @@
             return;
         }
 
-        const tbody = document.getElementById('preview-tbody');
-        document.getElementById('empty-row')?.remove();
+        let addedCount = 0;
+        let duplicateCount = 0;
 
         // Генеруємо комбінації: кожна обрана деталь отримує кожну обрану роботу
         selectedParts.forEach(partCb => {
             const partId = partCb.value;
             const partName = partCb.dataset.name || '';
+            const locationId = partCb.dataset.locationId || '';
+            const locationName = partCb.dataset.location || '';
 
             selectedWorks.forEach(workCb => {
                 const workId = workCb.value;
                 const workName = workCb.dataset.name || '';
+                const categoryId = workCb.dataset.categoryId || '';
 
-                // Перевіряємо, чи немає вже такого рядка в таблиці
-                const exists = tbody.querySelector(`tr[data-part-id="${partId}"][data-work-id="${workId}"]`);
-                if (exists) return;
-
-                const tr = document.createElement('tr');
-                tr.setAttribute('data-part-id', partId);
-                tr.setAttribute('data-work-id', workId);
-
-                const partTd = document.createElement('td');
-                const partStrong = document.createElement('strong');
-                partStrong.textContent = partName;
-                partTd.appendChild(partStrong);
-
-                const workTd = document.createElement('td');
-                workTd.textContent = workName;
-
-                const modTd = document.createElement('td');
-                const select = document.createElement('select');
-                select.className = 'form-select form-select-sm row-modifier';
-
-                const defaultOpt = document.createElement('option');
-                defaultOpt.value = '';
-                defaultOpt.textContent = 'Стандарт';
-                select.appendChild(defaultOpt);
-
-                const opModifiers = operationModifiersMap[workId] || [];
-                opModifiers.forEach(mod => {
-                    const opt = document.createElement('option');
-                    opt.value = mod.id;
-                    opt.textContent = mod.name;
-                    select.appendChild(opt);
+                const added = appendPreviewRow({
+                    partId,
+                    partName,
+                    locationId,
+                    locationName,
+                    workId,
+                    workName,
+                    categoryId,
+                    isSaved: false
                 });
-                modTd.appendChild(select);
-
-                const actionTd = document.createElement('td');
-                actionTd.className = 'text-center';
-                const removeBtn = document.createElement('button');
-                removeBtn.type = 'button';
-                removeBtn.className = 'btn btn-outline-danger btn-sm border-0 remove-row-btn';
-                removeBtn.title = 'Видалити';
-                removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
-                removeBtn.addEventListener('click', function() {
-                    tr.remove();
-                    if (tbody.children.length === 0) {
-                        tbody.appendChild(createEmptyRow());
-                    }
-                });
-                actionTd.appendChild(removeBtn);
-
-                tr.appendChild(partTd);
-                tr.appendChild(workTd);
-                tr.appendChild(modTd);
-                tr.appendChild(actionTd);
-
-                tbody.appendChild(tr);
+                if (added) {
+                    addedCount += 1;
+                } else {
+                    duplicateCount += 1;
+                }
             });
         });
+
+        if (duplicateCount > 0) {
+            feedbackEl.textContent = `Додано нових позицій: ${addedCount}. Пропущено дублікатів (вже є у списку): ${duplicateCount}.`;
+        } else {
+            feedbackEl.textContent = `Додано нових позицій: ${addedCount}.`;
+        }
     });
 
-    // Фінальне збереження (відправка масиву об'єктів на бекенд)
+    // Фінальне збереження (синхронізація списку конструктора з бекендом)
     const saveBtn = document.getElementById('save-all-btn');
     saveBtn.addEventListener('click', function() {
         const rows = document.querySelectorAll('#preview-tbody tr[data-part-id]');
@@ -232,7 +614,7 @@
                 "Content-Type": "application/json",
                 "X-CSRFToken": "{{ csrf_token }}"
             },
-            body: JSON.stringify({ items: itemsToSave })
+            body: JSON.stringify({ items: itemsToSave, sync: true })
         })
         .then(async res => {
             const data = await res.json().catch(() => null);

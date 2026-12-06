@@ -9,6 +9,7 @@ from directory.models import (
     CarClass,
     Location,
     Operation,
+    OperationCategory,
     OperationModifier,
 )
 from invoce.models import Car, Client, Order, OrderOperation
@@ -106,14 +107,8 @@ def api_add_works_to_order(request, pk):
     parts_map = BodyElement.objects.select_related("location").in_bulk(part_ids)
     modifiers_map = OperationModifier.objects.in_bulk(mod_ids) if mod_ids else {}
 
-    # Існуючі зв'язки для уникнення дублікатів
-    existing_ops = set(
-        OrderOperation.objects.filter(order=order).values_list(
-            "operation_id", "modifier_id", "body_element_id"
-        )
-    )
-
-    items_to_create = []
+    # Словник існуючих робіт наряду: ключ (operation_id, body_element_id, location_id) без modifier_id
+    desired_by_key = {}
     for op_id, part_id, mod_id in parsed_items:
         operation = operations_map.get(op_id)
         body_element = parts_map.get(part_id)
@@ -123,29 +118,61 @@ def api_add_works_to_order(request, pk):
             skipped_count += 1
             continue
 
-        mod_pk = modifier.pk if modifier else None
-        check_tuple = (operation.pk, mod_pk, body_element.pk)
+        key = (operation.pk, body_element.pk, body_element.location_id)
+        desired_by_key[key] = (operation, body_element, body_element.location, modifier)
 
-        if check_tuple not in existing_ops:
-            items_to_create.append(
-                OrderOperation(
-                    order=order,
-                    operation=operation,
-                    modifier=modifier,
-                    body_element=body_element,
-                    location=body_element.location,
+    sync_mode = bool(data.get("sync"))
+    items_to_create = []
+    items_to_update = []
+    ids_to_delete = []
+
+    with transaction.atomic():
+        existing_by_key = {}
+        for job in OrderOperation.objects.filter(order=order).order_by("id"):
+            key = (job.operation_id, job.body_element_id, job.location_id)
+            if key in existing_by_key:
+                # Прибираємо старі дублікати, якщо вони з'явилися раніше
+                ids_to_delete.append(job.pk)
+            else:
+                existing_by_key[key] = job
+
+        for key, (operation, body_element, location, modifier) in desired_by_key.items():
+            existing_job = existing_by_key.get(key)
+            new_mod_id = modifier.pk if modifier else None
+
+            if existing_job is not None:
+                if existing_job.modifier_id != new_mod_id:
+                    existing_job.modifier = modifier
+                    items_to_update.append(existing_job)
+            else:
+                items_to_create.append(
+                    OrderOperation(
+                        order=order,
+                        operation=operation,
+                        modifier=modifier,
+                        body_element=body_element,
+                        location=location,
+                    )
                 )
-            )
-            existing_ops.add(check_tuple)
 
-    if items_to_create:
-        with transaction.atomic():
+        if sync_mode:
+            for key, job in existing_by_key.items():
+                if key not in desired_by_key:
+                    ids_to_delete.append(job.pk)
+
+        if ids_to_delete:
+            OrderOperation.objects.filter(pk__in=ids_to_delete).delete()
+        if items_to_update:
+            OrderOperation.objects.bulk_update(items_to_update, ["modifier"])
+        if items_to_create:
             OrderOperation.objects.bulk_create(items_to_create)
 
     return JsonResponse(
         {
             "status": "success",
             "added_count": len(items_to_create),
+            "updated_count": len(items_to_update),
+            "deleted_count": len(ids_to_delete),
             "skipped_count": skipped_count,
         }
     )
@@ -155,6 +182,7 @@ def order_constructor_view(request, pk):
     order = get_object_or_404(Order, pk=pk)
 
     locations = Location.objects.prefetch_related("bodyelement_set").all()
+    operation_categories = OperationCategory.objects.all()
     operations = Operation.objects.select_related("category").prefetch_related("modifiers").all()
 
     # Словник модифікаторів для кожної операції: { "op_id": [{"id": ..., "name": ...}, ...] }
@@ -163,10 +191,37 @@ def order_constructor_view(request, pk):
         for op in operations
     }
 
+    # Вже додані до наряду роботи (без дублікатів за операцією, деталлю та локацією)
+    existing_items = []
+    seen_keys = set()
+    existing_jobs = (
+        order.added_jobs.select_related("body_element", "location", "operation")
+        .order_by("id")
+    )
+    for job in existing_jobs:
+        key = (job.operation_id, job.body_element_id, job.location_id)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        existing_items.append(
+            {
+                "part_id": job.body_element_id,
+                "part_name": job.body_element.name,
+                "location_id": job.location_id,
+                "location_name": job.location.name if job.location else "",
+                "operation_id": job.operation_id,
+                "operation_name": job.operation.name,
+                "category_id": job.operation.category_id,
+                "modifier_id": job.modifier_id,
+            }
+        )
+
     context = {
         "order": order,
         "locations": locations,
+        "operation_categories": operation_categories,
         "operations": operations,
         "operation_modifiers_map": operation_modifiers_map,
+        "existing_items": existing_items,
     }
     return render(request, "invoce/order_constructor.html", context)
