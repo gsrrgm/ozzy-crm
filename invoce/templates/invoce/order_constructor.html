@@ -1,122 +1,259 @@
 {% extends 'base.html' %}
+
 {% block content %}
-    <div class="container my-3" style="max-width: 1200px;">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="mb-0">
-                Конструктор робіт і деталей <small class="text-muted">(Наряд №{{ order.pk }})</small>
-            </h4>
-            <a href="{% url 'invoce:invoce_detail' order.pk %}"
-               class="btn btn-outline-secondary btn-sm">&larr; До наряду</a>
-        </div>
-        <div class="row">
-            <!-- БЛОК 1: Вибір деталей -->
-            <div class="col-md-6">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header bg-dark text-white py-2">
-                        <h6 class="mb-0">1. Оберіть деталі кузова</h6>
-                    </div>
-                    <div class="card-body p-2">
+<div class="container my-3" style="max-width: 1200px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Конструктор робіт і деталей <small class="text-muted">(Наряд №{{ order.pk }})</small></h4>
+        <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm">&larr; До наряду</a>
+    </div>
+
+    <div class="row">
+        <!-- БЛОК 1: Деталі -->
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-dark text-white py-2">
+                    <h6 class="mb-0">1. Оберіть деталі кузова</h6>
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-flex flex-wrap gap-2">
                         {% for location in locations %}
-                            <div class="mb-2">
-                                <span class="text-muted fw-bold small">{{ location.name }}:</span>
-                                <div class="d-flex flex-wrap gap-1 mt-1">
-                                    <!-- У БЛОКІ ВИБОРУ ДЕТАЛЕЙ -->
-                                    {% for element in location.bodyelement_set.all %}
+                            {% with elements=location.bodyelement_set.all %}
+                                {% if elements %}
+                                    <div class="w-100 mb-1"><small class="text-muted fw-bold">{{ location.name }}</small></div>
+                                    {% for element in elements %}
                                         <div>
-                                            <input type="checkbox"
-                                                   class="btn-check part-checkbox"
-                                                   value="{{ element.pk }}"
-                                                   id="part_{{ element.pk }}"
-                                                   autocomplete="off"
-                                                   {% if element.pk in existing_part_ids %}checked{% endif %}>
-                                            <!-- Автоматично активний, якщо вже є в наряді -->
-                                            <label class="btn {% if element.pk in existing_part_ids %}btn-outline-success{% else %}btn-outline-secondary{% endif %} btn-sm py-1 px-2"
-                                                   for="part_{{ element.pk }}">
+                                            <input type="checkbox" class="btn-check part-checkbox" 
+                                                   value="{{ element.pk }}" 
+                                                   data-name="{{ element.name }}"
+                                                   id="part_{{ element.pk }}" autocomplete="off">
+                                            <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="part_{{ element.pk }}">
                                                 {{ element.name }}
-                                                {% if element.pk in existing_part_ids %}✓{% endif %}
                                             </label>
                                         </div>
                                     {% endfor %}
-                                </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК 2: Роботи -->
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-dark text-white py-2">
+                    <h6 class="mb-0">2. Оберіть роботи</h6>
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for operation in operations %}
+                            <div>
+                                <input type="checkbox" class="btn-check work-checkbox" 
+                                       value="{{ operation.pk }}" 
+                                       data-name="{{ operation.name }}"
+                                       id="op_{{ operation.pk }}" autocomplete="off">
+                                <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="op_{{ operation.pk }}">
+                                    {{ operation.name }}
+                                </label>
                             </div>
                         {% endfor %}
                     </div>
                 </div>
             </div>
-            <!-- БЛОК 2: Вибір робіт та модифікаторів -->
-            <div class="col-md-6">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header bg-dark text-white py-2">
-                        <h6 class="mb-0">2. Оберіть роботи</h6>
-                    </div>
-                    <div class="card-body p-3">
-                        <!-- Виводимо роботи у вигляді зручних кнопок-бейджів (аналогічно деталям) -->
-                        <div class="d-flex flex-wrap gap-2">
-                            {% for operation in operations %}
-                                <div>
-                                    <!-- Прихований чекбокс -->
-                                    <input type="checkbox"
-                                           class="btn-check work-checkbox"
-                                           value="{{ operation.pk }}"
-                                           id="op_{{ operation.pk }}"
-                                           autocomplete="off"
-                                           {% if operation.pk in existing_op_ids %}checked{% endif %}>
-                                    <!-- Візуальна кнопка-бейдж -->
-                                    <label class="btn {% if operation.pk in existing_op_ids %}btn-outline-success{% else %}btn-outline-secondary{% endif %} btn-sm py-1 px-2"
-                                           for="op_{{ operation.pk }}">
-                                        {{ operation.name }}
-                                        {% if operation.pk in existing_op_ids %}✓{% endif %}
-                                    </label>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
-        <!-- Кнопка збереження та сповіщення -->
-        <div class="card shadow-sm bg-light">
-            <div class="card-body d-flex justify-content-between align-items-center py-2">
-                <div id="response-message" class="small fw-bold text-success"></div>
-                <button id="save-btn" class="btn btn-success px-5">Зберегти в наряд (JSON)</button>
+    </div>
+
+    <!-- КНОПКА ДОДАТИ ДО СПИСКУ -->
+    <div class="text-center mb-4">
+        <button type="button" id="add-to-list-btn" class="btn btn-outline-primary px-4">
+            <i class="bi bi-arrow-down-circle"></i> Сформувати список комбінацій
+        </button>
+    </div>
+
+    <!-- БЛОК 3: Попередній список (деталь + робота + модифікатор) -->
+    <div class="card shadow-sm mb-4 border-primary">
+        <div class="card-header bg-primary text-white py-2">
+            <h6 class="mb-0">Попередній список для збереження</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="preview-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Деталь кузова</th>
+                            <th>Операція (Робота)</th>
+                            <th style="width: 40%;">Модифікатор / Складність</th>
+                            <th style="width: 50px;" class="text-center"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="preview-tbody">
+                        <tr id="empty-row">
+                            <td colspan="4" class="text-center text-muted py-3">Оберіть деталі та роботи вище й натисніть «Сформувати список»</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
-    <!-- JavaScript для AJAX/JSON відправки -->
-    <script>
-document.getElementById('save-btn').addEventListener('click', function() {
-    const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'))
-                               .map(cb => parseInt(cb.value));
 
-    const selectedWorks = Array.from(document.querySelectorAll('.work-checkbox:checked'))
-                             .map(cb => parseInt(cb.value));
+    <!-- ФІНАЛЬНА КНОПКА ЗБЕРЕЖЕННЯ -->
+    <div class="d-flex justify-content-end mb-5">
+        <button type="button" id="save-all-btn" class="btn btn-success px-5 btn-lg">
+            Зберегти в наряд
+        </button>
+    </div>
+</div>
 
-    if (selectedParts.length === 0 || selectedWorks.length === 0) {
-        alert("Оберіть хоча б одну деталь та роботу!");
-        return;
+{{ operation_modifiers_map|json_script:"operation-modifiers-data" }}
+
+<script>
+    const operationModifiersMap = JSON.parse(
+        document.getElementById('operation-modifiers-data').textContent
+    );
+
+    function createEmptyRow() {
+        const tr = document.createElement('tr');
+        tr.id = 'empty-row';
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.className = 'text-center text-muted py-3';
+        td.textContent = 'Список порожній';
+        tr.appendChild(td);
+        return tr;
     }
 
-    const payload = {
-        parts: selectedParts,
-        operations: selectedWorks  // Просто масив ID робіт
-    };
+    document.getElementById('add-to-list-btn').addEventListener('click', function() {
+        const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'));
+        const selectedWorks = Array.from(document.querySelectorAll('.work-checkbox:checked'));
 
-    fetch("{% url 'invoce:api_add_works' order.pk %}", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": "{{ csrf_token }}"
-        },
-        body: JSON.stringify(payload)
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === "success") {
-            window.location.href = "{% url 'invoce:invoce_detail' order.pk %}";
-        } else {
-            alert("Помилка: " + (data.error || ""));
+        if (selectedParts.length === 0 || selectedWorks.length === 0) {
+            alert("Будь ласка, оберіть хоча б одну деталь та одну роботу!");
+            return;
         }
+
+        const tbody = document.getElementById('preview-tbody');
+        document.getElementById('empty-row')?.remove();
+
+        // Генеруємо комбінації: кожна обрана деталь отримує кожну обрану роботу
+        selectedParts.forEach(partCb => {
+            const partId = partCb.value;
+            const partName = partCb.dataset.name || '';
+
+            selectedWorks.forEach(workCb => {
+                const workId = workCb.value;
+                const workName = workCb.dataset.name || '';
+
+                // Перевіряємо, чи немає вже такого рядка в таблиці
+                const exists = tbody.querySelector(`tr[data-part-id="${partId}"][data-work-id="${workId}"]`);
+                if (exists) return;
+
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-part-id', partId);
+                tr.setAttribute('data-work-id', workId);
+
+                const partTd = document.createElement('td');
+                const partStrong = document.createElement('strong');
+                partStrong.textContent = partName;
+                partTd.appendChild(partStrong);
+
+                const workTd = document.createElement('td');
+                workTd.textContent = workName;
+
+                const modTd = document.createElement('td');
+                const select = document.createElement('select');
+                select.className = 'form-select form-select-sm row-modifier';
+
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.textContent = 'Стандарт';
+                select.appendChild(defaultOpt);
+
+                const opModifiers = operationModifiersMap[workId] || [];
+                opModifiers.forEach(mod => {
+                    const opt = document.createElement('option');
+                    opt.value = mod.id;
+                    opt.textContent = mod.name;
+                    select.appendChild(opt);
+                });
+                modTd.appendChild(select);
+
+                const actionTd = document.createElement('td');
+                actionTd.className = 'text-center';
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-outline-danger btn-sm border-0 remove-row-btn';
+                removeBtn.title = 'Видалити';
+                removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+                removeBtn.addEventListener('click', function() {
+                    tr.remove();
+                    if (tbody.children.length === 0) {
+                        tbody.appendChild(createEmptyRow());
+                    }
+                });
+                actionTd.appendChild(removeBtn);
+
+                tr.appendChild(partTd);
+                tr.appendChild(workTd);
+                tr.appendChild(modTd);
+                tr.appendChild(actionTd);
+
+                tbody.appendChild(tr);
+            });
+        });
     });
-});
-    </script>
+
+    // Фінальне збереження (відправка масиву об'єктів на бекенд)
+    const saveBtn = document.getElementById('save-all-btn');
+    saveBtn.addEventListener('click', function() {
+        const rows = document.querySelectorAll('#preview-tbody tr[data-part-id]');
+        if (rows.length === 0) {
+            alert("Список для збереження порожній!");
+            return;
+        }
+
+        const itemsToSave = [];
+        rows.forEach(row => {
+            const modVal = row.querySelector('.row-modifier').value;
+            itemsToSave.push({
+                part_id: parseInt(row.getAttribute('data-part-id'), 10),
+                operation_id: parseInt(row.getAttribute('data-work-id'), 10),
+                modifier_id: modVal ? parseInt(modVal, 10) : null
+            });
+        });
+
+        saveBtn.disabled = true;
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = 'Збереження...';
+
+        fetch("{% url 'invoce:api_add_works' order.pk %}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token }}"
+            },
+            body: JSON.stringify({ items: itemsToSave })
+        })
+        .then(async res => {
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.error) || `Помилка сервера (${res.status})`);
+            }
+            return data;
+        })
+        .then(data => {
+            if (data && data.status === "success") {
+                window.location.href = "{% url 'invoce:invoce_detail' order.pk %}";
+            } else {
+                throw new Error((data && data.error) || "Не вдалося зберегти роботи.");
+            }
+        })
+        .catch(err => {
+            console.error("Помилка запиту:", err);
+            alert("Помилка: " + err.message);
+            saveBtn.disabled = false;
+            saveBtn.textContent = originalText;
+        });
+    });
+</script>
 {% endblock %}
