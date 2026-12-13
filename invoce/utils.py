@@ -6,25 +6,32 @@ from directory.models import CarClass
 def create_order_with_client_and_car(post_data):
     """Створює клієнта, авто та наряд-замовлення в одній транзакції"""
     car_class_id = post_data.get("car_class")
-    car_class_obj = CarClass.objects.get(id=car_class_id) if car_class_id else None
+    car_class_obj = (
+        CarClass.objects.filter(id=car_class_id).first() if car_class_id else None
+    )
 
-    first_name = post_data.get("first_name")
-    last_name = post_data.get("last_name")
-    phone = post_data.get("phone")
+    first_name = (post_data.get("first_name") or "").strip()
+    last_name = (post_data.get("last_name") or "").strip()
+    phone = (post_data.get("phone") or "").strip()
 
-    license_plate = post_data.get("license_plate")
-    brand = post_data.get("brand")
-    model = post_data.get("model")
-    description = post_data.get("description")
+    license_plate = (post_data.get("license_plate") or "").strip().upper()
+    brand = (post_data.get("brand") or "").strip()
+    model = (post_data.get("model") or "").strip()
+    description = (post_data.get("description") or "").strip()
 
     with transaction.atomic():
-        client, created = Client.objects.get_or_create(
+        client, _ = Client.objects.get_or_create(
             phone=phone, defaults={"first_name": first_name, "last_name": last_name}
         )
 
         car, _ = Car.objects.update_or_create(
             license_plate=license_plate,
-            defaults={"brand": brand, "model": model, "owner": client, "car_class": car_class_obj},
+            defaults={
+                "brand": brand,
+                "model": model,
+                "owner": client,
+                "car_class": car_class_obj,
+            },
         )
 
         order = Order.objects.create(

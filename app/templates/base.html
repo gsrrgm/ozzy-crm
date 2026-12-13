@@ -28,7 +28,7 @@
     <nav class="navbar navbar-expand-md bg-white border-bottom sticky-top py-2 shadow-sm">
       <div class="container-fluid">
         <a class="navbar-brand fw-bold text-dark fs-4"
-           href="#"
+           href="{% if user.is_authenticated %}{% url 'invoce:invoce_list' %}{% else %}{% url 'users:hero' %}{% endif %}"
            style="letter-spacing: -0.5px">
           <span class="fw-bolder" style="color: #db32a5ff; ">OZZY</span><span class="fw-light text-secondary">SERVICE</span>
         </a>
@@ -40,17 +40,18 @@
         </button>
         <div class="collapse navbar-collapse justify-content-end"
              id="navbarNavAltMarkup">
-          <div class="navbar-nav">
-            <a class="nav-link disabled" href="#">invoce</a>
-            <a class="nav-link" href="{% url 'invoce:invoce_list' %}">invoce list</a>
-            <a class="nav-link" href="{% url "sandbox:dashboard" %}">dashboard</a>
-            <a class="nav-link" href="{% url 'bodypaint:order_list' %}">bodypaintlist</a>
-            <a class="nav-link" href="{% url 'sandbox:list' %}">sandbox</a>
-            <a class="nav-link" href="{% url 'workshop:client_list' %}">clients</a>
-            <a class="nav-link" href="{% url 'workshop:car_list' %}">cars</a>
-            <a class="nav-link" href="{% url 'workshop:order_list' %}">workshop order list</a>
-            <a class="nav-link" href="{% url 'workshop:index' %}">workshop</a>
-            <a class="nav-link" href="{% url 'admin:index' %}">admin panel</a>
+          <div class="navbar-nav align-items-md-center gap-md-2">
+            {% if user.is_authenticated %}
+              <a class="nav-link" href="{% url 'invoce:invoce_list' %}">Журнал нарядів</a>
+              <a class="nav-link" href="{% url 'invoce:invoce_create' %}">Новий наряд</a>
+              {% if user.is_staff %}
+                <a class="nav-link" href="{% url 'admin:index' %}">Адмін панель</a>
+              {% endif %}
+              <span class="nav-link text-muted small disabled d-none d-md-inline">{{ user.username }}</span>
+              <a class="btn btn-outline-secondary btn-sm ms-md-1" href="{% url 'users:logout' %}">Вийти</a>
+            {% else %}
+              <a class="btn btn-primary btn-sm px-3" href="{% url 'users:auth_page' %}">Увійти</a>
+            {% endif %}
           </div>
         </div>
       </div>

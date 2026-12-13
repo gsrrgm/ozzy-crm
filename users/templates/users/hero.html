@@ -20,7 +20,7 @@
                 </a>
             {% else %}
                 <p class="text-muted mb-3">Ви залогінені як <strong>{{ user.username }}</strong></p>
-                <a href="{% url 'sandbox:js_matrix' %}" class="btn btn-primary btn-lg px-5 py-3 fw-bold text-white shadow-sm" style="min-width: 250px; border-radius: 0;">
+                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-primary btn-lg px-5 py-3 fw-bold text-white shadow-sm" style="min-width: 250px; border-radius: 0;">
                     ПЕРЕЙТИ ДО РОБОТИ
                 </a>
                 <a href="{% url 'users:logout' %}" class="btn btn-link text-muted mt-2 text-decoration-none small">

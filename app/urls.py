@@ -16,23 +16,10 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
-
-from directory import views
-
-
-
+from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', admin.site.urls, name="admin"),
-    path('', include('users.urls')), # Корінь тепер під контролем users
-    # У головному urls.py (або в urls.py додатка sandbox)
-    path('bodypaint/', include('bodypaint.urls', namespace='bodypaint')),
+    path('admin/', admin.site.urls),
+    path('', include('users.urls')),
     path('invoce/', include('invoce.urls', namespace='invoce')),
-
-    path('sandbox/', include('sandbox.urls', namespace='sandbox')),
-    # path('', include('main.urls', namespace='main')),
-    path('storage/', include('storage.urls', namespace='storage')), # Було storage_app
-    path('preset/', include('preset.urls', namespace='preset')),
-    path('workshop/', include('workshop.urls', namespace='workshop')),    # Було preset_app
 ]

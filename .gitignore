@@ -2,6 +2,7 @@
 db.sqlite3
 __pycache__/
 .env
+.venv/
 virenv/
 backup.json
 .vscode

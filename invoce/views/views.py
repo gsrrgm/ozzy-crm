@@ -1,8 +1,10 @@
 import json
 
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from directory.models import (
     BodyElement,
@@ -12,14 +14,13 @@ from directory.models import (
     OperationCategory,
     OperationModifier,
 )
-from invoce.models import Car, Client, Order, OrderOperation
-
-from invoce.forms import SelectPartsForm, OrderOperationForm
+from invoce.models import Order, OrderOperation
 
 from finance.utils import calculate_order_jobs
 from invoce.utils import create_order_with_client_and_car
 
 
+@login_required
 def invoce_create(request):
     car_classes = CarClass.objects.all()
 
@@ -33,8 +34,12 @@ def invoce_create(request):
     return render(request, "invoce/invoce_create.html", context)
 
 
+@login_required
 def invoce_detail(request, pk):
-    order = get_object_or_404(Order, pk=pk)
+    order = get_object_or_404(
+        Order.objects.select_related("client", "car", "car__car_class"),
+        pk=pk,
+    )
 
     # Вся важка логіка і цикл тепер сховані в утиліті finance/utils.py
     jobs_with_prices, total_sum = calculate_order_jobs(order)
@@ -49,12 +54,15 @@ def invoce_detail(request, pk):
     return render(request, "invoce/invoce_detail.html", context)
 
 
+@login_required
 def invoce_list(request):
-    orders = Order.objects.all()
+    orders = Order.objects.select_related("car", "client").order_by("-created_at")
     context = {"orders": orders}
     return render(request, "invoce/invoce_list.html", context)
 
 
+@login_required
+@require_POST
 def delete_order_job(request, pk, job_id):
     """Видалення конкретного рядка роботи з наряду"""
     job = get_object_or_404(OrderOperation, pk=job_id, order_id=pk)
@@ -62,8 +70,9 @@ def delete_order_job(request, pk, job_id):
     return redirect("invoce:invoce_detail", pk=pk)
 
 
-
 def api_add_works_to_order(request, pk):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Потрібна авторизація"}, status=401)
     if request.method != "POST":
         return JsonResponse({"error": "Дозволено лише POST-запити"}, status=405)
 
@@ -178,6 +187,7 @@ def api_add_works_to_order(request, pk):
     )
 
 
+@login_required
 def order_constructor_view(request, pk):
     order = get_object_or_404(Order, pk=pk)
 

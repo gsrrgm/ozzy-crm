@@ -53,19 +53,11 @@
                         </td>
                         <td class="small text-secondary d-none d-sm-table-cell">{{ order.created_at|date:"d.m" }}</td>
                         <td class="text-end pe-3">
-                            <div class="btn-group">
-                                <a href="{% url 'invoce:invoce_detail' order.pk %}"
-                                   class="btn btn-sm btn-outline-primary border-0"
-                                   title="Деталі">
-                                    <i class="bi bi-chevron-right fs-5"></i>
-                                </a>
-                                <a href="#"
-                                   class="btn btn-outline-danger border-0"
-                                   onclick="return confirm('Видалити?')"
-                                   title="Видалити">
-                                    <i class="bi bi-x-lg"></i>
-                                </a>
-                            </div>
+                            <a href="{% url 'invoce:invoce_detail' order.pk %}"
+                               class="btn btn-sm btn-outline-primary border-0"
+                               title="Деталі">
+                                <i class="bi bi-chevron-right fs-5"></i>
+                            </a>
                         </td>
                     </tr>
                 {% empty %}
