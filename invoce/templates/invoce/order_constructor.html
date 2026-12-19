@@ -167,34 +167,102 @@
         padding: 12px 16px;
     }
 
-    .ozzy-preview-table {
-        margin-bottom: 0;
-        font-size: 0.875rem;
-        color: #193b64;
+    .ozzy-preview-groups {
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #ffffff;
     }
 
-    .ozzy-preview-table thead th {
-        background: #f5f9fd;
-        color: #0574ca;
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
+    .ozzy-preview-group {
+        border: 1px solid #d6e0ec;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+    }
+
+    .ozzy-preview-group-header {
+        background: #edf4fa;
         border-bottom: 1px solid #dce8f4;
-        padding: 10px 14px;
+        padding: 9px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
     }
 
-    .ozzy-preview-table tbody td {
-        padding: 10px 14px;
-        border-color: #e6eef7;
-        vertical-align: middle;
+    .ozzy-preview-group-title {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: #193b64;
+        font-size: 0.92rem;
     }
 
-    .ozzy-preview-table tbody tr:hover {
+    .ozzy-loc-pill {
+        display: inline-flex;
+        align-items: center;
+        background: #ffffff;
+        color: #0574ca;
+        border: 1px solid #b7cce6;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 2px 8px;
+    }
+
+    .ozzy-group-count-pill {
+        display: inline-flex;
+        align-items: center;
+        background: #dbeafe;
+        color: #1e4296;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 8px;
+    }
+
+    .ozzy-preview-job-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 14px;
+        border-bottom: 1px solid #edf4fa;
+        transition: background-color 0.12s ease;
+    }
+
+    .ozzy-preview-job-row:last-child {
+        border-bottom: none;
+    }
+
+    .ozzy-preview-job-row:hover {
         background-color: #f8fbff;
     }
 
-    .ozzy-preview-table .form-select {
+    .ozzy-preview-job-info {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        color: #193b64;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .ozzy-preview-job-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    .ozzy-preview-job-controls .form-select {
+        width: 220px;
+        max-width: 100%;
         border-color: #b7cce6;
         border-radius: 8px;
         color: #193b64;
@@ -202,9 +270,23 @@
         font-weight: 500;
     }
 
-    .ozzy-preview-table .form-select:focus {
+    .ozzy-preview-job-controls .form-select:focus {
         border-color: #3b6fd4;
         box-shadow: 0 0 0 0.18rem rgba(59, 111, 212, 0.15);
+    }
+
+    @media (max-width: 575.98px) {
+        .ozzy-preview-job-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .ozzy-preview-job-controls {
+            margin-left: 0;
+            justify-content: space-between;
+        }
+        .ozzy-preview-job-controls .form-select {
+            width: 100%;
+        }
     }
 
     .ozzy-status-pill {
@@ -214,7 +296,6 @@
         font-size: 0.7rem;
         font-weight: 600;
         padding: 2px 7px;
-        margin-left: 8px;
     }
 
     .ozzy-status-pill.is-saved {
@@ -487,26 +568,13 @@
                 </div>
             </div>
         </div>
-        <div class="table-responsive">
-            <table class="table align-middle ozzy-preview-table" id="preview-table">
-                <thead>
-                    <tr>
-                        <th>Деталь кузова</th>
-                        <th style="width: 22%;">Локація</th>
-                        <th>Операція (Робота)</th>
-                        <th style="width: 28%;">Модифікатор / Складність</th>
-                        <th style="width: 50px;" class="text-center"></th>
-                    </tr>
-                </thead>
-                <tbody id="preview-tbody">
-                    <tr id="empty-row">
-                        <td colspan="5" class="text-center text-muted py-4">Оберіть деталь та роботу вище — комбінація додасться автоматично</td>
-                    </tr>
-                    <tr id="preview-filter-empty-row" class="d-none">
-                        <td colspan="5" class="text-center text-muted py-4">Позицій за таким фільтром не знайдено.</td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="ozzy-preview-groups" id="preview-groups">
+            <div id="empty-row" class="text-center text-muted py-4 small">
+                Оберіть деталь та роботу вище — комбінація додасться автоматично
+            </div>
+            <div id="preview-filter-empty-row" class="text-center text-muted py-4 small d-none">
+                Позицій за таким фільтром не знайдено.
+            </div>
         </div>
         <div class="ozzy-preview-footer">
             <button type="button" id="save-all-btn" class="ozzy-save-btn">
@@ -534,7 +602,7 @@
     const existingItems = JSON.parse(
         document.getElementById('existing-items-data').textContent
     );
-    const tbody = document.getElementById('preview-tbody');
+    const previewGroupsContainer = document.getElementById('preview-groups');
     const feedbackEl = document.getElementById('constructor-feedback');
 
     // Автоматичне додавання обраних пар (деталь + локація) × (робота) у попередній список
@@ -564,6 +632,7 @@
             const partId = partCb.dataset.partId || partCb.value;
             const partName = partCb.dataset.name || '';
             const locationId = partCb.dataset.locationId || '';
+            const locationName = partCb.dataset.locationName || '';
 
             selectedWorks.forEach(workCb => {
                 const workId = workCb.value;
@@ -574,6 +643,7 @@
                     partId,
                     partName,
                     locationId,
+                    locationName,
                     workId,
                     workName,
                     categoryId,
@@ -715,17 +785,21 @@
     const previewFiltersReset = document.getElementById('preview-filters-reset');
 
     function ensureEmptyRow() {
-        const hasDataRows = tbody.querySelector('tr[data-part-id]') !== null;
-        if (!hasDataRows && !document.getElementById('empty-row')) {
-            const tr = document.createElement('tr');
-            tr.id = 'empty-row';
-            const td = document.createElement('td');
-            td.colSpan = 5;
-            td.className = 'text-center text-muted py-3';
-            td.textContent = 'Оберіть деталь та роботу вище — комбінація додасться автоматично';
-            tr.appendChild(td);
-            tbody.insertBefore(tr, previewFilterEmptyRow);
+        const hasGroups = previewGroupsContainer.querySelector('.ozzy-preview-group') !== null;
+        if (!hasGroups && !document.getElementById('empty-row')) {
+            const div = document.createElement('div');
+            div.id = 'empty-row';
+            div.className = 'text-center text-muted py-4 small';
+            div.textContent = 'Оберіть деталь та роботу вище — комбінація додасться автоматично';
+            previewGroupsContainer.insertBefore(div, previewFilterEmptyRow);
         }
+    }
+
+    function updateGroupJobCount(groupEl) {
+        const countBadge = groupEl.querySelector('.ozzy-group-count-pill');
+        if (!countBadge) return;
+        const jobCount = groupEl.querySelectorAll('.ozzy-preview-job-row').length;
+        countBadge.textContent = `Робіт: ${jobCount}`;
     }
 
     function applyPreviewFilters() {
@@ -740,30 +814,46 @@
         const hasActiveFilter = Boolean(partQuery || selectedLocation || workQuery || selectedCategory);
         previewFiltersReset.classList.toggle('d-none', !hasActiveFilter);
 
-        const dataRows = Array.from(tbody.querySelectorAll('tr[data-part-id]'));
-        let visibleCount = 0;
+        const groups = Array.from(previewGroupsContainer.querySelectorAll('.ozzy-preview-group'));
+        let totalJobs = 0;
+        let visibleJobs = 0;
+        let visibleGroups = 0;
 
-        dataRows.forEach(row => {
-            const partName = row.dataset.partName || '';
-            const locationId = row.dataset.locationId || '';
-            const workName = row.dataset.workName || '';
-            const categoryId = row.dataset.categoryId || '';
-
+        groups.forEach(groupEl => {
+            const partName = groupEl.dataset.partName || '';
+            const locationId = groupEl.dataset.locationId || '';
             const matchesPart = !partQuery || partName.includes(partQuery);
             const matchesLocation = !selectedLocation || locationId === selectedLocation;
-            const matchesWork = !workQuery || workName.includes(workQuery);
-            const matchesCategory = !selectedCategory || categoryId === selectedCategory;
+            const groupMatchesPartFilter = matchesPart && matchesLocation;
 
-            const isVisible = matchesPart && matchesLocation && matchesWork && matchesCategory;
-            row.classList.toggle('d-none', !isVisible);
-            if (isVisible) visibleCount += 1;
+            const jobRows = Array.from(groupEl.querySelectorAll('.ozzy-preview-job-row'));
+            let visibleInGroup = 0;
+
+            jobRows.forEach(jobRow => {
+                totalJobs += 1;
+                const workName = jobRow.dataset.workName || '';
+                const categoryId = jobRow.dataset.categoryId || '';
+                const matchesWork = !workQuery || workName.includes(workQuery);
+                const matchesCategory = !selectedCategory || categoryId === selectedCategory;
+
+                const isJobVisible = groupMatchesPartFilter && matchesWork && matchesCategory;
+                jobRow.classList.toggle('d-none', !isJobVisible);
+                if (isJobVisible) {
+                    visibleInGroup += 1;
+                    visibleJobs += 1;
+                }
+            });
+
+            const showGroup = visibleInGroup > 0;
+            groupEl.classList.toggle('d-none', !showGroup);
+            if (showGroup) visibleGroups += 1;
         });
 
         previewTotalCountEl.textContent = hasActiveFilter
-            ? `Показано: ${visibleCount} з ${dataRows.length}`
-            : `Позицій: ${dataRows.length}`;
+            ? `Показано: ${visibleJobs} з ${totalJobs}`
+            : `Деталей: ${groups.length} · Робіт: ${totalJobs}`;
 
-        const showFilterEmpty = dataRows.length > 0 && visibleCount === 0;
+        const showFilterEmpty = totalJobs > 0 && visibleGroups === 0;
         previewFilterEmptyRow.classList.toggle('d-none', !showFilterEmpty);
     }
 
@@ -790,74 +880,99 @@
         applyPreviewFilters();
     });
 
-    function hasDuplicateRow(partId, locationId, workId, excludeRow = null) {
-        const rows = Array.from(tbody.querySelectorAll('tr[data-part-id]'));
+    const locationNameById = Object.fromEntries(
+        allLocationsList.map(loc => [String(loc.id), loc.name])
+    );
+
+    function findPreviewGroup(partId, locationId) {
         const normPart = String(partId);
         const normLoc = locationId !== null && locationId !== undefined ? String(locationId) : '';
-        const normWork = String(workId);
-
-        return rows.some(row => (
-            row !== excludeRow &&
-            (row.dataset.partId || '') === normPart &&
-            (row.dataset.locationId || '') === normLoc &&
-            (row.dataset.workId || '') === normWork
-        ));
+        return Array.from(previewGroupsContainer.querySelectorAll('.ozzy-preview-group')).find(
+            g => (g.dataset.partId || '') === normPart && (g.dataset.locationId || '') === normLoc
+        ) || null;
     }
 
-    function buildLocationSelect(partId, currentLocationId) {
-        const select = document.createElement('select');
-        select.className = 'form-select form-select-sm row-location';
+    function getOrCreatePreviewGroup({ partId, partName, locationId = '', locationName = '' }) {
+        const normLocId = locationId !== null && locationId !== undefined ? String(locationId) : '';
+        let groupEl = findPreviewGroup(partId, normLocId);
+        if (groupEl) {
+            return groupEl;
+        }
 
-        const emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.textContent = 'Без локації';
-        select.appendChild(emptyOpt);
+        document.getElementById('empty-row')?.remove();
 
-        const defaultLocs = partLocationsMap[String(partId)] || [];
-        const defaultIds = new Set(defaultLocs.map(loc => String(loc.id)));
-        const otherLocs = allLocationsList.filter(loc => !defaultIds.has(String(loc.id)));
+        groupEl = document.createElement('div');
+        groupEl.className = 'ozzy-preview-group';
+        groupEl.setAttribute('data-part-id', String(partId));
+        groupEl.setAttribute('data-part-name', (partName || '').toLowerCase());
+        groupEl.setAttribute('data-location-id', normLocId);
 
-        if (defaultLocs.length > 0) {
-            const recGroup = document.createElement('optgroup');
-            recGroup.label = 'Рекомендовані';
-            defaultLocs.forEach(loc => {
-                const opt = document.createElement('option');
-                opt.value = loc.id;
-                opt.textContent = loc.name;
-                recGroup.appendChild(opt);
-            });
-            select.appendChild(recGroup);
+        const headerEl = document.createElement('div');
+        headerEl.className = 'ozzy-preview-group-header';
 
-            if (otherLocs.length > 0) {
-                const otherGroup = document.createElement('optgroup');
-                otherGroup.label = 'Інші локації';
-                otherLocs.forEach(loc => {
-                    const opt = document.createElement('option');
-                    opt.value = loc.id;
-                    opt.textContent = loc.name;
-                    otherGroup.appendChild(opt);
-                });
-                select.appendChild(otherGroup);
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'ozzy-preview-group-title';
+
+        const accentBar = document.createElement('span');
+        accentBar.className = 'ozzy-part-accent';
+        titleWrap.appendChild(accentBar);
+
+        const partStrong = document.createElement('strong');
+        partStrong.textContent = partName;
+        titleWrap.appendChild(partStrong);
+
+        const resolvedLocName = locationName || (normLocId ? (locationNameById[normLocId] || '') : '');
+        const locBadge = document.createElement('span');
+        locBadge.className = 'ozzy-loc-pill';
+        locBadge.textContent = resolvedLocName || 'Без локації';
+        titleWrap.appendChild(locBadge);
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'ozzy-group-count-pill';
+        countBadge.textContent = 'Робіт: 0';
+        titleWrap.appendChild(countBadge);
+
+        const removeGroupBtn = document.createElement('button');
+        removeGroupBtn.type = 'button';
+        removeGroupBtn.className = 'btn btn-outline-danger btn-sm border-0 py-0 px-2';
+        removeGroupBtn.title = 'Видалити деталь з усіма роботами';
+        removeGroupBtn.innerHTML = '<i class="bi bi-trash3"></i>';
+        removeGroupBtn.addEventListener('click', function() {
+            const hasSavedJobs = groupEl.querySelector('.ozzy-preview-job-row[data-saved="true"]') !== null;
+            if (hasSavedJobs && !confirm(`Видалити «${partName}» та всі її роботи зі списку наряду?`)) {
+                return;
             }
-        } else {
-            allLocationsList.forEach(loc => {
-                const opt = document.createElement('option');
-                opt.value = loc.id;
-                opt.textContent = loc.name;
-                select.appendChild(opt);
-            });
-        }
+            groupEl.remove();
+            ensureEmptyRow();
+            applyPreviewFilters();
+        });
 
-        if (currentLocationId !== null && currentLocationId !== undefined && currentLocationId !== '') {
-            select.value = String(currentLocationId);
-        }
-        return select;
+        headerEl.appendChild(titleWrap);
+        headerEl.appendChild(removeGroupBtn);
+
+        const jobsWrap = document.createElement('div');
+        jobsWrap.className = 'ozzy-preview-group-jobs';
+
+        groupEl.appendChild(headerEl);
+        groupEl.appendChild(jobsWrap);
+        previewGroupsContainer.insertBefore(groupEl, previewFilterEmptyRow);
+        return groupEl;
+    }
+
+    function hasDuplicateRow(partId, locationId, workId) {
+        const groupEl = findPreviewGroup(partId, locationId);
+        if (!groupEl) return false;
+        const normWork = String(workId);
+        return Array.from(groupEl.querySelectorAll('.ozzy-preview-job-row')).some(
+            row => (row.dataset.workId || '') === normWork
+        );
     }
 
     function appendPreviewRow({
         partId,
         partName,
         locationId = '',
+        locationName = '',
         workId,
         workName,
         categoryId = '',
@@ -869,57 +984,40 @@
             return false;
         }
 
-        document.getElementById('empty-row')?.remove();
+        const groupEl = getOrCreatePreviewGroup({
+            partId,
+            partName,
+            locationId: normLocId,
+            locationName
+        });
+        const jobsWrap = groupEl.querySelector('.ozzy-preview-group-jobs');
 
-        const tr = document.createElement('tr');
-        tr.setAttribute('data-part-id', String(partId));
-        tr.setAttribute('data-work-id', String(workId));
-        tr.setAttribute('data-part-name', (partName || '').toLowerCase());
-        tr.setAttribute('data-location-id', normLocId);
-        tr.setAttribute('data-work-name', (workName || '').toLowerCase());
-        tr.setAttribute('data-category-id', categoryId !== null && categoryId !== undefined ? String(categoryId) : '');
+        const jobRow = document.createElement('div');
+        jobRow.className = 'ozzy-preview-job-row';
+        jobRow.setAttribute('data-part-id', String(partId));
+        jobRow.setAttribute('data-location-id', normLocId);
+        jobRow.setAttribute('data-work-id', String(workId));
+        jobRow.setAttribute('data-work-name', (workName || '').toLowerCase());
+        jobRow.setAttribute('data-category-id', categoryId !== null && categoryId !== undefined ? String(categoryId) : '');
         if (isSaved) {
-            tr.setAttribute('data-saved', 'true');
+            jobRow.setAttribute('data-saved', 'true');
         }
 
-        const partTd = document.createElement('td');
-        const partWrap = document.createElement('div');
-        partWrap.className = 'd-flex align-items-center flex-wrap gap-1';
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'ozzy-preview-job-info';
 
-        const accentBar = document.createElement('span');
-        accentBar.className = 'ozzy-part-accent me-1';
-        partWrap.appendChild(accentBar);
-
-        const partStrong = document.createElement('strong');
-        partStrong.textContent = partName;
-        partWrap.appendChild(partStrong);
+        const workSpan = document.createElement('span');
+        workSpan.textContent = workName;
+        infoDiv.appendChild(workSpan);
 
         const badge = document.createElement('span');
         badge.className = isSaved ? 'ozzy-status-pill is-saved' : 'ozzy-status-pill is-new';
         badge.textContent = isSaved ? 'В наряді' : 'Нове';
-        partWrap.appendChild(badge);
+        infoDiv.appendChild(badge);
 
-        partTd.appendChild(partWrap);
+        const controlsDiv = document.createElement('div');
+        controlsDiv.className = 'ozzy-preview-job-controls';
 
-        const locTd = document.createElement('td');
-        const locSelect = buildLocationSelect(partId, normLocId);
-        locSelect.addEventListener('change', function() {
-            const newLocId = this.value;
-            const prevLocId = tr.getAttribute('data-location-id') || '';
-            if (hasDuplicateRow(partId, newLocId, workId, tr)) {
-                alert('Така деталь із цією локацією та роботою вже є у списку.');
-                this.value = prevLocId;
-                return;
-            }
-            tr.setAttribute('data-location-id', newLocId);
-            applyPreviewFilters();
-        });
-        locTd.appendChild(locSelect);
-
-        const workTd = document.createElement('td');
-        workTd.textContent = workName;
-
-        const modTd = document.createElement('td');
         const select = document.createElement('select');
         select.className = 'form-select form-select-sm row-modifier';
 
@@ -938,32 +1036,34 @@
         if (modifierId !== null && modifierId !== undefined && modifierId !== '') {
             select.value = String(modifierId);
         }
-        modTd.appendChild(select);
 
-        const actionTd = document.createElement('td');
-        actionTd.className = 'text-center';
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'btn btn-outline-danger btn-sm border-0 remove-row-btn';
-        removeBtn.title = 'Видалити';
+        removeBtn.title = 'Видалити роботу';
         removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
         removeBtn.addEventListener('click', function() {
             if (isSaved && !confirm('Видалити цю роботу зі списку наряду?')) {
                 return;
             }
-            tr.remove();
-            ensureEmptyRow();
+            jobRow.remove();
+            if (jobsWrap.querySelectorAll('.ozzy-preview-job-row').length === 0) {
+                groupEl.remove();
+                ensureEmptyRow();
+            } else {
+                updateGroupJobCount(groupEl);
+            }
             applyPreviewFilters();
         });
-        actionTd.appendChild(removeBtn);
 
-        tr.appendChild(partTd);
-        tr.appendChild(locTd);
-        tr.appendChild(workTd);
-        tr.appendChild(modTd);
-        tr.appendChild(actionTd);
+        controlsDiv.appendChild(select);
+        controlsDiv.appendChild(removeBtn);
 
-        tbody.insertBefore(tr, previewFilterEmptyRow);
+        jobRow.appendChild(infoDiv);
+        jobRow.appendChild(controlsDiv);
+
+        jobsWrap.appendChild(jobRow);
+        updateGroupJobCount(groupEl);
         applyPreviewFilters();
         return true;
     }
@@ -974,6 +1074,7 @@
             partId: item.part_id,
             partName: item.part_name,
             locationId: item.location_id,
+            locationName: item.location_name,
             workId: item.operation_id,
             workName: item.operation_name,
             categoryId: item.category_id,
@@ -986,7 +1087,7 @@
     // Фінальне збереження (синхронізація списку конструктора з бекендом)
     const saveBtn = document.getElementById('save-all-btn');
     saveBtn.addEventListener('click', function() {
-        const rows = document.querySelectorAll('#preview-tbody tr[data-part-id]');
+        const rows = document.querySelectorAll('#preview-groups .ozzy-preview-job-row');
         if (rows.length === 0) {
             alert("Список для збереження порожній!");
             return;
@@ -994,7 +1095,7 @@
 
         const itemsToSave = [];
         rows.forEach(row => {
-            const locVal = row.querySelector('.row-location').value;
+            const locVal = row.getAttribute('data-location-id');
             const modVal = row.querySelector('.row-modifier').value;
             itemsToSave.push({
                 part_id: parseInt(row.getAttribute('data-part-id'), 10),

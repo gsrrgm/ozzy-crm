@@ -1,7 +1,11 @@
 import json
+from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from directory.models import (
@@ -13,6 +17,7 @@ from directory.models import (
     OperationModifier,
 )
 from invoce.models import Car, Client, Order, OrderOperation
+from invoce.validators import normalize_license_plate, validate_license_plate
 
 
 class InvoceAuthAndConstructorTests(TestCase):
@@ -151,3 +156,216 @@ class InvoceAuthAndConstructorTests(TestCase):
         self.assertContains(response, f'id="part_{self.door.pk}_loc_{self.loc_left.pk}"')
         self.assertContains(response, f'id="part_{self.door.pk}_loc_{self.loc_right.pk}"')
         self.assertContains(response, f'id="part_{self.hood.pk}_loc_{loc_front.pk}"')
+
+
+class LicensePlateValidatorTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.client_obj = Client.objects.create(
+            first_name="Олег", last_name="Коваль", phone="+380670001122"
+        )
+
+    def test_valid_plates_are_normalized(self):
+        self.assertEqual(validate_license_plate("aa 1111 bb"), "AA1111BB")
+        self.assertEqual(validate_license_plate("аа 1111 вв"), "AA1111BB")
+        self.assertEqual(validate_license_plate("кі-2345-от"), "KI2345OT")
+        self.assertEqual(validate_license_plate("ka1234za"), "KA1234ZA")
+        self.assertEqual(normalize_license_plate("  се 9999 нх "), "CE9999HX")
+
+    def test_invalid_plates_raise_validation_error(self):
+        for bad_plate in ["", "   ", "AA111BB", "1111AA", "AA111122", "AA1111B1"]:
+            with self.assertRaises(ValidationError):
+                validate_license_plate(bad_plate)
+
+        with self.assertRaises(ValidationError) as ctx:
+            validate_license_plate("АБ1111ВВ")
+        self.assertIn("Б", str(ctx.exception))
+
+    def test_car_model_full_clean_normalizes_and_validates(self):
+        car = Car(
+            license_plate="аа 5555 вв",
+            brand="BMW",
+            model="X5",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        car.full_clean()
+        self.assertEqual(car.license_plate, "AA5555BB")
+
+        invalid_car = Car(
+            license_plate="INVALID",
+            brand="BMW",
+            model="X5",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            invalid_car.full_clean()
+        self.assertIn("license_plate", ctx.exception.message_dict)
+
+    def test_invoce_create_validates_and_normalizes_license_plate(self):
+        self.client.force_login(self.user)
+        url = reverse("invoce:invoce_create")
+
+        bad_resp = self.client.post(
+            url,
+            data={
+                "first_name": "Олег",
+                "last_name": "Коваль",
+                "phone": "+380671234567",
+                "brand": "Audi",
+                "model": "A4",
+                "license_plate": "АБ 1234 ВВ",
+                "car_class": self.car_class.pk,
+                "description": "Подряпина бампера",
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertIn("plate_error", bad_resp.context)
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(Car.objects.count(), 0)
+
+        good_resp = self.client.post(
+            url,
+            data={
+                "first_name": "Олег",
+                "last_name": "Коваль",
+                "phone": "+380671234567",
+                "brand": "Audi",
+                "model": "A4",
+                "license_plate": "аа 7777 вв",
+                "car_class": self.car_class.pk,
+                "description": "Подряпина бампера",
+            },
+        )
+        self.assertEqual(good_resp.status_code, 302)
+        self.assertEqual(Car.objects.count(), 1)
+        self.assertEqual(Car.objects.first().license_plate, "AA7777BB")
+        self.assertEqual(Order.objects.count(), 1)
+
+
+class CarLookupTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master", password="secret123")
+        self.car_class = CarClass.objects.create(name="D")
+        self.owner = Client.objects.create(
+            first_name="Іван", last_name="Мельник", phone="+380501112233"
+        )
+        self.car = Car.objects.create(
+            license_plate="AA1111BB",
+            brand="Toyota",
+            model="Camry",
+            year=2021,
+            color="Чорний",
+            vin="JTNB11HK103000001",
+            car_class=self.car_class,
+            owner=self.owner,
+        )
+        self.url = reverse("invoce:api_car_lookup")
+
+    def test_lookup_requires_authentication(self):
+        resp = self.client.get(self.url, {"plate": "AA1111BB"})
+        self.assertEqual(resp.status_code, 401)
+
+    def test_lookup_invalid_plate_returns_400(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "АБ123"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("error", resp.json())
+
+    def test_lookup_finds_car_and_client_in_local_db_with_cyrillic_input(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "аа 1111 вв"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["source"], "local_db")
+        self.assertEqual(data["license_plate"], "AA1111BB")
+        self.assertEqual(data["car"]["brand"], "Toyota")
+        self.assertEqual(data["car"]["model"], "Camry")
+        self.assertEqual(data["car"]["car_class_id"], self.car_class.pk)
+        self.assertEqual(data["client"]["first_name"], "Іван")
+        self.assertEqual(data["client"]["last_name"], "Мельник")
+        self.assertEqual(data["client"]["phone"], "+380501112233")
+
+    @override_settings(BAZA_GAI_API_KEY="", OPENDATABOT_API_KEY="")
+    def test_lookup_miss_when_external_apis_unconfigured(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "KA9999KC"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertFalse(data["found"])
+        self.assertEqual(data["source"], "not_found")
+        self.assertFalse(data["external_configured"])
+
+    @override_settings(BAZA_GAI_API_KEY="test-baza-key", OPENDATABOT_API_KEY="")
+    @patch("invoce.lookup._http_get_json")
+    def test_lookup_falls_back_to_baza_gai_api(self, mock_http_get):
+        mock_http_get.return_value = (
+            200,
+            {
+                "vendor": "VOLKSWAGEN",
+                "model": "PASSAT",
+                "model_year": 2019,
+                "color": {"ua": "сірий"},
+                "vin": "WVWZZZ3CZKE000001",
+            },
+        )
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "ka 2222 xc"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["source"], "baza_gai")
+        self.assertEqual(data["car"]["brand"], "Volkswagen")
+        self.assertEqual(data["car"]["model"], "Passat")
+        self.assertEqual(data["car"]["year"], 2019)
+        self.assertEqual(data["car"]["color"], "сірий")
+        self.assertIsNone(data["client"])
+
+    @override_settings(BAZA_GAI_API_KEY="", OPENDATABOT_API_KEY="test-odb-key")
+    @patch("invoce.lookup._http_get_json")
+    def test_lookup_falls_back_to_opendatabot_api(self, mock_http_get):
+        mock_http_get.return_value = (
+            200,
+            {
+                "success": True,
+                "data": {
+                    "vehicle": {
+                        "brand": "BMW",
+                        "model": "BMW X5",
+                        "year": 2020,
+                        "color": "білий",
+                    }
+                },
+            },
+        )
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "BC3333AA"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["source"], "opendatabot")
+        self.assertEqual(data["car"]["brand"], "BMW")
+        self.assertEqual(data["car"]["model"], "X5")
+
+    @override_settings(BAZA_GAI_API_KEY="test-baza-key", OPENDATABOT_API_KEY="")
+    @patch("invoce.lookup._http_get_json", side_effect=TimeoutError("timed out"))
+    def test_lookup_handles_external_timeout_gracefully(self, _mock_http_get):
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"plate": "KA9999KC"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertFalse(data["found"])
+        self.assertTrue(data["external_configured"])
+        self.assertIn("timed out", data["external_error"])
+
+    @override_settings(BAZA_GAI_API_KEY="", OPENDATABOT_API_KEY="")
+    def test_check_car_lookup_management_command(self):
+        out = StringIO()
+        call_command("check_car_lookup", "аа 1111 вв", stdout=out)
+        output = out.getvalue()
+        self.assertIn("Baza-GAI API: ключ не задано", output)
+        self.assertIn("Нормалізований номер: AA1111BB", output)
+        self.assertIn("Toyota Camry", output)

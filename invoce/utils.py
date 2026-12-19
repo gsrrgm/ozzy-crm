@@ -1,7 +1,9 @@
 # invoce/utils.py (або твій файл з утилітами)
 from django.db import transaction
 from .models import Client, Car, Order
+from .validators import normalize_license_plate, validate_license_plate
 from directory.models import CarClass
+
 
 def create_order_with_client_and_car(post_data):
     """Створює клієнта, авто та наряд-замовлення в одній транзакції"""
@@ -14,7 +16,9 @@ def create_order_with_client_and_car(post_data):
     last_name = (post_data.get("last_name") or "").strip()
     phone = (post_data.get("phone") or "").strip()
 
-    license_plate = (post_data.get("license_plate") or "").strip().upper()
+    license_plate = normalize_license_plate(post_data.get("license_plate"))
+    validate_license_plate(license_plate)
+
     brand = (post_data.get("brand") or "").strip()
     model = (post_data.get("model") or "").strip()
     description = (post_data.get("description") or "").strip()

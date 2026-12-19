@@ -1,6 +1,8 @@
+from decimal import Decimal
 import json
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,21 +19,41 @@ from directory.models import (
 from invoce.models import Order, OrderOperation
 
 from finance.utils import calculate_order_jobs
+from invoce.lookup import lookup_car_by_plate
 from invoce.utils import create_order_with_client_and_car
 
 
 @login_required
 def invoce_create(request):
     car_classes = CarClass.objects.all()
+    context = {"car_classes": car_classes}
 
     if request.method == "POST":
-        # Передаємо `request.POST` у нашу утиліту invoce/utils.py, яка все збереже і поверне готовий order
-        order = create_order_with_client_and_car(request.POST)
+        try:
+            # Передаємо `request.POST` у нашу утиліту invoce/utils.py, яка все збереже і поверне готовий order
+            order = create_order_with_client_and_car(request.POST)
+            return redirect("invoce:invoce_detail", pk=order.pk)
+        except ValidationError as exc:
+            context["plate_error"] = "; ".join(exc.messages)
+            context["form_data"] = request.POST
 
-        return redirect("invoce:invoce_detail", pk=order.pk)
-
-    context = {"car_classes": car_classes}
     return render(request, "invoce/invoce_create.html", context)
+
+
+def api_car_lookup(request):
+    """Пошук даних авто (та власника з локальної бази) за державним номером."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Потрібна авторизація"}, status=401)
+    if request.method != "GET":
+        return JsonResponse({"error": "Дозволено лише GET-запити"}, status=405)
+
+    plate = request.GET.get("plate", "")
+    try:
+        result = lookup_car_by_plate(plate)
+    except ValidationError as exc:
+        return JsonResponse({"error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse(result)
 
 
 @login_required
@@ -44,9 +66,28 @@ def invoce_detail(request, pk):
     # Вся важка логіка і цикл тепер сховані в утиліті finance/utils.py
     jobs_with_prices, total_sum = calculate_order_jobs(order)
 
+    # Групуємо роботи по парі (деталь, локація), щоб деталі не повторювались
+    grouped_jobs_map = {}
+    for entry in jobs_with_prices:
+        job = entry["job"]
+        price = entry["price"]
+        key = (job.body_element_id, job.location_id)
+        if key not in grouped_jobs_map:
+            grouped_jobs_map[key] = {
+                "body_element": job.body_element,
+                "location": job.location,
+                "jobs": [],
+                "subtotal": Decimal("0"),
+            }
+        grouped_jobs_map[key]["jobs"].append(entry)
+        grouped_jobs_map[key]["subtotal"] += price
+
+    grouped_jobs = list(grouped_jobs_map.values())
+
     context = {
         "order": order,
         "jobs_with_prices": jobs_with_prices,
+        "grouped_jobs": grouped_jobs,
         "total_sum": total_sum,
         "status_choices": Order.STATUS_CHOICES,
         "stage_choices": Order.STAGE_CHOICES,

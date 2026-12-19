@@ -1,83 +1,587 @@
 {% extends "base.html" %}
-{% block content %}
 
-    <form method="post" class="container" class="form-control ">
-        {% csrf_token %}
-        <div class="container">
-            <div class="row mb-2">
-                <div class="col">
-                    <input class="form-control"
-                           class="form-control"
-                           type="text"
-                           name="first_name"
-                           placeholder="Ім'я"
-                           required>
-                </div>
-                <div class="col">
-                    <input class="form-control"
-                           type="text"
-                           name="last_name"
-                           placeholder="Прізвище"
-                           required>
-                </div>
-                <div class="col">
-                    <input class="form-control"
-                           type="text"
-                           name="phone"
-                           placeholder="Телефон"
-                           required>
-                </div>
-                <div class="col"></div>
-            </div>
-            <div class="row mb-2">
-                <div class="col">
-                    <input class="form-control"
-                           type="text"
-                           name="brand"
-                           placeholder="Марка"
-                           required>
-                </div>
-                <div class="col">
-                    <input class="form-control"
-                           type="text"
-                           name="model"
-                           placeholder="Модель"
-                           required>
-                </div>
-                <div class="col">
-                    <input class="form-control"
-                           type="text"
-                           name="license_plate"
-                           placeholder="Держ. номер"
-                           required>
-                </div>
-                <div class="col">
-                    <select name="car_class" id="car_class" class="form-control" required>
-                        <option value="" selected disabled>Оберіть клас авто...</option>
-                        {% for cc in car_classes %}
-                            <option value="{{ cc.id }}">
-                                {{ cc.name }}
-                                {% if cc.descr %}({{ cc.descr }}){% endif %}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-            <textarea class="form-control"
-                      name="description"
-                      placeholder="Зі слів клієнта..."></textarea>
+{% block head %}
+<style>
+    .ozzy-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 10px;
+        box-shadow: 0 8px 28px rgba(28, 54, 90, 0.08);
+        overflow: hidden;
+    }
+
+    .ozzy-card-header {
+        background: #172d48;
+        color: #ffffff;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ozzy-badge-blue {
+        display: inline-flex;
+        align-items: center;
+        background: #2855b8;
+        border: 1px solid #5079d2;
+        color: #ffffff;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 3px 9px;
+        line-height: 1.2;
+    }
+
+    .ozzy-form-section {
+        background: #edf4fa;
+        border: 1px solid #dce8f4;
+        border-radius: 10px;
+        padding: 14px 16px 16px;
+    }
+
+    .ozzy-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #0574ca;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 12px;
+    }
+
+    .ozzy-part-accent {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        background: #3b6fd4;
+        flex-shrink: 0;
+        display: inline-block;
+    }
+
+    .ozzy-field-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #193b64;
+        margin-bottom: 4px;
+    }
+
+    .ozzy-form-control,
+    .ozzy-form-select {
+        border: 1px solid #b7cce6;
+        border-radius: 8px;
+        color: #193b64;
+        font-size: 0.9rem;
+        background-color: #ffffff;
+    }
+
+    .ozzy-form-control:focus,
+    .ozzy-form-select:focus {
+        border-color: #3b6fd4;
+        box-shadow: 0 0 0 0.18rem rgba(59, 111, 212, 0.15);
+    }
+
+    .ozzy-form-control.is-invalid,
+    .ozzy-form-select.is-invalid {
+        border-color: #dc3545;
+    }
+
+    .ozzy-form-control.is-invalid:focus,
+    .ozzy-form-select.is-invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.18rem rgba(220, 53, 69, 0.18);
+    }
+
+    .ozzy-lookup-btn {
+        border: 1px solid #b7cce6;
+        background: #dce8f4;
+        color: #193b64;
+        border-radius: 0 8px 8px 0;
+        font-weight: 600;
+        padding: 0 12px;
+    }
+
+    .ozzy-lookup-btn:hover {
+        background: #2855b8;
+        border-color: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-lookup-status {
+        margin-top: 12px;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 0.82rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .ozzy-lookup-status--found {
+        background: #e7f3ec;
+        border: 1px solid #b8dec6;
+        color: #155724;
+    }
+
+    .ozzy-lookup-status--external {
+        background: #e8f1fc;
+        border: 1px solid #bfd5f3;
+        color: #193b64;
+    }
+
+    .ozzy-lookup-status--miss {
+        background: #f8fafd;
+        border: 1px solid #d6e0ec;
+        color: #52657d;
+    }
+
+    .ozzy-autofill-flash {
+        background-color: #f0f9f4 !important;
+        border-color: #4ea874 !important;
+        transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .ozzy-card-footer {
+        background: #f5f9fd;
+        border-top: 1px solid #dce8f4;
+        padding: 14px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .ozzy-primary-btn {
+        background: #2855b8;
+        border: 1px solid #1f4498;
+        color: #ffffff;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 9px 22px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(40, 85, 184, 0.25);
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-primary-btn:hover {
+        background: #1f4498;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock head %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 920px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> До журналу нарядів
+            </a>
+            <h4 class="fw-bold mb-0" style="color: #172d48;">Новий наряд-замовлення</h4>
         </div>
-        <!-- Вибір класу автомобіля -->
-        <div class="container">
-            <div class="row">
-                <div class="col">
-                    <button type="submit" class="btn btn-primary mt-3">Створити клієнта, авто та наряд</button>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="ozzy-card">
+            <div class="ozzy-card-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-plus"></i>
+                    <h6 class="mb-0 fw-semibold">Картка прийомки авто</h6>
                 </div>
-                <div class="col">
+                <span class="ozzy-badge-blue">Крок 1: Клієнт і авто</span>
+            </div>
+
+            <div class="p-3 p-md-4 d-flex flex-column gap-3">
+                <!-- Секція 1: Клієнт -->
+                <div class="ozzy-form-section">
+                    <div class="ozzy-section-title">
+                        <span class="ozzy-part-accent" aria-hidden="true"></span>
+                        <span>1. Дані клієнта</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="ozzy-field-label" for="id_first_name">Ім'я *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_first_name"
+                                   type="text"
+                                   name="first_name"
+                                   value="{{ form_data.first_name|default:'' }}"
+                                   placeholder="Ім'я"
+                                   required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="ozzy-field-label" for="id_last_name">Прізвище *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_last_name"
+                                   type="text"
+                                   name="last_name"
+                                   value="{{ form_data.last_name|default:'' }}"
+                                   placeholder="Прізвище"
+                                   required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="ozzy-field-label" for="id_phone">Телефон *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_phone"
+                                   type="text"
+                                   name="phone"
+                                   value="{{ form_data.phone|default:'' }}"
+                                   placeholder="+380..."
+                                   required>
+                        </div>
+                    </div>
                 </div>
-                <div class="col"></div>
-                <div class="col"></div>
+
+                <!-- Секція 2: Автомобіль -->
+                <div class="ozzy-form-section">
+                    <div class="ozzy-section-title">
+                        <span class="ozzy-part-accent" aria-hidden="true"></span>
+                        <span>2. Дані автомобіля</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-3 col-sm-6">
+                            <label class="ozzy-field-label" for="id_brand">Марка *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_brand"
+                                   type="text"
+                                   name="brand"
+                                   value="{{ form_data.brand|default:'' }}"
+                                   placeholder="Напр. Toyota"
+                                   required>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <label class="ozzy-field-label" for="id_model">Модель *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_model"
+                                   type="text"
+                                   name="model"
+                                   value="{{ form_data.model|default:'' }}"
+                                   placeholder="Напр. Camry"
+                                   required>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <label class="ozzy-field-label" for="id_license_plate">Держ. номер *</label>
+                            <div class="input-group">
+                                <input class="form-control ozzy-form-control text-uppercase font-monospace{% if plate_error %} is-invalid{% endif %}"
+                                       id="id_license_plate"
+                                       type="text"
+                                       name="license_plate"
+                                       value="{{ form_data.license_plate|default:'' }}"
+                                       placeholder="AA 1111 BB"
+                                       maxlength="12"
+                                       autocomplete="off"
+                                       required>
+                                <button class="btn ozzy-lookup-btn"
+                                        type="button"
+                                        id="plate-lookup-btn"
+                                        title="Пошук авто за держномером">
+                                    <i class="bi bi-search" id="plate-lookup-icon"></i>
+                                </button>
+                            </div>
+                            <div id="plate-error-feedback" class="invalid-feedback{% if plate_error %} d-block{% else %} d-none{% endif %}">
+                                {{ plate_error|default:'' }}
+                            </div>
+                            <div class="form-text text-muted" style="font-size: 0.72rem;">
+                                Введіть номер (AA 1111 BB) — автопошук по базі
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <label class="ozzy-field-label" for="car_class">Клас авто *</label>
+                            <select name="car_class" id="car_class" class="form-select ozzy-form-select" required>
+                                <option value="" {% if not form_data.car_class %}selected{% endif %} disabled>Оберіть клас...</option>
+                                {% for cc in car_classes %}
+                                    <option value="{{ cc.id }}" {% if form_data.car_class == cc.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ cc.name }}{% if cc.descr %} ({{ cc.descr }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div id="plate-lookup-status" class="ozzy-lookup-status d-none" aria-live="polite"></div>
+                </div>
+
+                <!-- Секція 3: Опис -->
+                <div class="ozzy-form-section">
+                    <div class="ozzy-section-title">
+                        <span class="ozzy-part-accent" aria-hidden="true"></span>
+                        <span>3. Опис / Скарга</span>
+                    </div>
+                    <label class="ozzy-field-label" for="id_description">Примітки прийомки</label>
+                    <textarea class="form-control ozzy-form-control"
+                              id="id_description"
+                              name="description"
+                              rows="3"
+                              placeholder="Зі слів клієнта: пошкодження, побажання, деталі...">{{ form_data.description|default:'' }}</textarea>
+                </div>
+            </div>
+
+            <div class="ozzy-card-footer">
+                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    Скасувати
+                </a>
+                <button type="submit" class="ozzy-primary-btn">
+                    <i class="bi bi-check2-circle"></i> Створити клієнта, авто та наряд
+                </button>
             </div>
         </div>
     </form>
+</div>
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const plateInput = document.getElementById("id_license_plate");
+    const feedback = document.getElementById("plate-error-feedback");
+    const lookupBtn = document.getElementById("plate-lookup-btn");
+    const lookupIcon = document.getElementById("plate-lookup-icon");
+    const lookupStatus = document.getElementById("plate-lookup-status");
+    if (!plateInput || !feedback) return;
+
+    const form = plateInput.closest("form");
+    const lookupUrl = "{% url 'invoce:api_car_lookup' %}";
+    const fieldMap = {
+        brand: document.getElementById("id_brand"),
+        model: document.getElementById("id_model"),
+        car_class: document.getElementById("car_class"),
+        first_name: document.getElementById("id_first_name"),
+        last_name: document.getElementById("id_last_name"),
+        phone: document.getElementById("id_phone")
+    };
+
+    const cyrillicMap = {
+        "А": "A", "В": "B", "Е": "E", "І": "I", "К": "K", "М": "M",
+        "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "У": "Y"
+    };
+    const cyrillicRegex = /[А-ЯЁІЇЄҐ]/g;
+    const plateRegex = /^[A-Z]{2}\d{4}[A-Z]{2}$/;
+
+    let lastLookedUpPlate = "";
+    let debounceTimer = null;
+    let activeController = null;
+
+    Object.values(fieldMap).forEach(el => {
+        if (!el) return;
+        const clearAutoFlag = () => { delete el.dataset.autofilled; };
+        el.addEventListener("input", clearAutoFlag);
+        el.addEventListener("change", clearAutoFlag);
+    });
+
+    function normalizePlate(raw) {
+        return (raw || "")
+            .toUpperCase()
+            .replace(/[\s\-]+/g, "")
+            .split("")
+            .map(ch => cyrillicMap[ch] || ch)
+            .join("");
+    }
+
+    function formatPlateDisplay(compact) {
+        if (plateRegex.test(compact)) {
+            return compact.slice(0, 2) + " " + compact.slice(2, 6) + " " + compact.slice(6, 8);
+        }
+        return compact;
+    }
+
+    function getValidationError(raw) {
+        const normalized = normalizePlate(raw);
+        if (!normalized) return "Введіть держномер авто.";
+        const badCyrillic = normalized.match(cyrillicRegex);
+        if (badCyrillic) {
+            const unique = Array.from(new Set(badCyrillic)).join(", ");
+            return "Номер містить недопустимі кириличні літери: " + unique + ".";
+        }
+        if (!plateRegex.test(normalized)) {
+            return "Невірний формат держномера. Має бути: 2 літери, 4 цифри, 2 літери (напр. AA 1111 BB).";
+        }
+        return "";
+    }
+
+    function showError(msg) {
+        if (msg) {
+            plateInput.classList.add("is-invalid");
+            feedback.textContent = msg;
+            feedback.classList.remove("d-none");
+            feedback.classList.add("d-block");
+            plateInput.setCustomValidity(msg);
+        } else {
+            plateInput.classList.remove("is-invalid");
+            feedback.textContent = "";
+            feedback.classList.remove("d-block");
+            feedback.classList.add("d-none");
+            plateInput.setCustomValidity("");
+        }
+    }
+
+    function setLoading(isLoading) {
+        if (!lookupBtn || !lookupIcon) return;
+        lookupBtn.disabled = isLoading;
+        lookupIcon.className = isLoading ? "spinner-border spinner-border-sm" : "bi bi-search";
+    }
+
+    function setStatus(kind, htmlContent) {
+        if (!lookupStatus) return;
+        lookupStatus.className = "ozzy-lookup-status";
+        if (!kind) {
+            lookupStatus.classList.add("d-none");
+            lookupStatus.innerHTML = "";
+            return;
+        }
+        lookupStatus.classList.add("ozzy-lookup-status--" + kind);
+        lookupStatus.innerHTML = htmlContent;
+    }
+
+    function applyFieldValue(el, value, force) {
+        if (!el || value === null || value === undefined || value === "") return false;
+        const stringVal = String(value);
+        const canOverwrite = force || !el.value || el.dataset.autofilled === "true";
+        if (!canOverwrite) return false;
+        el.value = stringVal;
+        el.dataset.autofilled = "true";
+        el.classList.add("ozzy-autofill-flash");
+        setTimeout(() => el.classList.remove("ozzy-autofill-flash"), 1600);
+        return true;
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    async function lookupPlate(compactPlate, force) {
+        if (!compactPlate || getValidationError(compactPlate)) return;
+        if (!force && compactPlate === lastLookedUpPlate) return;
+
+        if (activeController) {
+            activeController.abort();
+        }
+        activeController = new AbortController();
+        setLoading(true);
+
+        try {
+            const resp = await fetch(lookupUrl + "?plate=" + encodeURIComponent(compactPlate), {
+                headers: { "Accept": "application/json" },
+                signal: activeController.signal
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                if (data && data.error) {
+                    showError(data.error);
+                }
+                setStatus(null, "");
+                return;
+            }
+
+            lastLookedUpPlate = data.license_plate || compactPlate;
+
+            if (data.found && data.car) {
+                applyFieldValue(fieldMap.brand, data.car.brand, force);
+                applyFieldValue(fieldMap.model, data.car.model, force);
+                if (data.car.car_class_id) {
+                    applyFieldValue(fieldMap.car_class, data.car.car_class_id, force);
+                }
+                if (data.client) {
+                    applyFieldValue(fieldMap.first_name, data.client.first_name, force);
+                    applyFieldValue(fieldMap.last_name, data.client.last_name, force);
+                    applyFieldValue(fieldMap.phone, data.client.phone, force);
+                }
+
+                const metaParts = [];
+                if (data.car.year) metaParts.push("рік: " + escapeHtml(data.car.year));
+                if (data.car.color) metaParts.push("колір: " + escapeHtml(data.car.color));
+                if (data.car.vin) metaParts.push("VIN: " + escapeHtml(data.car.vin));
+                const metaHtml = metaParts.length
+                    ? `<span class="text-muted">${metaParts.join(" · ")}</span>`
+                    : "";
+
+                const kind = data.source === "local_db" ? "found" : "external";
+                const note = data.source === "local_db"
+                    ? "Дані авто та власника підставлено автоматично."
+                    : "Дані авто підставлено" + (data.car.car_class_id ? "." : " — оберіть клас авто та заповніть клієнта.");
+
+                setStatus(
+                    kind,
+                    `<div><i class="bi bi-check-circle-fill me-1"></i><strong>${escapeHtml(data.source_label)}</strong> — ${note}</div>${metaHtml}`
+                );
+            } else {
+                setStatus(
+                    "miss",
+                    `<div><i class="bi bi-info-circle me-1"></i>${escapeHtml(data.source_label || "Авто не знайдено — заповніть дані вручну.")}</div>`
+                );
+            }
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            setStatus("miss", `<div><i class="bi bi-exclamation-circle me-1"></i>Не вдалося виконати пошук авто. Заповніть поля вручну.</div>`);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    plateInput.addEventListener("input", function () {
+        showError("");
+        clearTimeout(debounceTimer);
+        const normalized = normalizePlate(plateInput.value);
+        if (plateRegex.test(normalized)) {
+            debounceTimer = setTimeout(() => {
+                lookupPlate(normalized, false);
+            }, 350);
+        } else if (!normalized) {
+            lastLookedUpPlate = "";
+            setStatus(null, "");
+        }
+    });
+
+    plateInput.addEventListener("blur", function () {
+        const normalized = normalizePlate(plateInput.value);
+        if (!normalized) return;
+        const err = getValidationError(normalized);
+        if (!err) {
+            plateInput.value = formatPlateDisplay(normalized);
+            lookupPlate(normalized, false);
+        }
+        showError(err);
+    });
+
+    if (lookupBtn) {
+        lookupBtn.addEventListener("click", function () {
+            const normalized = normalizePlate(plateInput.value);
+            const err = getValidationError(normalized);
+            if (err) {
+                showError(err);
+                plateInput.focus();
+                return;
+            }
+            plateInput.value = formatPlateDisplay(normalized);
+            showError("");
+            lookupPlate(normalized, true);
+        });
+    }
+
+    if (form) {
+        form.addEventListener("submit", function (e) {
+            const err = getValidationError(plateInput.value);
+            if (err) {
+                e.preventDefault();
+                showError(err);
+                plateInput.focus();
+            } else {
+                plateInput.value = formatPlateDisplay(normalizePlate(plateInput.value));
+            }
+        });
+    }
+})();
+</script>
+{% endblock extra_js %}

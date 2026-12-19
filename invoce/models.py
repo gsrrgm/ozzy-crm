@@ -6,6 +6,7 @@ from directory.models import (
     Operation,
     OperationModifier,
 )  # Імпортуємо тільки необхідне з довідників
+from .validators import normalize_license_plate, validate_license_plate
 
 
 class Client(models.Model):
@@ -22,7 +23,12 @@ class Client(models.Model):
 
 
 class Car(models.Model):
-    license_plate = models.CharField("Держ. номер", max_length=15, unique=True)
+    license_plate = models.CharField(
+        "Держ. номер",
+        max_length=15,
+        unique=True,
+        validators=[validate_license_plate],
+    )
     vin = models.CharField("VIN код", max_length=17, unique=True, blank=True, null=True)
     brand = models.CharField("Марка", max_length=50)
     model = models.CharField("Модель", max_length=50)
@@ -50,6 +56,11 @@ class Car(models.Model):
     class Meta:
         verbose_name = "Автомобіль"
         verbose_name_plural = "Автомобілі"
+
+    def clean(self):
+        super().clean()
+        if self.license_plate:
+            self.license_plate = normalize_license_plate(self.license_plate)
 
     def __str__(self):
         owner_name = self.owner.last_name if self.owner else "Без власника"

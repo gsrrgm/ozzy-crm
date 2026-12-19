@@ -8,6 +8,7 @@ urlpatterns = [
     
     path("", views.invoce_list, name="invoce_list"),
     path("create/", views.invoce_create, name="invoce_create"),
+    path("api/car-lookup/", views.api_car_lookup, name="api_car_lookup"),
     path("<int:pk>/", views.invoce_detail, name="invoce_detail"),
     
     path("<int:pk>/job/<int:job_id>/delete/", views.delete_order_job, name="delete_order_job"),
