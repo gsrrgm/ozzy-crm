@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
 
@@ -16,6 +17,9 @@ from directory.models import (
     OperationCategory,
     OperationModifier,
 )
+from finance.forms import PriceMatrixForm
+from finance.models import MatrixPrice
+from finance.utils import calculate_order_jobs, get_matrix_price
 from invoce.models import Car, Client, Order, OrderOperation
 from invoce.validators import normalize_license_plate, validate_license_plate
 
@@ -45,7 +49,7 @@ class InvoceAuthAndConstructorTests(TestCase):
             name="Фарбування", category=self.category
         )
         self.mod_triple = OperationModifier.objects.create(name="Тришарове")
-        self.mod_triple.operation.add(self.operation)
+        self.operation.default_modifiers.add(self.mod_triple)
 
     def test_invoce_pages_require_login(self):
         protected_urls = [
@@ -369,3 +373,116 @@ class CarLookupTests(TestCase):
         self.assertIn("Baza-GAI API: ключ не задано", output)
         self.assertIn("Нормалізований номер: AA1111BB", output)
         self.assertIn("Toyota Camry", output)
+
+
+class OperationModifierM2MAndDefaultTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master2", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.client_obj = Client.objects.create(
+            first_name="Петро", last_name="Іванов", phone="+380509998877"
+        )
+        self.car = Car.objects.create(
+            license_plate="KA1111AA",
+            brand="Mazda",
+            model="6",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        self.order = Order.objects.create(client=self.client_obj, car=self.car)
+        self.hood = BodyElement.objects.create(name="Капот")
+        self.category = OperationCategory.objects.create(name="Малярка")
+        self.operation = Operation.objects.create(name="Фарбування", category=self.category)
+        self.standard_mod = OperationModifier.get_default()
+        self.triple_mod = OperationModifier.objects.create(name="Перламутр")
+        self.operation.default_modifiers.add(self.triple_mod)
+
+    def test_for_operation_includes_standard_first_and_m2m_modifiers(self):
+        mods = OperationModifier.for_operation(self.operation.pk)
+        self.assertEqual([m.name for m in mods], ["Стандарт", "Перламутр"])
+
+        op_without_mods = Operation.objects.create(name="Полірування", category=self.category)
+        self.assertEqual(
+            [m.name for m in OperationModifier.for_operation(op_without_mods.pk)],
+            ["Стандарт"],
+        )
+
+    def test_calculations_use_standard_modifier_by_default(self):
+        MatrixPrice.objects.create(
+            car_class=self.car_class,
+            element_item=self.hood,
+            operation=self.operation,
+            operation_modifier=self.standard_mod,
+            price=Decimal("10000.00"),
+        )
+        MatrixPrice.objects.create(
+            car_class=self.car_class,
+            element_item=self.hood,
+            operation=self.operation,
+            operation_modifier=self.triple_mod,
+            price=Decimal("14000.00"),
+        )
+
+        # Без передачі модифікатора береться ціна «Стандарт»
+        self.assertEqual(
+            get_matrix_price(self.car_class, self.hood, self.operation),
+            Decimal("10000.00"),
+        )
+
+        # Навіть якщо в роботі modifier=None, розрахунок іде за «Стандарт»
+        job_null = OrderOperation.objects.create(
+            order=self.order,
+            operation=self.operation,
+            body_element=self.hood,
+            modifier=None,
+        )
+        jobs_with_prices, total = calculate_order_jobs(self.order)
+        self.assertEqual(len(jobs_with_prices), 1)
+        self.assertEqual(jobs_with_prices[0]["price"], Decimal("10000.00"))
+        self.assertEqual(total, Decimal("10000.00"))
+
+        job_null.modifier = self.triple_mod
+        job_null.save()
+        _, total_triple = calculate_order_jobs(self.order)
+        self.assertEqual(total_triple, Decimal("14000.00"))
+
+    def test_constructor_and_api_default_to_standard_modifier(self):
+        self.client.force_login(self.user)
+
+        constructor_resp = self.client.get(
+            reverse("invoce:order_constructor", args=[self.order.pk])
+        )
+        self.assertEqual(constructor_resp.status_code, 200)
+        self.assertEqual(constructor_resp.context["default_modifier_id"], self.standard_mod.pk)
+        mods_map = constructor_resp.context["operation_modifiers_map"]
+        self.assertEqual(
+            [m["name"] for m in mods_map[str(self.operation.pk)]],
+            ["Стандарт", "Перламутр"],
+        )
+
+        # Збереження без modifier_id проставляє «Стандарт» за замовчуванням
+        api_resp = self.client.post(
+            reverse("invoce:api_add_works", args=[self.order.pk]),
+            data=json.dumps(
+                {
+                    "items": [
+                        {
+                            "part_id": self.hood.pk,
+                            "location_id": None,
+                            "operation_id": self.operation.pk,
+                            "modifier_id": None,
+                        }
+                    ],
+                    "sync": True,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(api_resp.status_code, 200)
+        saved_job = OrderOperation.objects.get(order=self.order)
+        self.assertEqual(saved_job.modifier, self.standard_mod)
+
+    def test_price_matrix_form_includes_standard_and_assigned_modifiers(self):
+        form = PriceMatrixForm(op_id=self.operation.pk)
+        self.assertIn(f"price_{self.car_class.pk}_{self.standard_mod.pk}", form.fields)
+        self.assertIn(f"price_{self.car_class.pk}_{self.triple_mod.pk}", form.fields)

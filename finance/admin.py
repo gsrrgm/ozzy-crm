@@ -25,11 +25,8 @@ class MatrixPriceAdmin(admin.ModelAdmin):
         op_id = request.GET.get('operation') or request.POST.get('operation')
         el_id = request.GET.get('element') or request.POST.get('element')
 
-        # Отримуємо модифікатори тільки для цієї операції
-        if op_id:
-            modifiers = OperationModifier.objects.filter(operation__id=op_id)
-        else:
-            modifiers = OperationModifier.objects.none()
+        # Отримуємо модифікатори операції (завжди зі «Стандарт» за замовчуванням)
+        modifiers = OperationModifier.for_operation(op_id) if op_id else []
 
         # Збираємо існуючі ціни для предзаповнення полів
         initial_prices = {}

@@ -162,6 +162,7 @@ def api_add_works_to_order(request, pk):
     parts_map = BodyElement.objects.in_bulk(part_ids)
     locations_map = Location.objects.in_bulk(loc_ids) if loc_ids else {}
     modifiers_map = OperationModifier.objects.in_bulk(mod_ids) if mod_ids else {}
+    default_modifier = OperationModifier.get_default()
 
     # Словник робіт наряду: ключ (operation_id, body_element_id, location_id) без modifier_id
     desired_by_key = {}
@@ -169,7 +170,7 @@ def api_add_works_to_order(request, pk):
         operation = operations_map.get(op_id)
         body_element = parts_map.get(part_id)
         location = locations_map.get(loc_id) if loc_id is not None else None
-        modifier = modifiers_map.get(mod_id) if mod_id is not None else None
+        modifier = (modifiers_map.get(mod_id) if mod_id is not None else None) or default_modifier
 
         if not operation or not body_element or (loc_id is not None and location is None):
             skipped_count += 1
@@ -263,7 +264,8 @@ def order_constructor_view(request, pk):
     locations = Location.objects.prefetch_related("body_elements").order_by("id")
     unassigned_parts = BodyElement.objects.filter(default_locations__isnull=True).order_by("name")
     operation_categories = OperationCategory.objects.prefetch_related("operations").order_by("id")
-    operations = Operation.objects.select_related("category").prefetch_related("modifiers").all()
+    operations = Operation.objects.select_related("category").prefetch_related("default_modifiers").all()
+    default_modifier = OperationModifier.get_default()
 
     location_zones = {"top": [], "left": [], "center": [], "right": [], "bottom": []}
     for loc in locations:
@@ -277,11 +279,14 @@ def order_constructor_view(request, pk):
     }
     all_locations_list = [{"id": loc.pk, "name": loc.name} for loc in locations]
 
-    # Словник модифікаторів для кожної операції: { "op_id": [{"id": ..., "name": ...}, ...] }
-    operation_modifiers_map = {
-        str(op.pk): [{"id": mod.pk, "name": mod.name} for mod in op.modifiers.all()]
-        for op in operations
-    }
+    # Словник модифікаторів для кожної операції (зі «Стандарт» першим за замовчуванням)
+    operation_modifiers_map = {}
+    for op in operations:
+        mods_list = [{"id": default_modifier.pk, "name": default_modifier.name}]
+        for mod in op.default_modifiers.all():
+            if mod.pk != default_modifier.pk:
+                mods_list.append({"id": mod.pk, "name": mod.name})
+        operation_modifiers_map[str(op.pk)] = mods_list
 
     # Вже додані до наряду роботи (без дублікатів за операцією, деталлю та локацією)
     existing_items = []
@@ -304,7 +309,7 @@ def order_constructor_view(request, pk):
                 "operation_id": job.operation_id,
                 "operation_name": job.operation.name,
                 "category_id": job.operation.category_id,
-                "modifier_id": job.modifier_id,
+                "modifier_id": job.modifier_id or default_modifier.pk,
             }
         )
 
@@ -318,6 +323,7 @@ def order_constructor_view(request, pk):
         "part_locations_map": part_locations_map,
         "all_locations_list": all_locations_list,
         "operation_modifiers_map": operation_modifiers_map,
+        "default_modifier_id": default_modifier.pk,
         "existing_items": existing_items,
     }
     return render(request, "invoce/order_constructor.html", context)

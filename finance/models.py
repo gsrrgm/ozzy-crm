@@ -14,6 +14,11 @@ class MatrixPrice(models.Model):
         verbose_name = "Ціна в матриці"
         verbose_name_plural = "Матриця цін"
 
+    def clean(self):
+        super().clean()
+        if self.operation_modifier is None:
+            self.operation_modifier = OperationModifier.get_default()
+
     def __str__(self):
         return f"{self.operation} ({self.car_class}) - {self.price} грн"
     

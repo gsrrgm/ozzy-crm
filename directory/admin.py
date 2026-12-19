@@ -32,9 +32,14 @@ class OperationCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Operation)
 class OperationAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'category')
-    list_filter = ('category',)
+    list_display = ('id', 'name', 'category', 'get_default_modifiers')
+    list_filter = ('category', 'default_modifiers')
     search_fields = ('name',)
+    filter_horizontal = ('default_modifiers',)
+
+    @admin.display(description="Допустимі модифікатори")
+    def get_default_modifiers(self, obj):
+        return ", ".join(mod.name for mod in obj.default_modifiers.all()) or "-"
 
 @admin.register(OperationModifier)
 class OperationModifierAdmin(admin.ModelAdmin):

@@ -21,11 +21,8 @@ class PriceMatrixForm(forms.Form):
     
         car_classes = CarClass.objects.all()
         
-        # Вибираємо модифікатори тільки для цієї операції (ManyToMany)
-        if op_id:
-            modifiers = OperationModifier.objects.filter(operation__id=op_id)
-        else:
-            modifiers = OperationModifier.objects.none()
+        # Вибираємо модифікатори операції (завжди зі «Стандарт» за замовчуванням)
+        modifiers = OperationModifier.for_operation(op_id) if op_id else []
 
         for cc in car_classes:
             for mod in modifiers:

@@ -391,7 +391,7 @@
                                         <div class="ozzy-detail-job-row">
                                             <div class="d-flex align-items-center flex-wrap gap-1">
                                                 <span class="ozzy-job-name">{{ item.job.operation.name }}</span>
-                                                {% if item.job.modifier %}
+                                                {% if item.job.modifier and item.job.modifier.name != "Стандарт" %}
                                                     <span class="ozzy-mod-pill is-custom">{{ item.job.modifier.name }}</span>
                                                 {% else %}
                                                     <span class="ozzy-mod-pill is-standard">Стандарт</span>

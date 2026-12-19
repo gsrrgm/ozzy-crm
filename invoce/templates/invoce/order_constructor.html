@@ -587,6 +587,7 @@
 {{ part_locations_map|json_script:"part-locations-data" }}
 {{ all_locations_list|json_script:"all-locations-data" }}
 {{ operation_modifiers_map|json_script:"operation-modifiers-data" }}
+{{ default_modifier_id|json_script:"default-modifier-data" }}
 {{ existing_items|json_script:"existing-items-data" }}
 
 <script>
@@ -598,6 +599,9 @@
     );
     const operationModifiersMap = JSON.parse(
         document.getElementById('operation-modifiers-data').textContent
+    );
+    const defaultModifierId = JSON.parse(
+        document.getElementById('default-modifier-data').textContent
     );
     const existingItems = JSON.parse(
         document.getElementById('existing-items-data').textContent
@@ -1021,20 +1025,25 @@
         const select = document.createElement('select');
         select.className = 'form-select form-select-sm row-modifier';
 
-        const defaultOpt = document.createElement('option');
-        defaultOpt.value = '';
-        defaultOpt.textContent = 'Стандарт';
-        select.appendChild(defaultOpt);
-
         const opModifiers = operationModifiersMap[String(workId)] || [];
-        opModifiers.forEach(mod => {
-            const opt = document.createElement('option');
-            opt.value = mod.id;
-            opt.textContent = mod.name;
-            select.appendChild(opt);
-        });
-        if (modifierId !== null && modifierId !== undefined && modifierId !== '') {
-            select.value = String(modifierId);
+        if (opModifiers.length === 0 && defaultModifierId) {
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = defaultModifierId;
+            defaultOpt.textContent = 'Стандарт';
+            select.appendChild(defaultOpt);
+        } else {
+            opModifiers.forEach(mod => {
+                const opt = document.createElement('option');
+                opt.value = mod.id;
+                opt.textContent = mod.name;
+                select.appendChild(opt);
+            });
+        }
+        const targetModId = (modifierId !== null && modifierId !== undefined && modifierId !== '')
+            ? modifierId
+            : defaultModifierId;
+        if (targetModId !== null && targetModId !== undefined && targetModId !== '') {
+            select.value = String(targetModId);
         }
 
         const removeBtn = document.createElement('button');
@@ -1101,7 +1110,7 @@
                 part_id: parseInt(row.getAttribute('data-part-id'), 10),
                 location_id: locVal ? parseInt(locVal, 10) : null,
                 operation_id: parseInt(row.getAttribute('data-work-id'), 10),
-                modifier_id: modVal ? parseInt(modVal, 10) : null
+                modifier_id: modVal ? parseInt(modVal, 10) : defaultModifierId
             });
         });
 
