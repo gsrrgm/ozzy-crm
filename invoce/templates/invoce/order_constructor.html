@@ -160,6 +160,106 @@
         outline: 2px solid #3b6fd4;
         outline-offset: 2px;
     }
+
+    .ozzy-preview-filters {
+        background: #edf4fa;
+        border-bottom: 1px solid #dce8f4;
+        padding: 12px 16px;
+    }
+
+    .ozzy-preview-table {
+        margin-bottom: 0;
+        font-size: 0.875rem;
+        color: #193b64;
+    }
+
+    .ozzy-preview-table thead th {
+        background: #f5f9fd;
+        color: #0574ca;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid #dce8f4;
+        padding: 10px 14px;
+    }
+
+    .ozzy-preview-table tbody td {
+        padding: 10px 14px;
+        border-color: #e6eef7;
+        vertical-align: middle;
+    }
+
+    .ozzy-preview-table tbody tr:hover {
+        background-color: #f8fbff;
+    }
+
+    .ozzy-preview-table .form-select {
+        border-color: #b7cce6;
+        border-radius: 8px;
+        color: #193b64;
+        font-size: 0.825rem;
+        font-weight: 500;
+    }
+
+    .ozzy-preview-table .form-select:focus {
+        border-color: #3b6fd4;
+        box-shadow: 0 0 0 0.18rem rgba(59, 111, 212, 0.15);
+    }
+
+    .ozzy-status-pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 2px 7px;
+        margin-left: 8px;
+    }
+
+    .ozzy-status-pill.is-saved {
+        background: #edf4fa;
+        color: #193b64;
+        border: 1px solid #b7cce6;
+    }
+
+    .ozzy-status-pill.is-new {
+        background: #2855b8;
+        color: #ffffff;
+        border: 1px solid #1f4498;
+    }
+
+    .ozzy-preview-footer {
+        background: #f5f9fd;
+        border-top: 1px solid #dce8f4;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+
+    .ozzy-save-btn {
+        background: #2855b8;
+        border: 1px solid #1f4498;
+        color: #ffffff;
+        border-radius: 9px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        padding: 10px 26px;
+        box-shadow: 0 4px 12px rgba(40, 85, 184, 0.25);
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-save-btn:hover:not(:disabled) {
+        background: #1f4498;
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(40, 85, 184, 0.32);
+    }
+
+    .ozzy-save-btn:disabled {
+        opacity: 0.7;
+    }
 </style>
 {% endblock head %}
 
@@ -339,12 +439,12 @@
     </div>
 
     <!-- БЛОК 3: Попередній список (деталь + локація + робота + модифікатор) -->
-    <div class="card shadow-sm mb-4 border-primary">
-        <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0">Попередній список для збереження</h6>
-            <span class="badge bg-light text-primary" id="preview-total-count">Позицій: 0</span>
+    <div class="ozzy-selector-card mb-5">
+        <div class="ozzy-selector-header">
+            <h6>3. Попередній список для збереження</h6>
+            <span class="ozzy-count-badge is-active" id="preview-total-count">Позицій: 0</span>
         </div>
-        <div class="bg-light border-bottom p-3">
+        <div class="ozzy-preview-filters ozzy-filter-bar">
             <div class="row g-2 align-items-center">
                 <div class="col-md-3 col-sm-6">
                     <div class="input-group input-group-sm">
@@ -387,36 +487,32 @@
                 </div>
             </div>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" id="preview-table">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Деталь кузова</th>
-                            <th style="width: 22%;">Локація</th>
-                            <th>Операція (Робота)</th>
-                            <th style="width: 28%;">Модифікатор / Складність</th>
-                            <th style="width: 50px;" class="text-center"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="preview-tbody">
-                        <tr id="empty-row">
-                            <td colspan="5" class="text-center text-muted py-3">Оберіть деталь та роботу вище — комбінація додасться автоматично</td>
-                        </tr>
-                        <tr id="preview-filter-empty-row" class="d-none">
-                            <td colspan="5" class="text-center text-muted py-3">Позицій за таким фільтром не знайдено.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        <div class="table-responsive">
+            <table class="table align-middle ozzy-preview-table" id="preview-table">
+                <thead>
+                    <tr>
+                        <th>Деталь кузова</th>
+                        <th style="width: 22%;">Локація</th>
+                        <th>Операція (Робота)</th>
+                        <th style="width: 28%;">Модифікатор / Складність</th>
+                        <th style="width: 50px;" class="text-center"></th>
+                    </tr>
+                </thead>
+                <tbody id="preview-tbody">
+                    <tr id="empty-row">
+                        <td colspan="5" class="text-center text-muted py-4">Оберіть деталь та роботу вище — комбінація додасться автоматично</td>
+                    </tr>
+                    <tr id="preview-filter-empty-row" class="d-none">
+                        <td colspan="5" class="text-center text-muted py-4">Позицій за таким фільтром не знайдено.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-    </div>
-
-    <!-- ФІНАЛЬНА КНОПКА ЗБЕРЕЖЕННЯ -->
-    <div class="d-flex justify-content-end mb-5">
-        <button type="button" id="save-all-btn" class="btn btn-success px-5 btn-lg">
-            Зберегти в наряд
-        </button>
+        <div class="ozzy-preview-footer">
+            <button type="button" id="save-all-btn" class="ozzy-save-btn">
+                <i class="bi bi-check2-circle me-1"></i> Зберегти в наряд
+            </button>
+        </div>
     </div>
 </div>
 
@@ -787,14 +883,23 @@
         }
 
         const partTd = document.createElement('td');
+        const partWrap = document.createElement('div');
+        partWrap.className = 'd-flex align-items-center flex-wrap gap-1';
+
+        const accentBar = document.createElement('span');
+        accentBar.className = 'ozzy-part-accent me-1';
+        partWrap.appendChild(accentBar);
+
         const partStrong = document.createElement('strong');
         partStrong.textContent = partName;
-        partTd.appendChild(partStrong);
+        partWrap.appendChild(partStrong);
 
         const badge = document.createElement('span');
-        badge.className = isSaved ? 'badge bg-secondary ms-2' : 'badge bg-success ms-2';
+        badge.className = isSaved ? 'ozzy-status-pill is-saved' : 'ozzy-status-pill is-new';
         badge.textContent = isSaved ? 'В наряді' : 'Нове';
-        partTd.appendChild(badge);
+        partWrap.appendChild(badge);
+
+        partTd.appendChild(partWrap);
 
         const locTd = document.createElement('td');
         const locSelect = buildLocationSelect(partId, normLocId);
@@ -900,7 +1005,7 @@
         });
 
         saveBtn.disabled = true;
-        const originalText = saveBtn.textContent;
+        const originalHtml = saveBtn.innerHTML;
         saveBtn.textContent = 'Збереження...';
 
         fetch("{% url 'invoce:api_add_works' order.pk %}", {
@@ -929,7 +1034,7 @@
             console.error("Помилка запиту:", err);
             alert("Помилка: " + err.message);
             saveBtn.disabled = false;
-            saveBtn.textContent = originalText;
+            saveBtn.innerHTML = originalHtml;
         });
     });
 </script>
