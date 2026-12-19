@@ -30,8 +30,11 @@ class InvoceAuthAndConstructorTests(TestCase):
             owner=self.client_obj,
         )
         self.order = Order.objects.create(client=self.client_obj, car=self.car)
-        self.location = Location.objects.create(name="Передня частина")
-        self.part = BodyElement.objects.create(name="Капот", location=self.location)
+        self.loc_left = Location.objects.create(name="Ліва")
+        self.loc_right = Location.objects.create(name="Права")
+        self.door = BodyElement.objects.create(name="Двері")
+        self.door.default_locations.add(self.loc_left, self.loc_right)
+        self.hood = BodyElement.objects.create(name="Капот")
         self.category = OperationCategory.objects.create(name="Малярка")
         self.operation = Operation.objects.create(
             name="Фарбування", category=self.category
@@ -60,21 +63,34 @@ class InvoceAuthAndConstructorTests(TestCase):
         )
         self.assertEqual(response.status_code, 401)
 
-    def test_authenticated_user_can_save_and_deduplicate_without_modifier(self):
+    def test_same_part_different_locations_allowed_and_same_location_deduplicated(self):
         self.client.force_login(self.user)
         url = reverse("invoce:api_add_works", args=[self.order.pk])
 
-        # 1. Додаємо Капот + Фарбування (Стандарт)
+        # 1. Додаємо Двері (Ліва), Двері (Права) та Капот (без локації)
         resp1 = self.client.post(
             url,
             data=json.dumps(
                 {
                     "items": [
                         {
-                            "part_id": self.part.pk,
+                            "part_id": self.door.pk,
+                            "location_id": self.loc_left.pk,
                             "operation_id": self.operation.pk,
                             "modifier_id": None,
-                        }
+                        },
+                        {
+                            "part_id": self.door.pk,
+                            "location_id": self.loc_right.pk,
+                            "operation_id": self.operation.pk,
+                            "modifier_id": None,
+                        },
+                        {
+                            "part_id": self.hood.pk,
+                            "location_id": None,
+                            "operation_id": self.operation.pk,
+                            "modifier_id": None,
+                        },
                     ],
                     "sync": True,
                 }
@@ -82,19 +98,32 @@ class InvoceAuthAndConstructorTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resp1.status_code, 200)
-        self.assertEqual(OrderOperation.objects.filter(order=self.order).count(), 1)
+        self.assertEqual(OrderOperation.objects.filter(order=self.order).count(), 3)
 
-        # 2. Перезаписуємо модифікатор на Тришарове — дублікат не створюється
+        # 2. Змінюємо модифікатор для Двері (Ліва) на Тришарове — дубль не створюється
         resp2 = self.client.post(
             url,
             data=json.dumps(
                 {
                     "items": [
                         {
-                            "part_id": self.part.pk,
+                            "part_id": self.door.pk,
+                            "location_id": self.loc_left.pk,
                             "operation_id": self.operation.pk,
                             "modifier_id": self.mod_triple.pk,
-                        }
+                        },
+                        {
+                            "part_id": self.door.pk,
+                            "location_id": self.loc_right.pk,
+                            "operation_id": self.operation.pk,
+                            "modifier_id": None,
+                        },
+                        {
+                            "part_id": self.hood.pk,
+                            "location_id": None,
+                            "operation_id": self.operation.pk,
+                            "modifier_id": None,
+                        },
                     ],
                     "sync": True,
                 }
@@ -103,5 +132,22 @@ class InvoceAuthAndConstructorTests(TestCase):
         )
         self.assertEqual(resp2.status_code, 200)
         jobs = OrderOperation.objects.filter(order=self.order)
-        self.assertEqual(jobs.count(), 1)
-        self.assertEqual(jobs.first().modifier, self.mod_triple)
+        self.assertEqual(jobs.count(), 3)
+        left_door_job = jobs.get(body_element=self.door, location=self.loc_left)
+        self.assertEqual(left_door_job.modifier, self.mod_triple)
+
+    def test_constructor_renders_static_location_zones_with_default_parts(self):
+        self.client.force_login(self.user)
+        loc_front = Location.objects.create(name="Передня частина")
+        self.hood.default_locations.add(loc_front)
+
+        url = reverse("invoce:order_constructor", args=[self.order.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        zones = response.context["location_zones"]
+        self.assertIn(loc_front, zones["top"])
+        self.assertIn(self.loc_left, zones["left"])
+        self.assertIn(self.loc_right, zones["right"])
+        self.assertContains(response, f'id="part_{self.door.pk}_loc_{self.loc_left.pk}"')
+        self.assertContains(response, f'id="part_{self.door.pk}_loc_{self.loc_right.pk}"')
+        self.assertContains(response, f'id="part_{self.hood.pk}_loc_{loc_front.pk}"')

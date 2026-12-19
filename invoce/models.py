@@ -123,7 +123,11 @@ class OrderOperation(models.Model):
         BodyElement, on_delete=models.PROTECT, verbose_name="Деталь кузова"
     )
     location = models.ForeignKey(
-        Location, on_delete=models.PROTECT, verbose_name="Локація"
+        Location,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="Локація",
     )
 
     def __str__(self):

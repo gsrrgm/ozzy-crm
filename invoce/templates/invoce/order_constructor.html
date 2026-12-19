@@ -1,5 +1,168 @@
 {% extends 'base.html' %}
 
+{% block head %}
+<style>
+    .ozzy-selector-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 10px;
+        box-shadow: 0 8px 28px rgba(28, 54, 90, 0.08);
+        overflow: hidden;
+    }
+
+    .ozzy-selector-header {
+        background: #172d48;
+        color: #ffffff;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ozzy-selector-header h6 {
+        font-size: 0.92rem;
+        font-weight: 600;
+        margin: 0;
+        letter-spacing: 0.01em;
+    }
+
+    .ozzy-count-badge {
+        display: inline-flex;
+        align-items: center;
+        background: #274768;
+        border: 1px solid #456a94;
+        color: #dbeafe;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 3px 9px;
+        line-height: 1.2;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-count-badge.is-active {
+        background: #2855b8;
+        border-color: #5079d2;
+        color: #ffffff;
+    }
+
+    .ozzy-reset-btn {
+        background: #274768;
+        border: 1px solid #688cb9;
+        color: #f0f6ff;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 3px 10px;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-reset-btn:hover {
+        background: #335c86;
+        color: #ffffff;
+    }
+
+    .ozzy-filter-bar .input-group-text,
+    .ozzy-filter-bar .form-control,
+    .ozzy-filter-bar .form-select {
+        border-color: #d6e0ec;
+    }
+
+    .ozzy-filter-bar .form-control:focus,
+    .ozzy-filter-bar .form-select:focus {
+        border-color: #3b6fd4;
+        box-shadow: 0 0 0 0.18rem rgba(59, 111, 212, 0.15);
+    }
+
+    .ozzy-location-section {
+        background: #edf4fa;
+        border: 1px solid #dce8f4;
+        border-radius: 10px;
+        padding: 12px 14px 14px;
+    }
+
+    .ozzy-location-title {
+        color: #0574ca;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 10px;
+        letter-spacing: 0.01em;
+    }
+
+    .ozzy-parts-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    @media (max-width: 575.98px) {
+        .ozzy-parts-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .ozzy-part-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 38px;
+        padding: 6px 10px;
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        border-radius: 9px;
+        color: #193b64;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.2;
+        text-align: left;
+        cursor: pointer;
+        user-select: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .ozzy-part-label {
+        overflow-wrap: anywhere;
+    }
+
+    .ozzy-part-accent {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        background: #3b6fd4;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease;
+    }
+
+    .ozzy-part-btn:hover {
+        border-color: #3b6fd4;
+        background: #f5f9ff;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(28, 54, 90, 0.08);
+    }
+
+    .btn-check:checked + .ozzy-part-btn {
+        background: #2855b8;
+        border-color: #1f4498;
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(40, 85, 184, 0.28);
+    }
+
+    .btn-check:checked + .ozzy-part-btn .ozzy-part-accent {
+        background: #ffffff;
+    }
+
+    .btn-check:focus-visible + .ozzy-part-btn {
+        outline: 2px solid #3b6fd4;
+        outline-offset: 2px;
+    }
+</style>
+{% endblock head %}
+
 {% block content %}
 <div class="container my-3" style="max-width: 1200px;">
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -7,22 +170,22 @@
         <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm">&larr; До наряду</a>
     </div>
 
-    <div class="row">
-        <!-- БЛОК 1: Деталі -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header bg-dark text-white py-2 d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">1. Оберіть деталі кузова</h6>
+    <div class="row g-4 align-items-start">
+        <!-- БЛОК 1: Деталі по статичних зонах авто -->
+        <div class="col-lg-6">
+            <div class="ozzy-selector-card mb-3">
+                <div class="ozzy-selector-header">
+                    <h6>1. Оберіть деталі кузова</h6>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-secondary" id="parts-selected-count">Обрано: 0</span>
-                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2 d-none" id="clear-parts-btn">
+                        <span class="ozzy-count-badge" id="parts-selected-count">Обрано: 0</span>
+                        <button type="button" class="ozzy-reset-btn d-none" id="clear-parts-btn">
                             Скинути
                         </button>
                     </div>
                 </div>
-                <div class="card-body p-3">
+                <div class="p-3">
                     <!-- Фільтри деталей -->
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-3 ozzy-filter-bar">
                         <div class="col-sm-7">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
@@ -36,41 +199,65 @@
                             <select id="parts-location-filter" class="form-select form-select-sm">
                                 <option value="">Всі локації</option>
                                 {% for location in locations %}
-                                    {% if location.bodyelement_set.all %}
-                                        <option value="{{ location.pk }}">{{ location.name }}</option>
-                                    {% endif %}
+                                    <option value="{{ location.pk }}">{{ location.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2" id="parts-list">
-                        {% for location in locations %}
-                            {% with elements=location.bodyelement_set.all %}
-                                {% if elements %}
-                                    <div class="w-100 part-location-group" data-location-id="{{ location.pk }}">
-                                        <div class="w-100 mb-1"><small class="text-muted fw-bold">{{ location.name }}</small></div>
-                                        <div class="d-flex flex-wrap gap-2 mb-2">
-                                            {% for element in elements %}
-                                                <div class="part-item"
-                                                     data-name="{{ element.name|lower }}"
-                                                     data-location-id="{{ location.pk }}">
-                                                    <input type="checkbox" class="btn-check part-checkbox"
-                                                           value="{{ element.pk }}"
-                                                           data-name="{{ element.name }}"
-                                                           data-location="{{ location.name }}"
-                                                           data-location-id="{{ location.pk }}"
-                                                           id="part_{{ element.pk }}" autocomplete="off">
-                                                    <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="part_{{ element.pk }}">
-                                                        {{ element.name }}
-                                                    </label>
-                                                </div>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            {% endwith %}
+                    <div id="parts-list" class="d-flex flex-column gap-3">
+                        <!-- ВЕРХ: Передня частина -->
+                        {% for location in location_zones.top %}
+                            {% include "invoce/partials/constructor_location_card.html" with location=location %}
                         {% endfor %}
+
+                        <!-- ЛІВА СТОРОНА -->
+                        {% for location in location_zones.left %}
+                            {% include "invoce/partials/constructor_location_card.html" with location=location %}
+                        {% endfor %}
+
+                        <!-- ПРАВА СТОРОНА -->
+                        {% for location in location_zones.right %}
+                            {% include "invoce/partials/constructor_location_card.html" with location=location %}
+                        {% endfor %}
+
+                        <!-- НИЗ: Задня частина -->
+                        {% for location in location_zones.bottom %}
+                            {% include "invoce/partials/constructor_location_card.html" with location=location %}
+                        {% endfor %}
+
+                        <!-- ЦЕНТР / ІНШІ ЗОНИ -->
+                        {% for location in location_zones.center %}
+                            {% include "invoce/partials/constructor_location_card.html" with location=location %}
+                        {% endfor %}
+
+                        {% if unassigned_parts %}
+                            <div class="ozzy-location-section part-location-group" data-location-id="">
+                                <div class="ozzy-location-title text-secondary">Без локації</div>
+                                <div class="ozzy-parts-grid">
+                                    {% for element in unassigned_parts %}
+                                        <div class="part-item" data-name="{{ element.name|lower }}" data-location-id="">
+                                            <input type="checkbox"
+                                                   class="btn-check part-checkbox"
+                                                   value="{{ element.pk }}"
+                                                   data-part-id="{{ element.pk }}"
+                                                   data-name="{{ element.name }}"
+                                                   data-location-id=""
+                                                   data-location-name=""
+                                                   id="part_{{ element.pk }}_loc_none"
+                                                   autocomplete="off">
+                                            <label class="ozzy-part-btn"
+                                                   for="part_{{ element.pk }}_loc_none"
+                                                   title="{{ element.name }}">
+                                                <span class="ozzy-part-accent" aria-hidden="true"></span>
+                                                <span class="ozzy-part-label">{{ element.name }}</span>
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
                         <div id="parts-empty-filter" class="text-muted small py-2 w-100 text-center d-none">
                             Деталей за таким фільтром не знайдено.
                         </div>
@@ -80,20 +267,20 @@
         </div>
 
         <!-- БЛОК 2: Роботи -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header bg-dark text-white py-2 d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">2. Оберіть роботи</h6>
+        <div class="col-lg-6">
+            <div class="ozzy-selector-card mb-3">
+                <div class="ozzy-selector-header">
+                    <h6>2. Оберіть роботи</h6>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-secondary" id="works-selected-count">Обрано: 0</span>
-                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2 d-none" id="clear-works-btn">
+                        <span class="ozzy-count-badge" id="works-selected-count">Обрано: 0</span>
+                        <button type="button" class="ozzy-reset-btn d-none" id="clear-works-btn">
                             Скинути
                         </button>
                     </div>
                 </div>
-                <div class="card-body p-3">
+                <div class="p-3">
                     <!-- Фільтри робіт -->
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-3 ozzy-filter-bar">
                         <div class="col-sm-7">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
@@ -113,19 +300,29 @@
                         </div>
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2" id="works-list">
-                        {% for operation in operations %}
-                            <div class="work-item"
-                                 data-name="{{ operation.name|lower }}"
-                                 data-category-id="{{ operation.category_id|default:'' }}">
-                                <input type="checkbox" class="btn-check work-checkbox"
-                                       value="{{ operation.pk }}"
-                                       data-name="{{ operation.name }}"
-                                       data-category-id="{{ operation.category_id|default:'' }}"
-                                       id="op_{{ operation.pk }}" autocomplete="off">
-                                <label class="btn btn-outline-secondary btn-sm py-1 px-2" for="op_{{ operation.pk }}">
-                                    {{ operation.name }}
-                                </label>
+                    <div class="d-flex flex-column gap-3" id="works-list">
+                        {% for category in operation_categories %}
+                            <div class="ozzy-location-section work-category-group" data-category-id="{{ category.pk }}">
+                                <div class="ozzy-location-title">{{ category.name }}</div>
+                                <div class="ozzy-parts-grid">
+                                    {% for operation in category.operations.all %}
+                                        <div class="work-item"
+                                             data-name="{{ operation.name|lower }}"
+                                             data-category-id="{{ category.pk }}">
+                                            <input type="checkbox" class="btn-check work-checkbox"
+                                                   value="{{ operation.pk }}"
+                                                   data-name="{{ operation.name }}"
+                                                   data-category-id="{{ category.pk }}"
+                                                   id="op_{{ operation.pk }}" autocomplete="off">
+                                            <label class="ozzy-part-btn" for="op_{{ operation.pk }}" title="{{ operation.name }}">
+                                                <span class="ozzy-part-accent" aria-hidden="true"></span>
+                                                <span class="ozzy-part-label">{{ operation.name }}</span>
+                                            </label>
+                                        </div>
+                                    {% empty %}
+                                        <span class="text-muted small fst-italic" style="grid-column: 1 / -1; text-align: center;">Роботи не додані</span>
+                                    {% endfor %}
+                                </div>
                             </div>
                         {% endfor %}
                         <div id="works-empty-filter" class="text-muted small py-2 w-100 text-center d-none">
@@ -137,15 +334,11 @@
         </div>
     </div>
 
-    <!-- КНОПКА ДОДАТИ ДО СПИСКУ -->
-    <div class="text-center mb-4">
-        <button type="button" id="add-to-list-btn" class="btn btn-outline-primary px-4">
-            <i class="bi bi-arrow-down-circle"></i> Сформувати список комбінацій
-        </button>
-        <div id="constructor-feedback" class="small text-muted mt-2"></div>
+    <div id="constructor-feedback" class="small text-muted text-center mb-3">
+        Оберіть деталь і роботу — позиція одразу з’явиться в попередньому списку.
     </div>
 
-    <!-- БЛОК 3: Попередній список (деталь + робота + модифікатор) -->
+    <!-- БЛОК 3: Попередній список (деталь + локація + робота + модифікатор) -->
     <div class="card shadow-sm mb-4 border-primary">
         <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
             <h6 class="mb-0">Попередній список для збереження</h6>
@@ -166,9 +359,7 @@
                     <select id="preview-location-filter" class="form-select form-select-sm">
                         <option value="">Всі локації</option>
                         {% for location in locations %}
-                            {% if location.bodyelement_set.all %}
-                                <option value="{{ location.pk }}">{{ location.name }}</option>
-                            {% endif %}
+                            <option value="{{ location.pk }}">{{ location.name }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -202,17 +393,18 @@
                     <thead class="table-light">
                         <tr>
                             <th>Деталь кузова</th>
+                            <th style="width: 22%;">Локація</th>
                             <th>Операція (Робота)</th>
-                            <th style="width: 40%;">Модифікатор / Складність</th>
+                            <th style="width: 28%;">Модифікатор / Складність</th>
                             <th style="width: 50px;" class="text-center"></th>
                         </tr>
                     </thead>
                     <tbody id="preview-tbody">
                         <tr id="empty-row">
-                            <td colspan="4" class="text-center text-muted py-3">Оберіть деталі та роботи вище й натисніть «Сформувати список»</td>
+                            <td colspan="5" class="text-center text-muted py-3">Оберіть деталь та роботу вище — комбінація додасться автоматично</td>
                         </tr>
                         <tr id="preview-filter-empty-row" class="d-none">
-                            <td colspan="4" class="text-center text-muted py-3">Позицій за таким фільтром не знайдено.</td>
+                            <td colspan="5" class="text-center text-muted py-3">Позицій за таким фільтром не знайдено.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -228,10 +420,18 @@
     </div>
 </div>
 
+{{ part_locations_map|json_script:"part-locations-data" }}
+{{ all_locations_list|json_script:"all-locations-data" }}
 {{ operation_modifiers_map|json_script:"operation-modifiers-data" }}
 {{ existing_items|json_script:"existing-items-data" }}
 
 <script>
+    const partLocationsMap = JSON.parse(
+        document.getElementById('part-locations-data').textContent
+    );
+    const allLocationsList = JSON.parse(
+        document.getElementById('all-locations-data').textContent
+    );
     const operationModifiersMap = JSON.parse(
         document.getElementById('operation-modifiers-data').textContent
     );
@@ -241,18 +441,78 @@
     const tbody = document.getElementById('preview-tbody');
     const feedbackEl = document.getElementById('constructor-feedback');
 
+    // Автоматичне додавання обраних пар (деталь + локація) × (робота) у попередній список
+    function syncCheckedToPreview(triggeredByCheck = false) {
+        const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'));
+        const selectedWorks = Array.from(document.querySelectorAll('.work-checkbox:checked'));
+
+        if (selectedParts.length === 0 && selectedWorks.length === 0) {
+            feedbackEl.textContent = 'Оберіть деталь і роботу — позиція одразу з’явиться в попередньому списку.';
+            return;
+        }
+        if (selectedParts.length === 0) {
+            feedbackEl.textContent = 'Тепер оберіть деталь кузова — позиції додадуться автоматично.';
+            return;
+        }
+        if (selectedWorks.length === 0) {
+            feedbackEl.textContent = 'Тепер оберіть роботу — позиції додадуться автоматично.';
+            return;
+        }
+
+        if (!triggeredByCheck) return;
+
+        let addedCount = 0;
+        let duplicateCount = 0;
+
+        selectedParts.forEach(partCb => {
+            const partId = partCb.dataset.partId || partCb.value;
+            const partName = partCb.dataset.name || '';
+            const locationId = partCb.dataset.locationId || '';
+
+            selectedWorks.forEach(workCb => {
+                const workId = workCb.value;
+                const workName = workCb.dataset.name || '';
+                const categoryId = workCb.dataset.categoryId || '';
+
+                const added = appendPreviewRow({
+                    partId,
+                    partName,
+                    locationId,
+                    workId,
+                    workName,
+                    categoryId,
+                    isSaved: false
+                });
+                if (added) {
+                    addedCount += 1;
+                } else {
+                    duplicateCount += 1;
+                }
+            });
+        });
+
+        if (addedCount > 0 && duplicateCount > 0) {
+            feedbackEl.textContent = `Додано позицій: ${addedCount} (пропущено дублікатів: ${duplicateCount}).`;
+        } else if (addedCount > 0) {
+            feedbackEl.textContent = `Додано позицій у список: ${addedCount}.`;
+        } else if (duplicateCount > 0) {
+            feedbackEl.textContent = 'Обрана комбінація деталі, локації та роботи вже є у списку.';
+        }
+    }
+
     // Універсальне налаштування пошуку, фільтрації за групою та лічильника вибору
     function setupFilterGroup({
         searchInputId,
         searchClearId,
         selectFilterId,
         itemSelector,
-        groupAttr,
         groupWrapperSelector,
+        groupAttr,
         emptyMsgId,
         checkboxSelector,
         countBadgeId,
-        clearSelectionBtnId
+        clearSelectionBtnId,
+        matchesGroupFn
     }) {
         const searchInput = document.getElementById(searchInputId);
         const searchClear = document.getElementById(searchClearId);
@@ -271,9 +531,8 @@
             let visibleTotal = 0;
             items.forEach(item => {
                 const name = item.dataset.name || '';
-                const itemGroup = item.dataset[groupAttr] || '';
                 const matchesQuery = !query || name.includes(query);
-                const matchesGroup = !selectedGroup || itemGroup === selectedGroup;
+                const matchesGroup = !selectedGroup || matchesGroupFn(item, selectedGroup);
                 const isVisible = matchesQuery && matchesGroup;
 
                 item.classList.toggle('d-none', !isVisible);
@@ -281,20 +540,30 @@
             });
 
             if (groupWrapperSelector) {
+                const hasFilter = Boolean(query || selectedGroup);
                 document.querySelectorAll(groupWrapperSelector).forEach(groupEl => {
-                    const hasVisible = groupEl.querySelector(`${itemSelector}:not(.d-none)`) !== null;
-                    groupEl.classList.toggle('d-none', !hasVisible);
+                    const groupVal = groupEl.dataset[groupAttr] || '';
+                    if (!hasFilter) {
+                        groupEl.classList.remove('d-none');
+                        return;
+                    }
+                    const hasVisibleItems = groupEl.querySelector(`${itemSelector}:not(.d-none)`) !== null;
+                    const matchesEmptyGroup = !query && selectedGroup && groupVal === selectedGroup;
+                    const showGroup = hasVisibleItems || matchesEmptyGroup;
+                    groupEl.classList.toggle('d-none', !showGroup);
+                    if (matchesEmptyGroup) visibleTotal += 1;
                 });
             }
 
             emptyMsg.classList.toggle('d-none', visibleTotal > 0);
         }
 
-        function updateSelectedCount() {
+        function updateSelectedCount(triggeredByCheck = false) {
             const checkedCount = checkboxes.filter(cb => cb.checked).length;
             countBadge.textContent = `Обрано: ${checkedCount}`;
-            countBadge.className = checkedCount > 0 ? 'badge bg-primary' : 'badge bg-secondary';
+            countBadge.classList.toggle('is-active', checkedCount > 0);
             clearBtn.classList.toggle('d-none', checkedCount === 0);
+            syncCheckedToPreview(triggeredByCheck);
         }
 
         searchInput.addEventListener('input', applyFilters);
@@ -304,10 +573,10 @@
             applyFilters();
             searchInput.focus();
         });
-        checkboxes.forEach(cb => cb.addEventListener('change', updateSelectedCount));
+        checkboxes.forEach(cb => cb.addEventListener('change', () => updateSelectedCount(cb.checked)));
         clearBtn.addEventListener('click', () => {
             checkboxes.forEach(cb => { cb.checked = false; });
-            updateSelectedCount();
+            updateSelectedCount(false);
         });
     }
 
@@ -316,12 +585,13 @@
         searchClearId: 'parts-search-clear',
         selectFilterId: 'parts-location-filter',
         itemSelector: '.part-item',
-        groupAttr: 'locationId',
         groupWrapperSelector: '.part-location-group',
+        groupAttr: 'locationId',
         emptyMsgId: 'parts-empty-filter',
         checkboxSelector: '.part-checkbox',
         countBadgeId: 'parts-selected-count',
-        clearSelectionBtnId: 'clear-parts-btn'
+        clearSelectionBtnId: 'clear-parts-btn',
+        matchesGroupFn: (item, selectedLocId) => (item.dataset.locationId || '') === selectedLocId
     });
 
     setupFilterGroup({
@@ -329,12 +599,13 @@
         searchClearId: 'works-search-clear',
         selectFilterId: 'works-category-filter',
         itemSelector: '.work-item',
+        groupWrapperSelector: '.work-category-group',
         groupAttr: 'categoryId',
-        groupWrapperSelector: null,
         emptyMsgId: 'works-empty-filter',
         checkboxSelector: '.work-checkbox',
         countBadgeId: 'works-selected-count',
-        clearSelectionBtnId: 'clear-works-btn'
+        clearSelectionBtnId: 'clear-works-btn',
+        matchesGroupFn: (item, selectedCategoryId) => (item.dataset.categoryId || '') === selectedCategoryId
     });
 
     const previewTotalCountEl = document.getElementById('preview-total-count');
@@ -353,9 +624,9 @@
             const tr = document.createElement('tr');
             tr.id = 'empty-row';
             const td = document.createElement('td');
-            td.colSpan = 4;
+            td.colSpan = 5;
             td.className = 'text-center text-muted py-3';
-            td.textContent = 'Список порожній';
+            td.textContent = 'Оберіть деталь та роботу вище — комбінація додасться автоматично';
             tr.appendChild(td);
             tbody.insertBefore(tr, previewFilterEmptyRow);
         }
@@ -423,19 +694,82 @@
         applyPreviewFilters();
     });
 
+    function hasDuplicateRow(partId, locationId, workId, excludeRow = null) {
+        const rows = Array.from(tbody.querySelectorAll('tr[data-part-id]'));
+        const normPart = String(partId);
+        const normLoc = locationId !== null && locationId !== undefined ? String(locationId) : '';
+        const normWork = String(workId);
+
+        return rows.some(row => (
+            row !== excludeRow &&
+            (row.dataset.partId || '') === normPart &&
+            (row.dataset.locationId || '') === normLoc &&
+            (row.dataset.workId || '') === normWork
+        ));
+    }
+
+    function buildLocationSelect(partId, currentLocationId) {
+        const select = document.createElement('select');
+        select.className = 'form-select form-select-sm row-location';
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = 'Без локації';
+        select.appendChild(emptyOpt);
+
+        const defaultLocs = partLocationsMap[String(partId)] || [];
+        const defaultIds = new Set(defaultLocs.map(loc => String(loc.id)));
+        const otherLocs = allLocationsList.filter(loc => !defaultIds.has(String(loc.id)));
+
+        if (defaultLocs.length > 0) {
+            const recGroup = document.createElement('optgroup');
+            recGroup.label = 'Рекомендовані';
+            defaultLocs.forEach(loc => {
+                const opt = document.createElement('option');
+                opt.value = loc.id;
+                opt.textContent = loc.name;
+                recGroup.appendChild(opt);
+            });
+            select.appendChild(recGroup);
+
+            if (otherLocs.length > 0) {
+                const otherGroup = document.createElement('optgroup');
+                otherGroup.label = 'Інші локації';
+                otherLocs.forEach(loc => {
+                    const opt = document.createElement('option');
+                    opt.value = loc.id;
+                    opt.textContent = loc.name;
+                    otherGroup.appendChild(opt);
+                });
+                select.appendChild(otherGroup);
+            }
+        } else {
+            allLocationsList.forEach(loc => {
+                const opt = document.createElement('option');
+                opt.value = loc.id;
+                opt.textContent = loc.name;
+                select.appendChild(opt);
+            });
+        }
+
+        if (currentLocationId !== null && currentLocationId !== undefined && currentLocationId !== '') {
+            select.value = String(currentLocationId);
+        }
+        return select;
+    }
+
     function appendPreviewRow({
         partId,
         partName,
         locationId = '',
-        locationName,
         workId,
         workName,
         categoryId = '',
         modifierId = null,
         isSaved = false
     }) {
-        const existingRow = tbody.querySelector(`tr[data-part-id="${partId}"][data-work-id="${workId}"]`);
-        if (existingRow) {
+        const normLocId = locationId !== null && locationId !== undefined ? String(locationId) : '';
+        if (hasDuplicateRow(partId, normLocId, workId)) {
             return false;
         }
 
@@ -445,7 +779,7 @@
         tr.setAttribute('data-part-id', String(partId));
         tr.setAttribute('data-work-id', String(workId));
         tr.setAttribute('data-part-name', (partName || '').toLowerCase());
-        tr.setAttribute('data-location-id', locationId !== null && locationId !== undefined ? String(locationId) : '');
+        tr.setAttribute('data-location-id', normLocId);
         tr.setAttribute('data-work-name', (workName || '').toLowerCase());
         tr.setAttribute('data-category-id', categoryId !== null && categoryId !== undefined ? String(categoryId) : '');
         if (isSaved) {
@@ -457,17 +791,25 @@
         partStrong.textContent = partName;
         partTd.appendChild(partStrong);
 
-        if (locationName) {
-            const locSmall = document.createElement('small');
-            locSmall.className = 'text-muted ms-1';
-            locSmall.textContent = `(${locationName})`;
-            partTd.appendChild(locSmall);
-        }
-
         const badge = document.createElement('span');
         badge.className = isSaved ? 'badge bg-secondary ms-2' : 'badge bg-success ms-2';
         badge.textContent = isSaved ? 'В наряді' : 'Нове';
         partTd.appendChild(badge);
+
+        const locTd = document.createElement('td');
+        const locSelect = buildLocationSelect(partId, normLocId);
+        locSelect.addEventListener('change', function() {
+            const newLocId = this.value;
+            const prevLocId = tr.getAttribute('data-location-id') || '';
+            if (hasDuplicateRow(partId, newLocId, workId, tr)) {
+                alert('Така деталь із цією локацією та роботою вже є у списку.');
+                this.value = prevLocId;
+                return;
+            }
+            tr.setAttribute('data-location-id', newLocId);
+            applyPreviewFilters();
+        });
+        locTd.appendChild(locSelect);
 
         const workTd = document.createElement('td');
         workTd.textContent = workName;
@@ -511,6 +853,7 @@
         actionTd.appendChild(removeBtn);
 
         tr.appendChild(partTd);
+        tr.appendChild(locTd);
         tr.appendChild(workTd);
         tr.appendChild(modTd);
         tr.appendChild(actionTd);
@@ -526,7 +869,6 @@
             partId: item.part_id,
             partName: item.part_name,
             locationId: item.location_id,
-            locationName: item.location_name,
             workId: item.operation_id,
             workName: item.operation_name,
             categoryId: item.category_id,
@@ -535,55 +877,6 @@
         });
     });
     applyPreviewFilters();
-
-    document.getElementById('add-to-list-btn').addEventListener('click', function() {
-        const selectedParts = Array.from(document.querySelectorAll('.part-checkbox:checked'));
-        const selectedWorks = Array.from(document.querySelectorAll('.work-checkbox:checked'));
-
-        if (selectedParts.length === 0 || selectedWorks.length === 0) {
-            alert("Будь ласка, оберіть хоча б одну деталь та одну роботу!");
-            return;
-        }
-
-        let addedCount = 0;
-        let duplicateCount = 0;
-
-        // Генеруємо комбінації: кожна обрана деталь отримує кожну обрану роботу
-        selectedParts.forEach(partCb => {
-            const partId = partCb.value;
-            const partName = partCb.dataset.name || '';
-            const locationId = partCb.dataset.locationId || '';
-            const locationName = partCb.dataset.location || '';
-
-            selectedWorks.forEach(workCb => {
-                const workId = workCb.value;
-                const workName = workCb.dataset.name || '';
-                const categoryId = workCb.dataset.categoryId || '';
-
-                const added = appendPreviewRow({
-                    partId,
-                    partName,
-                    locationId,
-                    locationName,
-                    workId,
-                    workName,
-                    categoryId,
-                    isSaved: false
-                });
-                if (added) {
-                    addedCount += 1;
-                } else {
-                    duplicateCount += 1;
-                }
-            });
-        });
-
-        if (duplicateCount > 0) {
-            feedbackEl.textContent = `Додано нових позицій: ${addedCount}. Пропущено дублікатів (вже є у списку): ${duplicateCount}.`;
-        } else {
-            feedbackEl.textContent = `Додано нових позицій: ${addedCount}.`;
-        }
-    });
 
     // Фінальне збереження (синхронізація списку конструктора з бекендом)
     const saveBtn = document.getElementById('save-all-btn');
@@ -596,9 +889,11 @@
 
         const itemsToSave = [];
         rows.forEach(row => {
+            const locVal = row.querySelector('.row-location').value;
             const modVal = row.querySelector('.row-modifier').value;
             itemsToSave.push({
                 part_id: parseInt(row.getAttribute('data-part-id'), 10),
+                location_id: locVal ? parseInt(locVal, 10) : null,
                 operation_id: parseInt(row.getAttribute('data-work-id'), 10),
                 modifier_id: modVal ? parseInt(modVal, 10) : null
             });

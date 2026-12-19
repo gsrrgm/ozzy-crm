@@ -90,6 +90,7 @@ def api_add_works_to_order(request, pk):
     parsed_items = []
     op_ids = set()
     part_ids = set()
+    loc_ids = set()
     mod_ids = set()
     skipped_count = 0
 
@@ -100,6 +101,8 @@ def api_add_works_to_order(request, pk):
         try:
             op_id = int(item.get("operation_id"))
             part_id = int(item.get("part_id"))
+            raw_loc_id = item.get("location_id")
+            loc_id = int(raw_loc_id) if raw_loc_id not in (None, "") else None
             raw_mod_id = item.get("modifier_id")
             mod_id = int(raw_mod_id) if raw_mod_id not in (None, "") else None
         except (TypeError, ValueError):
@@ -108,27 +111,32 @@ def api_add_works_to_order(request, pk):
 
         op_ids.add(op_id)
         part_ids.add(part_id)
+        if loc_id is not None:
+            loc_ids.add(loc_id)
         if mod_id is not None:
             mod_ids.add(mod_id)
-        parsed_items.append((op_id, part_id, mod_id))
+        parsed_items.append((op_id, part_id, loc_id, mod_id))
 
     operations_map = Operation.objects.in_bulk(op_ids)
-    parts_map = BodyElement.objects.select_related("location").in_bulk(part_ids)
+    parts_map = BodyElement.objects.in_bulk(part_ids)
+    locations_map = Location.objects.in_bulk(loc_ids) if loc_ids else {}
     modifiers_map = OperationModifier.objects.in_bulk(mod_ids) if mod_ids else {}
 
-    # Словник існуючих робіт наряду: ключ (operation_id, body_element_id, location_id) без modifier_id
+    # Словник робіт наряду: ключ (operation_id, body_element_id, location_id) без modifier_id
     desired_by_key = {}
-    for op_id, part_id, mod_id in parsed_items:
+    for op_id, part_id, loc_id, mod_id in parsed_items:
         operation = operations_map.get(op_id)
         body_element = parts_map.get(part_id)
+        location = locations_map.get(loc_id) if loc_id is not None else None
         modifier = modifiers_map.get(mod_id) if mod_id is not None else None
 
-        if not operation or not body_element or body_element.location is None:
+        if not operation or not body_element or (loc_id is not None and location is None):
             skipped_count += 1
             continue
 
-        key = (operation.pk, body_element.pk, body_element.location_id)
-        desired_by_key[key] = (operation, body_element, body_element.location, modifier)
+        resolved_loc_id = location.pk if location else None
+        key = (operation.pk, body_element.pk, resolved_loc_id)
+        desired_by_key[key] = (operation, body_element, location, modifier)
 
     sync_mode = bool(data.get("sync"))
     items_to_create = []
@@ -187,13 +195,46 @@ def api_add_works_to_order(request, pk):
     )
 
 
+def _classify_location_zone(name):
+    """Розподіляє локацію по зонах схеми авто: top, left, right, bottom або center."""
+    low = (name or "").lower()
+    has_left = "лів" in low or "лев" in low
+    has_right = "прав" in low or ".пр" in low or low.endswith("пр") or " пр" in low
+    has_front = "перед" in low or "перд" in low or "пер." in low
+    has_rear = "зад" in low or "здн" in low
+
+    if has_left and not has_right:
+        return "left"
+    if has_right and not has_left:
+        return "right"
+    if has_front and not has_rear:
+        return "top"
+    if has_rear and not has_front:
+        return "bottom"
+    return "center"
+
+
 @login_required
 def order_constructor_view(request, pk):
     order = get_object_or_404(Order, pk=pk)
 
-    locations = Location.objects.prefetch_related("bodyelement_set").all()
-    operation_categories = OperationCategory.objects.all()
+    body_elements = BodyElement.objects.prefetch_related("default_locations").all()
+    locations = Location.objects.prefetch_related("body_elements").order_by("id")
+    unassigned_parts = BodyElement.objects.filter(default_locations__isnull=True).order_by("name")
+    operation_categories = OperationCategory.objects.prefetch_related("operations").order_by("id")
     operations = Operation.objects.select_related("category").prefetch_related("modifiers").all()
+
+    location_zones = {"top": [], "left": [], "center": [], "right": [], "bottom": []}
+    for loc in locations:
+        zone = _classify_location_zone(loc.name)
+        location_zones[zone].append(loc)
+
+    # Словник допустимих локацій для кожної деталі: { "part_id": [{"id": ..., "name": ...}, ...] }
+    part_locations_map = {
+        str(el.pk): [{"id": loc.pk, "name": loc.name} for loc in el.default_locations.all()]
+        for el in body_elements
+    }
+    all_locations_list = [{"id": loc.pk, "name": loc.name} for loc in locations]
 
     # Словник модифікаторів для кожної операції: { "op_id": [{"id": ..., "name": ...}, ...] }
     operation_modifiers_map = {
@@ -229,8 +270,12 @@ def order_constructor_view(request, pk):
     context = {
         "order": order,
         "locations": locations,
+        "location_zones": location_zones,
+        "unassigned_parts": unassigned_parts,
         "operation_categories": operation_categories,
         "operations": operations,
+        "part_locations_map": part_locations_map,
+        "all_locations_list": all_locations_list,
         "operation_modifiers_map": operation_modifiers_map,
         "existing_items": existing_items,
     }

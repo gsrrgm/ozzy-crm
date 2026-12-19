@@ -16,9 +16,14 @@ class CarClassAdmin(admin.ModelAdmin):
 
 @admin.register(BodyElement)
 class BodyElementAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'location')
-    list_filter = ('location',)
+    list_display = ('id', 'name', 'get_default_locations')
+    list_filter = ('default_locations',)
     search_fields = ('name',)
+    filter_horizontal = ('default_locations',)
+
+    @admin.display(description="Допустимі локації")
+    def get_default_locations(self, obj):
+        return ", ".join(loc.name for loc in obj.default_locations.all()) or "-"
 
 @admin.register(OperationCategory)
 class OperationCategoryAdmin(admin.ModelAdmin):

@@ -1,0 +1,30 @@
+<div class="ozzy-location-section part-location-group" data-location-id="{{ location.pk }}">
+    <div class="ozzy-location-title">
+        {% if location.icon %}<span class="me-1">{{ location.icon }}</span>{% endif %}{{ location.name }}
+    </div>
+    <div class="ozzy-parts-grid">
+        {% for element in location.body_elements.all %}
+            <div class="part-item"
+                 data-name="{{ element.name|lower }}"
+                 data-location-id="{{ location.pk }}">
+                <input type="checkbox"
+                       class="btn-check part-checkbox"
+                       value="{{ element.pk }}"
+                       data-part-id="{{ element.pk }}"
+                       data-name="{{ element.name }}"
+                       data-location-id="{{ location.pk }}"
+                       data-location-name="{{ location.name }}"
+                       id="part_{{ element.pk }}_loc_{{ location.pk }}"
+                       autocomplete="off">
+                <label class="ozzy-part-btn"
+                       for="part_{{ element.pk }}_loc_{{ location.pk }}"
+                       title="{{ element.name }}">
+                    <span class="ozzy-part-accent" aria-hidden="true"></span>
+                    <span class="ozzy-part-label">{{ element.name }}</span>
+                </label>
+            </div>
+        {% empty %}
+            <span class="text-muted small fst-italic" style="grid-column: 1 / -1; text-align: center;">Деталі не прив’язані</span>
+        {% endfor %}
+    </div>
+</div>

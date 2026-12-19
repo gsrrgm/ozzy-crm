@@ -27,22 +27,21 @@ class CarClass(models.Model):
 
 
 class BodyElement(models.Model):
-    name = models.CharField("Назва деталі", max_length=100)
-    location = models.ForeignKey(
+    name = models.CharField("Назва деталі", max_length=100, unique=True)
+    default_locations = models.ManyToManyField(
         Location,
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
-        verbose_name="Розташування",
+        related_name="body_elements",
+        verbose_name="Допустимі локації",
     )
 
     class Meta:
         verbose_name = "Деталь кузова"
         verbose_name_plural = "3. Каталог деталей"
-        unique_together = ("name", "location")
+        ordering = ["name"]
 
     def __str__(self):
-        return f"{self.name} ({self.location.name if self.location else '-'})"
+        return self.name
 
 
 class OperationCategory(models.Model):
