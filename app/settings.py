@@ -201,5 +201,6 @@ NUMBER_GROUPING = 3
 # External vehicle lookup APIs (optional)
 BAZA_GAI_API_KEY = os.getenv('BAZA_GAI_API_KEY', '')
 OPENDATABOT_API_KEY = os.getenv('OPENDATABOT_API_KEY', '')
+NHTSA_VIN_ENABLED = os.getenv('NHTSA_VIN_ENABLED', 'True').lower() in ('true', '1', 'yes')
 CAR_LOOKUP_TIMEOUT = int(os.getenv('CAR_LOOKUP_TIMEOUT', '5'))
 

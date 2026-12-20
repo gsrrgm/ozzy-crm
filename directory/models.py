@@ -34,6 +34,12 @@ class BodyElement(models.Model):
         related_name="body_elements",
         verbose_name="Допустимі локації",
     )
+    categories = models.ManyToManyField(
+        "OperationCategory",
+        blank=True,
+        related_name="body_elements",
+        verbose_name="Категорії робіт",
+    )
 
     class Meta:
         verbose_name = "Деталь кузова"

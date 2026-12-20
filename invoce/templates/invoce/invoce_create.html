@@ -249,27 +249,32 @@
                         <span>2. Дані автомобіля</span>
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-3 col-sm-6">
-                            <label class="ozzy-field-label" for="id_brand">Марка *</label>
-                            <input class="form-control ozzy-form-control"
-                                   id="id_brand"
-                                   type="text"
-                                   name="brand"
-                                   value="{{ form_data.brand|default:'' }}"
-                                   placeholder="Напр. Toyota"
-                                   required>
+                        <div class="col-md-6">
+                            <label class="ozzy-field-label" for="id_vin">VIN-код (пріоритетний пошук)</label>
+                            <div class="input-group">
+                                <input class="form-control ozzy-form-control text-uppercase font-monospace{% if vin_error %} is-invalid{% endif %}"
+                                       id="id_vin"
+                                       type="text"
+                                       name="vin"
+                                       value="{{ form_data.vin|default:'' }}"
+                                       placeholder="Напр. 1HGCM82633A004352"
+                                       maxlength="20"
+                                       autocomplete="off">
+                                <button class="btn ozzy-lookup-btn"
+                                        type="button"
+                                        id="vin-lookup-btn"
+                                        title="Пошук авто за VIN-кодом">
+                                    <i class="bi bi-search" id="vin-lookup-icon"></i>
+                                </button>
+                            </div>
+                            <div id="vin-error-feedback" class="invalid-feedback{% if vin_error %} d-block{% else %} d-none{% endif %}">
+                                {{ vin_error|default:'' }}
+                            </div>
+                            <div class="form-text text-muted" style="font-size: 0.72rem;">
+                                17 символів без I, O, Q (якщо введено — пошук спочатку за VIN)
+                            </div>
                         </div>
-                        <div class="col-md-3 col-sm-6">
-                            <label class="ozzy-field-label" for="id_model">Модель *</label>
-                            <input class="form-control ozzy-form-control"
-                                   id="id_model"
-                                   type="text"
-                                   name="model"
-                                   value="{{ form_data.model|default:'' }}"
-                                   placeholder="Напр. Camry"
-                                   required>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
+                        <div class="col-md-6">
                             <label class="ozzy-field-label" for="id_license_plate">Держ. номер *</label>
                             <div class="input-group">
                                 <input class="form-control ozzy-form-control text-uppercase font-monospace{% if plate_error %} is-invalid{% endif %}"
@@ -292,10 +297,30 @@
                                 {{ plate_error|default:'' }}
                             </div>
                             <div class="form-text text-muted" style="font-size: 0.72rem;">
-                                Введіть номер (AA 1111 BB) — автопошук по базі
+                                Стандартний UA: AA 1111 BB — автопошук по базі
                             </div>
                         </div>
-                        <div class="col-md-3 col-sm-6">
+                        <div class="col-md-4 col-sm-6">
+                            <label class="ozzy-field-label" for="id_brand">Марка *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_brand"
+                                   type="text"
+                                   name="brand"
+                                   value="{{ form_data.brand|default:'' }}"
+                                   placeholder="Напр. Toyota"
+                                   required>
+                        </div>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="ozzy-field-label" for="id_model">Модель *</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_model"
+                                   type="text"
+                                   name="model"
+                                   value="{{ form_data.model|default:'' }}"
+                                   placeholder="Напр. Camry"
+                                   required>
+                        </div>
+                        <div class="col-md-4 col-sm-12">
                             <label class="ozzy-field-label" for="car_class">Клас авто *</label>
                             <select name="car_class" id="car_class" class="form-select ozzy-form-select" required>
                                 <option value="" {% if not form_data.car_class %}selected{% endif %} disabled>Оберіть клас...</option>
@@ -305,6 +330,40 @@
                                     </option>
                                 {% endfor %}
                             </select>
+                        </div>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="ozzy-field-label" for="id_year">Рік випуску</label>
+                            <input class="form-control ozzy-form-control{% if year_error %} is-invalid{% endif %}"
+                                   id="id_year"
+                                   type="number"
+                                   name="year"
+                                   min="1900"
+                                   max="2100"
+                                   value="{{ form_data.year|default:'' }}"
+                                   placeholder="Напр. 2020">
+                            {% if year_error %}
+                                <div class="invalid-feedback d-block">{{ year_error }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="ozzy-field-label" for="id_engine_volume">Об'єм двигуна</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_engine_volume"
+                                   type="text"
+                                   name="engine_volume"
+                                   maxlength="30"
+                                   value="{{ form_data.engine_volume|default:'' }}"
+                                   placeholder="Напр. 2.0 л">
+                        </div>
+                        <div class="col-md-4 col-sm-12">
+                            <label class="ozzy-field-label" for="id_color">Колір</label>
+                            <input class="form-control ozzy-form-control"
+                                   id="id_color"
+                                   type="text"
+                                   name="color"
+                                   maxlength="30"
+                                   value="{{ form_data.color|default:'' }}"
+                                   placeholder="Напр. Чорний">
                         </div>
                     </div>
                     <div id="plate-lookup-status" class="ozzy-lookup-status d-none" aria-live="polite"></div>
@@ -342,18 +401,29 @@
 <script>
 (function () {
     const plateInput = document.getElementById("id_license_plate");
-    const feedback = document.getElementById("plate-error-feedback");
-    const lookupBtn = document.getElementById("plate-lookup-btn");
-    const lookupIcon = document.getElementById("plate-lookup-icon");
+    const plateFeedback = document.getElementById("plate-error-feedback");
+    const plateLookupBtn = document.getElementById("plate-lookup-btn");
+    const plateLookupIcon = document.getElementById("plate-lookup-icon");
+
+    const vinInput = document.getElementById("id_vin");
+    const vinFeedback = document.getElementById("vin-error-feedback");
+    const vinLookupBtn = document.getElementById("vin-lookup-btn");
+    const vinLookupIcon = document.getElementById("vin-lookup-icon");
+
     const lookupStatus = document.getElementById("plate-lookup-status");
-    if (!plateInput || !feedback) return;
+    if (!plateInput || !plateFeedback || !vinInput || !vinFeedback) return;
 
     const form = plateInput.closest("form");
     const lookupUrl = "{% url 'invoce:api_car_lookup' %}";
     const fieldMap = {
+        license_plate: plateInput,
+        vin: vinInput,
         brand: document.getElementById("id_brand"),
         model: document.getElementById("id_model"),
         car_class: document.getElementById("car_class"),
+        year: document.getElementById("id_year"),
+        engine_volume: document.getElementById("id_engine_volume"),
+        color: document.getElementById("id_color"),
         first_name: document.getElementById("id_first_name"),
         last_name: document.getElementById("id_last_name"),
         phone: document.getElementById("id_phone")
@@ -365,12 +435,14 @@
     };
     const cyrillicRegex = /[А-ЯЁІЇЄҐ]/g;
     const plateRegex = /^[A-Z]{2}\d{4}[A-Z]{2}$/;
+    const vinRegex = /^[A-HJ-NPR-Z0-9]{17}$/;
 
-    let lastLookedUpPlate = "";
+    let lastLookupKey = "";
+    let inFlightKey = "";
     let debounceTimer = null;
     let activeController = null;
 
-    Object.values(fieldMap).forEach(el => {
+    Object.entries(fieldMap).forEach(([key, el]) => {
         if (!el) return;
         const clearAutoFlag = () => { delete el.dataset.autofilled; };
         el.addEventListener("input", clearAutoFlag);
@@ -386,6 +458,12 @@
             .join("");
     }
 
+    function normalizeVin(raw) {
+        return (raw || "")
+            .toUpperCase()
+            .replace(/[\s\-]+/g, "");
+    }
+
     function formatPlateDisplay(compact) {
         if (plateRegex.test(compact)) {
             return compact.slice(0, 2) + " " + compact.slice(2, 6) + " " + compact.slice(6, 8);
@@ -393,7 +471,7 @@
         return compact;
     }
 
-    function getValidationError(raw) {
+    function getPlateError(raw) {
         const normalized = normalizePlate(raw);
         if (!normalized) return "Введіть держномер авто.";
         const badCyrillic = normalized.match(cyrillicRegex);
@@ -407,26 +485,48 @@
         return "";
     }
 
-    function showError(msg) {
+    function getVinError(raw) {
+        const normalized = normalizeVin(raw);
+        if (!normalized) return "";
+        if (cyrillicRegex.test(normalized)) {
+            return "VIN-код може містити тільки латинські літери та цифри.";
+        }
+        if (normalized.length !== 17) {
+            return "VIN-код має містити рівно 17 символів (зараз: " + normalized.length + ").";
+        }
+        const forbidden = normalized.match(/[IOQ]/g);
+        if (forbidden) {
+            const unique = Array.from(new Set(forbidden)).join(", ");
+            return "Символи " + unique + " заборонені у стандартних VIN-кодах.";
+        }
+        if (!vinRegex.test(normalized)) {
+            return "Невірний формат VIN-коду.";
+        }
+        return "";
+    }
+
+    function showFieldError(inputEl, feedbackEl, msg) {
         if (msg) {
-            plateInput.classList.add("is-invalid");
-            feedback.textContent = msg;
-            feedback.classList.remove("d-none");
-            feedback.classList.add("d-block");
-            plateInput.setCustomValidity(msg);
+            inputEl.classList.add("is-invalid");
+            feedbackEl.textContent = msg;
+            feedbackEl.classList.remove("d-none");
+            feedbackEl.classList.add("d-block");
+            inputEl.setCustomValidity(msg);
         } else {
-            plateInput.classList.remove("is-invalid");
-            feedback.textContent = "";
-            feedback.classList.remove("d-block");
-            feedback.classList.add("d-none");
-            plateInput.setCustomValidity("");
+            inputEl.classList.remove("is-invalid");
+            feedbackEl.textContent = "";
+            feedbackEl.classList.remove("d-block");
+            feedbackEl.classList.add("d-none");
+            inputEl.setCustomValidity("");
         }
     }
 
-    function setLoading(isLoading) {
-        if (!lookupBtn || !lookupIcon) return;
-        lookupBtn.disabled = isLoading;
-        lookupIcon.className = isLoading ? "spinner-border spinner-border-sm" : "bi bi-search";
+    function setLoading(mode, isLoading) {
+        const btn = mode === "vin" ? vinLookupBtn : plateLookupBtn;
+        const icon = mode === "vin" ? vinLookupIcon : plateLookupIcon;
+        if (!btn || !icon) return;
+        btn.disabled = isLoading;
+        icon.className = isLoading ? "spinner-border spinner-border-sm" : "bi bi-search";
     }
 
     function setStatus(kind, htmlContent) {
@@ -461,37 +561,60 @@
             .replace(/"/g, "&quot;");
     }
 
-    async function lookupPlate(compactPlate, force) {
-        if (!compactPlate || getValidationError(compactPlate)) return;
-        if (!force && compactPlate === lastLookedUpPlate) return;
+    async function lookupCar(mode, compactValue, force) {
+        if (!compactValue) return;
+        if (mode === "vin" && getVinError(compactValue)) return;
+        if (mode === "plate" && getPlateError(compactValue)) return;
+
+        const lookupKey = mode + ":" + compactValue;
+        if (!force && (lookupKey === lastLookupKey || lookupKey === inFlightKey)) return;
 
         if (activeController) {
             activeController.abort();
         }
         activeController = new AbortController();
-        setLoading(true);
+        inFlightKey = lookupKey;
+        setLoading(mode, true);
 
+        const paramName = mode === "vin" ? "vin" : "plate";
         try {
-            const resp = await fetch(lookupUrl + "?plate=" + encodeURIComponent(compactPlate), {
+            const resp = await fetch(lookupUrl + "?" + paramName + "=" + encodeURIComponent(compactValue), {
                 headers: { "Accept": "application/json" },
                 signal: activeController.signal
             });
             const data = await resp.json();
             if (!resp.ok) {
                 if (data && data.error) {
-                    showError(data.error);
+                    if (mode === "vin") {
+                        showFieldError(vinInput, vinFeedback, data.error);
+                    } else {
+                        showFieldError(plateInput, plateFeedback, data.error);
+                    }
                 }
                 setStatus(null, "");
                 return;
             }
 
-            lastLookedUpPlate = data.license_plate || compactPlate;
+            lastLookupKey = lookupKey;
 
             if (data.found && data.car) {
                 applyFieldValue(fieldMap.brand, data.car.brand, force);
                 applyFieldValue(fieldMap.model, data.car.model, force);
                 if (data.car.car_class_id) {
                     applyFieldValue(fieldMap.car_class, data.car.car_class_id, force);
+                }
+                applyFieldValue(fieldMap.year, data.car.year, force);
+                applyFieldValue(fieldMap.engine_volume, data.car.engine_volume, force);
+                applyFieldValue(fieldMap.color, data.car.color, force);
+                const foundPlate = data.car.license_plate || data.license_plate;
+                if (mode === "vin" && foundPlate) {
+                    applyFieldValue(fieldMap.license_plate, formatPlateDisplay(normalizePlate(foundPlate)), force);
+                    showFieldError(plateInput, plateFeedback, "");
+                }
+                const foundVin = data.car.vin || data.vin;
+                if (mode === "plate" && foundVin) {
+                    applyFieldValue(fieldMap.vin, normalizeVin(foundVin), force);
+                    showFieldError(vinInput, vinFeedback, "");
                 }
                 if (data.client) {
                     applyFieldValue(fieldMap.first_name, data.client.first_name, force);
@@ -501,16 +624,23 @@
 
                 const metaParts = [];
                 if (data.car.year) metaParts.push("рік: " + escapeHtml(data.car.year));
+                if (data.car.engine_volume) metaParts.push("двигун: " + escapeHtml(data.car.engine_volume));
                 if (data.car.color) metaParts.push("колір: " + escapeHtml(data.car.color));
-                if (data.car.vin) metaParts.push("VIN: " + escapeHtml(data.car.vin));
+                if (foundVin && mode === "plate") metaParts.push("VIN: " + escapeHtml(foundVin));
+                if (foundPlate && mode === "vin") metaParts.push("номер: " + escapeHtml(formatPlateDisplay(normalizePlate(foundPlate))));
                 const metaHtml = metaParts.length
                     ? `<span class="text-muted">${metaParts.join(" · ")}</span>`
                     : "";
 
                 const kind = data.source === "local_db" ? "found" : "external";
-                const note = data.source === "local_db"
-                    ? "Дані авто та власника підставлено автоматично."
-                    : "Дані авто підставлено" + (data.car.car_class_id ? "." : " — оберіть клас авто та заповніть клієнта.");
+                let note;
+                if (data.source === "local_db") {
+                    note = "Дані авто та власника підставлено автоматично.";
+                } else if (!data.car.model) {
+                    note = "Марку підставлено — вкажіть модель, клас авто та заповніть клієнта.";
+                } else {
+                    note = "Дані авто підставлено" + (data.car.car_class_id ? "." : " — оберіть клас авто та заповніть клієнта.");
+                }
 
                 setStatus(
                     kind,
@@ -526,56 +656,134 @@
             if (err && err.name === "AbortError") return;
             setStatus("miss", `<div><i class="bi bi-exclamation-circle me-1"></i>Не вдалося виконати пошук авто. Заповніть поля вручну.</div>`);
         } finally {
-            setLoading(false);
+            if (inFlightKey === lookupKey) {
+                inFlightKey = "";
+            }
+            setLoading(mode, false);
         }
     }
 
-    plateInput.addEventListener("input", function () {
-        showError("");
+    vinInput.addEventListener("input", function () {
+        showFieldError(vinInput, vinFeedback, "");
         clearTimeout(debounceTimer);
-        const normalized = normalizePlate(plateInput.value);
-        if (plateRegex.test(normalized)) {
+        const normalizedVin = normalizeVin(vinInput.value);
+        if (vinRegex.test(normalizedVin)) {
             debounceTimer = setTimeout(() => {
-                lookupPlate(normalized, false);
+                lookupCar("vin", normalizedVin, false);
             }, 350);
-        } else if (!normalized) {
-            lastLookedUpPlate = "";
+        } else if (!normalizedVin) {
+            if (lastLookupKey.startsWith("vin:")) {
+                lastLookupKey = "";
+            }
+            const normalizedPlate = normalizePlate(plateInput.value);
+            if (plateRegex.test(normalizedPlate)) {
+                lookupCar("plate", normalizedPlate, false);
+            } else {
+                setStatus(null, "");
+            }
+        }
+    });
+
+    vinInput.addEventListener("blur", function () {
+        const normalizedVin = normalizeVin(vinInput.value);
+        if (!normalizedVin) return;
+        vinInput.value = normalizedVin;
+        const err = getVinError(normalizedVin);
+        if (!err) {
+            lookupCar("vin", normalizedVin, false);
+        }
+        showFieldError(vinInput, vinFeedback, err);
+    });
+
+    if (vinLookupBtn) {
+        vinLookupBtn.addEventListener("click", function () {
+            const normalizedVin = normalizeVin(vinInput.value);
+            if (!normalizedVin) {
+                showFieldError(vinInput, vinFeedback, "Введіть VIN-код авто.");
+                vinInput.focus();
+                return;
+            }
+            const err = getVinError(normalizedVin);
+            if (err) {
+                showFieldError(vinInput, vinFeedback, err);
+                vinInput.focus();
+                return;
+            }
+            vinInput.value = normalizedVin;
+            showFieldError(vinInput, vinFeedback, "");
+            lookupCar("vin", normalizedVin, true);
+        });
+    }
+
+    plateInput.addEventListener("input", function () {
+        showFieldError(plateInput, plateFeedback, "");
+        clearTimeout(debounceTimer);
+        const normalizedVin = normalizeVin(vinInput.value);
+        if (normalizedVin) return; // Пріоритет пошуку за VIN, якщо він введений
+
+        const normalizedPlate = normalizePlate(plateInput.value);
+        if (plateRegex.test(normalizedPlate)) {
+            debounceTimer = setTimeout(() => {
+                lookupCar("plate", normalizedPlate, false);
+            }, 350);
+        } else if (!normalizedPlate) {
+            lastLookupKey = "";
             setStatus(null, "");
         }
     });
 
     plateInput.addEventListener("blur", function () {
-        const normalized = normalizePlate(plateInput.value);
-        if (!normalized) return;
-        const err = getValidationError(normalized);
+        const normalizedPlate = normalizePlate(plateInput.value);
+        if (!normalizedPlate) return;
+        const err = getPlateError(normalizedPlate);
         if (!err) {
-            plateInput.value = formatPlateDisplay(normalized);
-            lookupPlate(normalized, false);
+            plateInput.value = formatPlateDisplay(normalizedPlate);
+            if (!normalizeVin(vinInput.value)) {
+                lookupCar("plate", normalizedPlate, false);
+            }
         }
-        showError(err);
+        showFieldError(plateInput, plateFeedback, err);
     });
 
-    if (lookupBtn) {
-        lookupBtn.addEventListener("click", function () {
-            const normalized = normalizePlate(plateInput.value);
-            const err = getValidationError(normalized);
+    if (plateLookupBtn) {
+        plateLookupBtn.addEventListener("click", function () {
+            const normalizedVin = normalizeVin(vinInput.value);
+            if (normalizedVin && !getVinError(normalizedVin)) {
+                vinInput.value = normalizedVin;
+                lookupCar("vin", normalizedVin, true);
+                return;
+            }
+            const normalizedPlate = normalizePlate(plateInput.value);
+            const err = getPlateError(normalizedPlate);
             if (err) {
-                showError(err);
+                showFieldError(plateInput, plateFeedback, err);
                 plateInput.focus();
                 return;
             }
-            plateInput.value = formatPlateDisplay(normalized);
-            showError("");
-            lookupPlate(normalized, true);
+            plateInput.value = formatPlateDisplay(normalizedPlate);
+            showFieldError(plateInput, plateFeedback, "");
+            lookupCar("plate", normalizedPlate, true);
         });
     }
 
     if (form) {
         form.addEventListener("submit", function (e) {
-            const err = getValidationError(plateInput.value);
-            if (err) {
+            const normalizedVin = normalizeVin(vinInput.value);
+            const vinErr = getVinError(normalizedVin);
+            if (vinErr) {
                 e.preventDefault();
-                showError(err);
+                showFieldError(vinInput, vinFeedback, vinErr);
+                vinInput.focus();
+                return;
+            }
+            if (normalizedVin) {
+                vinInput.value = normalizedVin;
+            }
+
+            const plateErr = getPlateError(plateInput.value);
+            if (plateErr) {
+                e.preventDefault();
+                showFieldError(plateInput, plateFeedback, plateErr);
                 plateInput.focus();
             } else {
                 plateInput.value = formatPlateDisplay(normalizePlate(plateInput.value));

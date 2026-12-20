@@ -6,7 +6,8 @@
         {% for element in location.body_elements.all %}
             <div class="part-item"
                  data-name="{{ element.name|lower }}"
-                 data-location-id="{{ location.pk }}">
+                 data-location-id="{{ location.pk }}"
+                 data-category-ids="{% for cat in element.categories.all %},{{ cat.pk }},{% endfor %}">
                 <input type="checkbox"
                        class="btn-check part-checkbox"
                        value="{{ element.pk }}"

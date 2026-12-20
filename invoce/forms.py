@@ -1,14 +1,29 @@
 from django import forms
 
 from .models import Car, OrderOperation
-from .validators import normalize_license_plate, validate_license_plate
+from .validators import (
+    normalize_license_plate,
+    normalize_vin,
+    validate_license_plate,
+    validate_vin,
+)
 from directory.models import BodyElement
 
 
 class CarForm(forms.ModelForm):
     class Meta:
         model = Car
-        fields = ["license_plate", "vin", "brand", "model", "year", "color", "car_class", "owner"]
+        fields = [
+            "license_plate",
+            "vin",
+            "brand",
+            "model",
+            "year",
+            "engine_volume",
+            "color",
+            "car_class",
+            "owner",
+        ]
 
     def clean_license_plate(self):
         raw_plate = self.cleaned_data.get("license_plate", "")
@@ -16,6 +31,16 @@ class CarForm(forms.ModelForm):
         if Car.objects.filter(license_plate=plate).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Авто з таким держномером вже є в базі.")
         return normalize_license_plate(plate)
+
+    def clean_vin(self):
+        raw_vin = self.cleaned_data.get("vin", "")
+        vin = normalize_vin(raw_vin)
+        if not vin:
+            return None
+        vin = validate_vin(vin)
+        if Car.objects.filter(vin=vin).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Авто з таким VIN-кодом вже є в базі.")
+        return vin
 
 
 class SelectPartsForm(forms.Form):

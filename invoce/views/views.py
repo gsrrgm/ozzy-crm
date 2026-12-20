@@ -19,7 +19,7 @@ from directory.models import (
 from invoce.models import Order, OrderOperation
 
 from finance.utils import calculate_order_jobs
-from invoce.lookup import lookup_car_by_plate
+from invoce.lookup import lookup_car
 from invoce.utils import create_order_with_client_and_car
 
 
@@ -34,22 +34,34 @@ def invoce_create(request):
             order = create_order_with_client_and_car(request.POST)
             return redirect("invoce:invoce_detail", pk=order.pk)
         except ValidationError as exc:
-            context["plate_error"] = "; ".join(exc.messages)
+            if hasattr(exc, "message_dict"):
+                if "license_plate" in exc.message_dict:
+                    context["plate_error"] = "; ".join(exc.message_dict["license_plate"])
+                if "vin" in exc.message_dict:
+                    context["vin_error"] = "; ".join(exc.message_dict["vin"])
+                if "year" in exc.message_dict:
+                    context["year_error"] = "; ".join(exc.message_dict["year"])
+            else:
+                context["plate_error"] = "; ".join(exc.messages)
             context["form_data"] = request.POST
 
     return render(request, "invoce/invoce_create.html", context)
 
 
 def api_car_lookup(request):
-    """Пошук даних авто (та власника з локальної бази) за державним номером."""
+    """Пошук даних авто (та власника з локальної бази): пріоритет за VIN, далі за держномером."""
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Потрібна авторизація"}, status=401)
     if request.method != "GET":
         return JsonResponse({"error": "Дозволено лише GET-запити"}, status=405)
 
-    plate = request.GET.get("plate", "")
+    vin = (request.GET.get("vin") or "").strip()
+    plate = (request.GET.get("plate") or "").strip()
+    if not vin and not plate:
+        return JsonResponse({"error": "Вкажіть VIN-код або держномер авто."}, status=400)
+
     try:
-        result = lookup_car_by_plate(plate)
+        result = lookup_car(vin=vin, plate=plate)
     except ValidationError as exc:
         return JsonResponse({"error": "; ".join(exc.messages)}, status=400)
 
@@ -66,16 +78,16 @@ def invoce_detail(request, pk):
     # Вся важка логіка і цикл тепер сховані в утиліті finance/utils.py
     jobs_with_prices, total_sum = calculate_order_jobs(order)
 
-    # Групуємо роботи по парі (деталь, локація), щоб деталі не повторювались
+    # Групуємо позиції за роботою (операцією), у якій відображається перелік деталей і локацій
     grouped_jobs_map = {}
     for entry in jobs_with_prices:
         job = entry["job"]
         price = entry["price"]
-        key = (job.body_element_id, job.location_id)
+        key = job.operation_id
         if key not in grouped_jobs_map:
             grouped_jobs_map[key] = {
-                "body_element": job.body_element,
-                "location": job.location,
+                "operation": job.operation,
+                "category": job.operation.category if job.operation else None,
                 "jobs": [],
                 "subtotal": Decimal("0"),
             }
@@ -260,10 +272,20 @@ def _classify_location_zone(name):
 def order_constructor_view(request, pk):
     order = get_object_or_404(Order, pk=pk)
 
-    body_elements = BodyElement.objects.prefetch_related("default_locations").all()
-    locations = Location.objects.prefetch_related("body_elements").order_by("id")
-    unassigned_parts = BodyElement.objects.filter(default_locations__isnull=True).order_by("name")
-    operation_categories = OperationCategory.objects.prefetch_related("operations").order_by("id")
+    body_elements = BodyElement.objects.prefetch_related(
+        "default_locations", "categories"
+    ).all()
+    locations = Location.objects.prefetch_related(
+        "body_elements__categories"
+    ).order_by("id")
+    unassigned_parts = (
+        BodyElement.objects.filter(default_locations__isnull=True)
+        .prefetch_related("categories")
+        .order_by("name")
+    )
+    operation_categories = OperationCategory.objects.prefetch_related(
+        "operations", "body_elements"
+    ).order_by("id")
     operations = Operation.objects.select_related("category").prefetch_related("default_modifiers").all()
     default_modifier = OperationModifier.get_default()
 
@@ -292,7 +314,9 @@ def order_constructor_view(request, pk):
     existing_items = []
     seen_keys = set()
     existing_jobs = (
-        order.added_jobs.select_related("body_element", "location", "operation")
+        order.added_jobs.select_related(
+            "body_element", "location", "operation", "operation__category"
+        )
         .order_by("id")
     )
     for job in existing_jobs:
@@ -309,6 +333,7 @@ def order_constructor_view(request, pk):
                 "operation_id": job.operation_id,
                 "operation_name": job.operation.name,
                 "category_id": job.operation.category_id,
+                "category_name": job.operation.category.name if job.operation.category else "",
                 "modifier_id": job.modifier_id or default_modifier.pk,
             }
         )

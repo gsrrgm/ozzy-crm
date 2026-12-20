@@ -21,7 +21,12 @@ from finance.forms import PriceMatrixForm
 from finance.models import MatrixPrice
 from finance.utils import calculate_order_jobs, get_matrix_price
 from invoce.models import Car, Client, Order, OrderOperation
-from invoce.validators import normalize_license_plate, validate_license_plate
+from invoce.validators import (
+    normalize_license_plate,
+    normalize_vin,
+    validate_license_plate,
+    validate_vin,
+)
 
 
 class InvoceAuthAndConstructorTests(TestCase):
@@ -486,3 +491,284 @@ class OperationModifierM2MAndDefaultTests(TestCase):
         form = PriceMatrixForm(op_id=self.operation.pk)
         self.assertIn(f"price_{self.car_class.pk}_{self.standard_mod.pk}", form.fields)
         self.assertIn(f"price_{self.car_class.pk}_{self.triple_mod.pk}", form.fields)
+
+
+class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master3", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.client_obj = Client.objects.create(
+            first_name="Олена", last_name="Савчук", phone="+380671112233"
+        )
+        self.car = Car.objects.create(
+            license_plate="AA2222CC",
+            brand="Honda",
+            model="Civic",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        self.order = Order.objects.create(client=self.client_obj, car=self.car)
+        self.loc_front = Location.objects.create(name="Перед")
+        self.hood = BodyElement.objects.create(name="Капот")
+        self.hood.default_locations.add(self.loc_front)
+        self.door = BodyElement.objects.create(name="Двері")
+        self.door.default_locations.add(self.loc_front)
+
+        self.cat_paint = OperationCategory.objects.create(name="Малярні роботи")
+        self.cat_parts = OperationCategory.objects.create(name="Запчастини")
+        self.cat_paint.body_elements.add(self.hood, self.door)
+        self.cat_parts.body_elements.add(self.hood)
+
+        self.op_paint = Operation.objects.create(name="Фарбування", category=self.cat_paint)
+
+    def test_category_body_elements_m2m_filters_rendered_parts(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("invoce:order_constructor", args=[self.order.pk]))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+
+        # Блок робіт іде першим, деталі — другим
+        self.assertLess(html.index("1. Оберіть роботи"), html.index("2. Оберіть деталі"))
+        self.assertIn('id="works-category-filter"', html)
+        self.assertIn('id="preview-category-filter"', html)
+        self.assertIn('id="add-to-preview-btn"', html)
+        self.assertIn("Зберегти все до наряду", html)
+        self.assertNotIn("row-modifier", html)
+        self.assertNotIn("ozzy-cat-pill", html)
+        self.assertNotIn('id="preview-part-search"', html)
+        self.assertNotIn('id="preview-work-search"', html)
+        self.assertNotIn('id="preview-location-filter"', html)
+
+        # Капот прив'язаний до обох категорій, Двері — лише до Малярних робіт
+        self.assertIn(f",{self.cat_paint.pk},,{self.cat_parts.pk},", html)
+        self.assertIn(f'data-category-ids=",{self.cat_paint.pk},"', html)
+        self.assertNotIn(f'data-category-ids=",{self.cat_parts.pk},"', html)
+
+    def test_directory_admin_bodyelement_and_category_inline_config(self):
+        from django.contrib import admin
+        from directory.admin import BodyElementCategoryInline
+
+        be_admin = admin.site._registry[BodyElement]
+        cat_admin = admin.site._registry[OperationCategory]
+
+        self.assertIn("categories", be_admin.filter_horizontal)
+        self.assertIn("default_locations", be_admin.filter_horizontal)
+        self.assertIn(BodyElementCategoryInline, cat_admin.inlines)
+        self.assertIs(BodyElementCategoryInline.model, BodyElement.categories.through)
+        self.assertIn("bodyelement", BodyElementCategoryInline.autocomplete_fields)
+
+        superuser = User.objects.create_superuser("admin_test", "a@test.com", "secret123")
+        self.client.force_login(superuser)
+        be_resp = self.client.get(reverse("admin:directory_bodyelement_change", args=[self.hood.pk]))
+        self.assertEqual(be_resp.status_code, 200)
+        cat_resp = self.client.get(reverse("admin:directory_operationcategory_change", args=[self.cat_paint.pk]))
+        self.assertEqual(cat_resp.status_code, 200)
+
+    def test_invoce_detail_groups_jobs_by_operation_with_parts_and_locations(self):
+        self.client.force_login(self.user)
+        loc_side = Location.objects.create(name="Ліва")
+        OrderOperation.objects.create(
+            order=self.order,
+            operation=self.op_paint,
+            body_element=self.hood,
+            location=self.loc_front,
+        )
+        OrderOperation.objects.create(
+            order=self.order,
+            operation=self.op_paint,
+            body_element=self.door,
+            location=loc_side,
+        )
+
+        resp = self.client.get(reverse("invoce:invoce_detail", args=[self.order.pk]))
+        self.assertEqual(resp.status_code, 200)
+        grouped = resp.context["grouped_jobs"]
+        self.assertEqual(len(grouped), 1)
+        self.assertEqual(grouped[0]["operation"], self.op_paint)
+        self.assertEqual(len(grouped[0]["jobs"]), 2)
+        self.assertContains(resp, "Робіт: 1 · Деталей: 2")
+        self.assertContains(resp, "Деталей: 2")
+        self.assertContains(resp, self.hood.name)
+        self.assertContains(resp, self.loc_front.name)
+        self.assertContains(resp, self.door.name)
+        self.assertContains(resp, loc_side.name)
+        self.assertNotContains(resp, "ozzy-mod-pill is-custom")
+        self.assertNotContains(resp, ">Стандарт<")
+        self.assertNotContains(resp, self.cat_paint.name)
+
+
+class VinValidatorAndLookupTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master4", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.owner = Client.objects.create(
+            first_name="Тарас", last_name="Шевченко", phone="+380673334455"
+        )
+        self.car = Car.objects.create(
+            license_plate="KA5555AA",
+            vin="1HGCM82633A004352",
+            brand="Honda",
+            model="Accord",
+            year=2003,
+            engine_volume="2.4 л",
+            color="Сірий",
+            car_class=self.car_class,
+            owner=self.owner,
+        )
+        self.url = reverse("invoce:api_car_lookup")
+
+    def test_vin_validation_and_normalization(self):
+        self.assertEqual(validate_vin(" 1hgcm-82633-a004352 "), "1HGCM82633A004352")
+        self.assertEqual(normalize_vin("wvwzzz 3czke000001"), "WVWZZZ3CZKE000001")
+
+        for bad_vin in ["", "SHORT", "1HGCM82633I004352", "1HGCM82633O004352", "1HGCM82633Q004352", "1НGCM82633A004352"]:
+            with self.assertRaises(ValidationError):
+                validate_vin(bad_vin)
+
+    def test_lookup_prioritizes_vin_over_plate_and_finds_local_car(self):
+        self.client.force_login(self.user)
+        # Передаємо одночасно VIN і неіснуючий номер — пріоритет має VIN
+        resp = self.client.get(
+            self.url,
+            {"vin": "1hgcm82633a004352", "plate": "KA9999ZZ"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["matched_by"], "vin")
+        self.assertEqual(data["source"], "local_db")
+        self.assertEqual(data["license_plate"], "KA5555AA")
+        self.assertEqual(data["car"]["brand"], "Honda")
+        self.assertEqual(data["car"]["model"], "Accord")
+        self.assertEqual(data["car"]["year"], 2003)
+        self.assertEqual(data["car"]["engine_volume"], "2.4 л")
+        self.assertEqual(data["car"]["color"], "Сірий")
+        self.assertEqual(data["car"]["car_class_id"], self.car_class.pk)
+        self.assertEqual(data["client"]["first_name"], "Тарас")
+
+    @override_settings(BAZA_GAI_API_KEY="", OPENDATABOT_API_KEY="", NHTSA_VIN_ENABLED=True)
+    @patch("invoce.lookup._http_get_json")
+    def test_lookup_vin_falls_back_to_nhtsa_vpic_api(self, mock_http_get):
+        class_de = CarClass.objects.create(name="D/E", descr="Бізнес")
+        mock_http_get.return_value = (
+            200,
+            {
+                "Count": 1,
+                "Results": [
+                    {
+                        "Make": "TOYOTA",
+                        "Model": "Camry",
+                        "ModelYear": "2020",
+                        "DisplacementL": "2.5",
+                        "BodyClass": "Sedan/Saloon",
+                    }
+                ],
+            },
+        )
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"vin": "4T1B11HK5LU000001"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["matched_by"], "vin")
+        self.assertEqual(data["source"], "nhtsa_vpic")
+        self.assertEqual(data["car"]["brand"], "Toyota")
+        self.assertEqual(data["car"]["model"], "Camry")
+        self.assertEqual(data["car"]["year"], 2020)
+        self.assertEqual(data["car"]["engine_volume"], "2.5 л")
+        self.assertEqual(data["car"]["car_class_id"], class_de.pk)
+        self.assertIsNone(data["client"])
+
+    @override_settings(BAZA_GAI_API_KEY="baza-key", OPENDATABOT_API_KEY="", NHTSA_VIN_ENABLED=False)
+    @patch("invoce.lookup._http_get_json")
+    def test_lookup_vin_falls_back_to_baza_gai(self, mock_http_get):
+        class_suv_large = CarClass.objects.create(name="SUV Large", descr="Позашляховик")
+        mock_http_get.return_value = (
+            200,
+            {
+                "vendor": "BMW",
+                "model": "X5",
+                "model_year": 2021,
+                "capacity": 2993,
+                "color": {"ua": "чорний"},
+                "digits": "AA7777KK",
+                "vin": "WBACR610509A00001",
+            },
+        )
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"vin": "wbacr610509a00001"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["source"], "baza_gai")
+        self.assertEqual(data["license_plate"], "AA7777KK")
+        self.assertEqual(data["car"]["brand"], "BMW")
+        self.assertEqual(data["car"]["model"], "X5")
+        self.assertEqual(data["car"]["engine_volume"], "3.0 л")
+        self.assertEqual(data["car"]["color"], "чорний")
+        self.assertEqual(data["car"]["car_class_id"], class_suv_large.pk)
+
+    def test_invoce_create_validates_and_saves_vin(self):
+        self.client.force_login(self.user)
+        create_url = reverse("invoce:invoce_create")
+
+        bad_resp = self.client.post(
+            create_url,
+            data={
+                "first_name": "Андрій",
+                "last_name": "Бойко",
+                "phone": "+380679990011",
+                "brand": "Mazda",
+                "model": "CX-5",
+                "license_plate": "BC1234AA",
+                "vin": "BAD_VIN",
+                "car_class": self.car_class.pk,
+                "description": "",
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertIn("vin_error", bad_resp.context)
+        self.assertFalse(Car.objects.filter(license_plate="BC1234AA").exists())
+
+        good_resp = self.client.post(
+            create_url,
+            data={
+                "first_name": "Андрій",
+                "last_name": "Бойко",
+                "phone": "+380679990011",
+                "brand": "Mazda",
+                "model": "CX-5",
+                "license_plate": "BC1234AA",
+                "vin": " jm3kfbdl9k0000001 ",
+                "year": "2019",
+                "engine_volume": "2.5 л",
+                "color": "Червоний",
+                "car_class": self.car_class.pk,
+                "description": "",
+            },
+        )
+        self.assertEqual(good_resp.status_code, 302)
+        created_car = Car.objects.get(license_plate="BC1234AA")
+        self.assertEqual(created_car.vin, "JM3KFBDL9K0000001")
+        self.assertEqual(created_car.year, 2019)
+        self.assertEqual(created_car.engine_volume, "2.5 л")
+        self.assertEqual(created_car.color, "Червоний")
+
+        detail_resp = self.client.get(good_resp.url)
+        self.assertContains(detail_resp, "2.5 л")
+        self.assertContains(detail_resp, "Червоний")
+        self.assertContains(detail_resp, "2019")
+
+    @override_settings(BAZA_GAI_API_KEY="", OPENDATABOT_API_KEY="", NHTSA_VIN_ENABLED=True)
+    @patch("invoce.lookup._http_get_json")
+    def test_lookup_european_vin_falls_back_to_wmi_and_vds_decoder(self, mock_http_get):
+        mock_http_get.return_value = (200, {"Results": [{"Make": "", "Model": "", "ModelYear": ""}]})
+        self.client.force_login(self.user)
+        resp = self.client.get(self.url, {"vin": "TMBJF73T8C9000001"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["found"])
+        self.assertEqual(data["source"], "vin_wmi")
+        self.assertEqual(data["car"]["brand"], "Skoda")
+        self.assertEqual(data["car"]["model"], "Superb")
+        self.assertEqual(data["car"]["year"], 2012)

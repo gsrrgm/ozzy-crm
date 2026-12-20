@@ -2,14 +2,14 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
-from invoce.lookup import lookup_car_by_plate
+from invoce.lookup import lookup_car
 
 
 class Command(BaseCommand):
-    help = "Перевіряє підключення бази СТО та зовнішніх API (Baza-GAI / Opendatabot) за держномером."
+    help = "Перевіряє підключення бази СТО та зовнішніх API (Baza-GAI / Opendatabot / NHTSA) за держномером або VIN."
 
     def add_arguments(self, parser):
-        parser.add_argument("plate", type=str, help="Держномер авто (напр. AA1111BB)")
+        parser.add_argument("query", type=str, help="Держномер (AA1111BB) або 17-символьний VIN")
 
     def handle(self, *args, **options):
         baza_configured = bool(getattr(settings, "BAZA_GAI_API_KEY", "").strip())
@@ -22,12 +22,20 @@ class Command(BaseCommand):
             f"Opendatabot API: {'налаштовано' if odb_configured else 'ключ не задано'}"
         )
 
+        raw = (options["query"] or "").strip()
+        compact = raw.replace(" ", "").replace("-", "")
         try:
-            result = lookup_car_by_plate(options["plate"])
+            if len(compact) == 17:
+                result = lookup_car(vin=raw)
+            else:
+                result = lookup_car(plate=raw)
         except ValidationError as exc:
             raise CommandError("; ".join(exc.messages)) from exc
 
-        self.stdout.write(f"Нормалізований номер: {result['license_plate']}")
+        if result.get("matched_by") == "vin":
+            self.stdout.write(f"Нормалізований VIN: {result['vin']}")
+        else:
+            self.stdout.write(f"Нормалізований номер: {result['license_plate']}")
         self.stdout.write(f"Джерело: {result['source_label']} ({result['source']})")
 
         if result["found"] and result["car"]:

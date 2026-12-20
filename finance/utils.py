@@ -33,7 +33,7 @@ def get_matrix_price(car_class, element_item, operation, operation_modifier=None
 def calculate_order_jobs(order):
     """Рахує ціни для всіх робіт наряду та повертає список і загальну суму."""
     jobs = order.added_jobs.select_related(
-        "operation", "modifier", "body_element", "location"
+        "operation", "operation__category", "modifier", "body_element", "location"
     ).all()
 
     jobs_with_prices = []
