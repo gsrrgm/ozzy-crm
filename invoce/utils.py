@@ -11,8 +11,8 @@ from .validators import (
 from directory.models import CarClass
 
 
-def create_order_with_client_and_car(post_data):
-    """Створює клієнта, авто та наряд-замовлення в одній транзакції"""
+def _parse_order_payload(post_data, is_edit=False):
+    """Валідує та нормалізує дані клієнта, авто й наряду з POST-запиту."""
     car_class_id = post_data.get("car_class")
     car_class_obj = (
         CarClass.objects.filter(id=car_class_id).first() if car_class_id else None
@@ -23,6 +23,9 @@ def create_order_with_client_and_car(post_data):
     phone = (post_data.get("phone") or "").strip()
 
     errors = {}
+    if is_edit and not phone:
+        errors["phone"] = ["Вкажіть номер телефону клієнта."]
+
     license_plate = normalize_license_plate(post_data.get("license_plate"))
     try:
         license_plate = validate_license_plate(license_plate)
@@ -37,13 +40,6 @@ def create_order_with_client_and_car(post_data):
         except ValidationError as exc:
             errors["vin"] = exc.messages
 
-    if errors:
-        raise ValidationError(errors)
-
-    brand = (post_data.get("brand") or "").strip()
-    model = (post_data.get("model") or "").strip()
-    engine_volume = (post_data.get("engine_volume") or "").strip() or None
-    color = (post_data.get("color") or "").strip() or None
     raw_year = (post_data.get("year") or "").strip()
     year = None
     if raw_year:
@@ -51,43 +47,161 @@ def create_order_with_client_and_car(post_data):
             year = int(raw_year)
             if year < 1900 or year > 2100:
                 raise ValueError
-        except ValueError as exc:
-            raise ValidationError({"year": ["Вкажіть коректний рік випуску (напр. 2020)."]}) from exc
+        except ValueError:
+            errors["year"] = ["Вкажіть коректний рік випуску (напр. 2020)."]
 
-    description = (post_data.get("description") or "").strip()
+    valid_statuses = dict(Order.STATUS_CHOICES)
+    status = (post_data.get("status") or "").strip()
+    if is_edit or status:
+        if status not in valid_statuses:
+            errors["status"] = ["Оберіть коректний статус наряду."]
+    else:
+        status = "pending"
+
+    valid_stages = dict(Order.STAGE_CHOICES)
+    stage = (post_data.get("stage") or "").strip()
+    if is_edit or stage:
+        if stage not in valid_stages:
+            errors["stage"] = ["Оберіть коректний етап робіт."]
+    else:
+        stage = "new"
+
+    if errors:
+        raise ValidationError(errors)
+
+    return {
+        "car_class_obj": car_class_obj,
+        "first_name": first_name,
+        "last_name": last_name,
+        "phone": phone,
+        "license_plate": license_plate,
+        "vin": vin,
+        "brand": (post_data.get("brand") or "").strip(),
+        "model": (post_data.get("model") or "").strip(),
+        "year": year,
+        "engine_volume": (post_data.get("engine_volume") or "").strip() or None,
+        "color": (post_data.get("color") or "").strip() or None,
+        "description": (post_data.get("description") or "").strip(),
+        "status": status,
+        "stage": stage,
+    }
+
+
+def create_order_with_client_and_car(post_data):
+    """Створює клієнта, авто та наряд-замовлення в одній транзакції."""
+    payload = _parse_order_payload(post_data, is_edit=False)
 
     with transaction.atomic():
         client, _ = Client.objects.get_or_create(
-            phone=phone, defaults={"first_name": first_name, "last_name": last_name}
+            phone=payload["phone"],
+            defaults={
+                "first_name": payload["first_name"],
+                "last_name": payload["last_name"],
+            },
         )
 
         car_defaults = {
-            "brand": brand,
-            "model": model,
+            "brand": payload["brand"],
+            "model": payload["model"],
             "owner": client,
-            "car_class": car_class_obj,
+            "car_class": payload["car_class_obj"],
         }
-        if year is not None:
-            car_defaults["year"] = year
-        if engine_volume:
-            car_defaults["engine_volume"] = engine_volume
-        if color:
-            car_defaults["color"] = color
-        if vin:
-            conflict = Car.objects.filter(vin=vin).exclude(license_plate=license_plate).first()
+        if payload["year"] is not None:
+            car_defaults["year"] = payload["year"]
+        if payload["engine_volume"]:
+            car_defaults["engine_volume"] = payload["engine_volume"]
+        if payload["color"]:
+            car_defaults["color"] = payload["color"]
+        if payload["vin"]:
+            conflict = (
+                Car.objects.filter(vin=payload["vin"])
+                .exclude(license_plate=payload["license_plate"])
+                .first()
+            )
             if conflict is not None:
                 raise ValidationError(
                     {"vin": [f"Цей VIN-код уже закріплений за авто {conflict.license_plate}."]}
                 )
-            car_defaults["vin"] = vin
+            car_defaults["vin"] = payload["vin"]
 
         car, _ = Car.objects.update_or_create(
-            license_plate=license_plate,
+            license_plate=payload["license_plate"],
             defaults=car_defaults,
         )
 
         order = Order.objects.create(
-            client=client, car=car, description=description, status="pending", stage="new"
+            client=client,
+            car=car,
+            description=payload["description"],
+            status=payload["status"],
+            stage=payload["stage"],
         )
+
+    return order
+
+
+def update_order_with_client_and_car(order, post_data):
+    """Оновлює дані клієнта, автомобіля та параметри існуючого наряду."""
+    payload = _parse_order_payload(post_data, is_edit=True)
+
+    with transaction.atomic():
+        errors = {}
+        phone_conflict = (
+            Client.objects.filter(phone=payload["phone"])
+            .exclude(pk=order.client_id)
+            .first()
+        )
+        if phone_conflict is not None:
+            errors["phone"] = [
+                f"Телефон {payload['phone']} уже закріплений за клієнтом "
+                f"{phone_conflict.first_name} {phone_conflict.last_name}."
+            ]
+
+        plate_conflict = (
+            Car.objects.filter(license_plate=payload["license_plate"])
+            .exclude(pk=order.car_id)
+            .first()
+        )
+        if plate_conflict is not None:
+            errors["license_plate"] = [
+                f"Держномер {payload['license_plate']} уже закріплений за іншим авто."
+            ]
+
+        if payload["vin"]:
+            vin_conflict = (
+                Car.objects.filter(vin=payload["vin"])
+                .exclude(pk=order.car_id)
+                .first()
+            )
+            if vin_conflict is not None:
+                errors["vin"] = [
+                    f"Цей VIN-код уже закріплений за авто {vin_conflict.license_plate}."
+                ]
+
+        if errors:
+            raise ValidationError(errors)
+
+        client = order.client
+        client.first_name = payload["first_name"]
+        client.last_name = payload["last_name"]
+        client.phone = payload["phone"]
+        client.save()
+
+        car = order.car
+        car.license_plate = payload["license_plate"]
+        car.vin = payload["vin"]
+        car.brand = payload["brand"]
+        car.model = payload["model"]
+        car.year = payload["year"]
+        car.engine_volume = payload["engine_volume"]
+        car.color = payload["color"]
+        car.car_class = payload["car_class_obj"]
+        car.owner = client
+        car.save()
+
+        order.status = payload["status"]
+        order.stage = payload["stage"]
+        order.description = payload["description"]
+        order.save()
 
     return order

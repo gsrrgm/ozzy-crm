@@ -61,6 +61,7 @@ class InvoceAuthAndConstructorTests(TestCase):
             reverse("invoce:invoce_list"),
             reverse("invoce:invoce_create"),
             reverse("invoce:invoce_detail", args=[self.order.pk]),
+            reverse("invoce:invoce_edit", args=[self.order.pk]),
             reverse("invoce:order_constructor", args=[self.order.pk]),
         ]
         auth_url = reverse("users:auth_page")
@@ -772,3 +773,283 @@ class VinValidatorAndLookupTests(TestCase):
         self.assertEqual(data["car"]["brand"], "Skoda")
         self.assertEqual(data["car"]["model"], "Superb")
         self.assertEqual(data["car"]["year"], 2012)
+
+
+class EditableConstructorPriceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master5", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.client_obj = Client.objects.create(
+            first_name="Ігор", last_name="Савко", phone="+380501234567"
+        )
+        self.car = Car.objects.create(
+            license_plate="AA8888BB",
+            brand="Toyota",
+            model="Corolla",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        self.order = Order.objects.create(client=self.client_obj, car=self.car)
+        self.hood = BodyElement.objects.create(name="Капот")
+        self.cat = OperationCategory.objects.create(name="Малярка")
+        self.op = Operation.objects.create(name="Фарбування", category=self.cat)
+        self.std_mod = OperationModifier.get_default()
+        MatrixPrice.objects.create(
+            car_class=self.car_class,
+            element_item=self.hood,
+            operation=self.op,
+            operation_modifier=self.std_mod,
+            price=Decimal("12000.00"),
+        )
+
+    def test_constructor_provides_integer_matrix_prices_and_stepper_controls(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("invoce:order_constructor", args=[self.order.pk]))
+        self.assertEqual(resp.status_code, 200)
+        prices_map = resp.context["matrix_prices_map"]
+        self.assertEqual(prices_map[f"{self.op.pk}_{self.hood.pk}_{self.std_mod.pk}"], 12000)
+        html = resp.content.decode("utf-8")
+        self.assertIn('id="matrix-prices-data"', html)
+        self.assertIn("price-minus-btn", html)
+        self.assertIn("price-plus-btn", html)
+        self.assertIn("row-price", html)
+
+    def test_api_saves_and_updates_custom_integer_price_and_calculation_uses_it(self):
+        self.client.force_login(self.user)
+        api_url = reverse("invoce:api_add_works", args=[self.order.pk])
+
+        # Зберігаємо роботу з відредагованою ціною 13500
+        resp1 = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "items": [
+                        {
+                            "part_id": self.hood.pk,
+                            "location_id": None,
+                            "operation_id": self.op.pk,
+                            "modifier_id": self.std_mod.pk,
+                            "price": 13500,
+                        }
+                    ],
+                    "sync": True,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(resp1.status_code, 200)
+        job = OrderOperation.objects.get(order=self.order)
+        self.assertEqual(job.price, 13500)
+
+        jobs_with_prices, total = calculate_order_jobs(self.order)
+        self.assertEqual(jobs_with_prices[0]["price"], Decimal("13500"))
+        self.assertEqual(total, Decimal("13500"))
+
+        # Повторне відкриття конструктора підвантажує збережену ціну 13500
+        cons_resp = self.client.get(reverse("invoce:order_constructor", args=[self.order.pk]))
+        self.assertEqual(cons_resp.context["existing_items"][0]["price"], 13500)
+
+        # Оновлення ціни на 12800
+        resp2 = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "items": [
+                        {
+                            "part_id": self.hood.pk,
+                            "location_id": None,
+                            "operation_id": self.op.pk,
+                            "modifier_id": self.std_mod.pk,
+                            "price": 12800,
+                        }
+                    ],
+                    "sync": True,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(resp2.status_code, 200)
+        job.refresh_from_db()
+        self.assertEqual(job.price, 12800)
+
+    def test_api_rejects_non_integer_or_negative_price(self):
+        self.client.force_login(self.user)
+        api_url = reverse("invoce:api_add_works", args=[self.order.pk])
+
+        for bad_price in [1200.5, "1200.5", -100, "abc"]:
+            resp = self.client.post(
+                api_url,
+                data=json.dumps(
+                    {
+                        "items": [
+                            {
+                                "part_id": self.hood.pk,
+                                "location_id": None,
+                                "operation_id": self.op.pk,
+                                "modifier_id": self.std_mod.pk,
+                                "price": bad_price,
+                            }
+                        ],
+                        "sync": True,
+                    }
+                ),
+                content_type="application/json",
+            )
+            self.assertEqual(resp.status_code, 400)
+
+
+class OrderEditTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master6", password="secret123")
+        self.class_c = CarClass.objects.create(name="C")
+        self.class_d = CarClass.objects.create(name="D/E")
+        self.client_obj = Client.objects.create(
+            first_name="Петро", last_name="Іваненко", phone="+380671110022"
+        )
+        self.other_client = Client.objects.create(
+            first_name="Марія", last_name="Коваль", phone="+380509998877"
+        )
+        self.car = Car.objects.create(
+            license_plate="AA1234BB",
+            vin="1HGCM82633A004352",
+            brand="Toyota",
+            model="Corolla",
+            year=2018,
+            engine_volume="1.6 л",
+            color="Білий",
+            car_class=self.class_c,
+            owner=self.client_obj,
+        )
+        self.other_car = Car.objects.create(
+            license_plate="BC7777KK",
+            vin="WVWZZZ3CZKE000001",
+            brand="Volkswagen",
+            model="Passat",
+            car_class=self.class_d,
+            owner=self.other_client,
+        )
+        self.order = Order.objects.create(
+            client=self.client_obj,
+            car=self.car,
+            status="pending",
+            stage="new",
+            description="Подряпина на дверях",
+        )
+        self.edit_url = reverse("invoce:invoce_edit", args=[self.order.pk])
+
+    def test_detail_links_to_edit_and_get_prefills_create_template(self):
+        self.client.force_login(self.user)
+        detail_resp = self.client.get(reverse("invoce:invoce_detail", args=[self.order.pk]))
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertContains(detail_resp, self.edit_url)
+
+        edit_resp = self.client.get(self.edit_url)
+        self.assertEqual(edit_resp.status_code, 200)
+        self.assertTemplateUsed(edit_resp, "invoce/invoce_create.html")
+        self.assertTrue(edit_resp.context["is_edit"])
+        form_data = edit_resp.context["form_data"]
+        self.assertEqual(form_data["first_name"], "Петро")
+        self.assertEqual(form_data["last_name"], "Іваненко")
+        self.assertEqual(form_data["phone"], "+380671110022")
+        self.assertEqual(form_data["license_plate"], "AA1234BB")
+        self.assertEqual(form_data["vin"], "1HGCM82633A004352")
+        self.assertEqual(form_data["brand"], "Toyota")
+        self.assertEqual(form_data["model"], "Corolla")
+        self.assertEqual(form_data["car_class"], str(self.class_c.pk))
+        self.assertEqual(form_data["year"], "2018")
+        self.assertEqual(form_data["engine_volume"], "1.6 л")
+        self.assertEqual(form_data["color"], "Білий")
+        self.assertEqual(form_data["status"], "pending")
+        self.assertEqual(form_data["stage"], "new")
+        self.assertContains(edit_resp, "Зберегти зміни")
+
+    def test_post_edit_updates_client_car_status_and_stage(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            self.edit_url,
+            data={
+                "first_name": "Петро-Оновлено",
+                "last_name": "Іваненко-Тест",
+                "phone": "+380671110099",
+                "vin": "4T1B11HK5LU000001",
+                "license_plate": "ка 4321 ав",
+                "brand": "Toyota",
+                "model": "Camry",
+                "car_class": str(self.class_d.pk),
+                "year": "2021",
+                "engine_volume": "2.5 л",
+                "color": "Чорний",
+                "status": "done",
+                "stage": "paint",
+                "description": "Повне фарбування дверей",
+            },
+        )
+        self.assertRedirects(resp, reverse("invoce:invoce_detail", args=[self.order.pk]))
+
+        self.client_obj.refresh_from_db()
+        self.car.refresh_from_db()
+        self.order.refresh_from_db()
+
+        self.assertEqual(self.client_obj.first_name, "Петро-Оновлено")
+        self.assertEqual(self.client_obj.last_name, "Іваненко-Тест")
+        self.assertEqual(self.client_obj.phone, "+380671110099")
+        self.assertEqual(self.car.license_plate, "KA4321AB")
+        self.assertEqual(self.car.vin, "4T1B11HK5LU000001")
+        self.assertEqual(self.car.model, "Camry")
+        self.assertEqual(self.car.car_class, self.class_d)
+        self.assertEqual(self.car.year, 2021)
+        self.assertEqual(self.car.engine_volume, "2.5 л")
+        self.assertEqual(self.car.color, "Чорний")
+        self.assertEqual(self.order.status, "done")
+        self.assertEqual(self.order.stage, "paint")
+        self.assertEqual(self.order.description, "Повне фарбування дверей")
+
+    def test_post_edit_rejects_unique_conflicts_and_invalid_status(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            self.edit_url,
+            data={
+                "first_name": "Петро",
+                "last_name": "Іваненко",
+                "phone": self.other_client.phone,
+                "vin": self.other_car.vin,
+                "license_plate": self.other_car.license_plate,
+                "brand": "Toyota",
+                "model": "Corolla",
+                "car_class": str(self.class_c.pk),
+                "status": "invalid_status",
+                "stage": "new",
+                "description": "",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("status_error", resp.context)
+
+        # Перевіряємо конфлікти унікальності за коректного статусу
+        conflict_resp = self.client.post(
+            self.edit_url,
+            data={
+                "first_name": "Петро",
+                "last_name": "Іваненко",
+                "phone": self.other_client.phone,
+                "vin": self.other_car.vin,
+                "license_plate": self.other_car.license_plate,
+                "brand": "Toyota",
+                "model": "Corolla",
+                "car_class": str(self.class_c.pk),
+                "status": "pending",
+                "stage": "new",
+                "description": "",
+            },
+        )
+        self.assertEqual(conflict_resp.status_code, 200)
+        self.assertIn("phone_error", conflict_resp.context)
+        self.assertIn("plate_error", conflict_resp.context)
+        self.assertIn("vin_error", conflict_resp.context)
+
+        self.client_obj.refresh_from_db()
+        self.car.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual(self.client_obj.phone, "+380671110022")
+        self.assertEqual(self.car.license_plate, "AA1234BB")
+        self.assertEqual(self.order.status, "pending")

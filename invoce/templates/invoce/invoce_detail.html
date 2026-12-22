@@ -248,22 +248,61 @@
         border-radius: 8px;
         padding: 8px 10px;
     }
+
+    .ozzy-back-order-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        color: #193b64;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 10px 18px;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-back-order-btn:hover {
+        background: #edf4fa;
+        border-color: #3b6fd4;
+        color: #193b64;
+    }
+
+    @media (max-width: 575.98px) {
+        .ozzy-card-footer {
+            flex-direction: column-reverse;
+            align-items: stretch;
+            gap: 10px;
+            padding: 12px;
+        }
+        .ozzy-card-footer .ozzy-primary-btn {
+            width: 100%;
+            justify-content: center;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+        }
+    }
 </style>
 {% endblock head %}
 
 {% block content %}
     <div class="container-fluid py-3">
         <!-- Верхня панель навігації -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mb-sm-4">
             <div class="d-flex align-items-center gap-3">
-                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center">
                     <i class="bi bi-arrow-left me-1"></i> До журналу нарядів
                 </a>
                 <h4 class="mb-0 fw-bold" style="color: #172d48;">Наряд-замовлення №{{ order.pk }}</h4>
             </div>
-            <a href="{% url 'invoce:order_constructor' order.pk %}" class="ozzy-primary-btn">
-                <i class="bi bi-sliders"></i> Конструктор робіт і деталей
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'invoce:invoce_edit' order.pk %}" class="ozzy-back-order-btn py-1 px-3 d-none d-sm-inline-flex" style="font-size: 0.85rem;">
+                    <i class="bi bi-pencil-square"></i> Редагувати
+                </a>
+            </div>
         </div>
 
         <div class="row g-4 align-items-start">
@@ -438,13 +477,22 @@
                         <a href="{% url 'invoce:order_constructor' order.pk %}" class="ozzy-primary-btn">
                             <i class="bi bi-plus-lg"></i> Додати роботи та деталі
                         </a>
-                        <div class="d-flex align-items-baseline gap-2">
+                        <div class="d-flex align-items-baseline justify-content-between justify-content-sm-start gap-2">
                             <span class="text-muted small text-uppercase fw-semibold">Загальна сума:</span>
                             <span class="fs-5 fw-bold" style="color: #172d48;">{{ total_sum }} грн</span>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="d-flex d-sm-none flex-column gap-2 mt-3 mb-2">
+            <a href="{% url 'invoce:invoce_edit' order.pk %}" class="ozzy-back-order-btn w-100">
+                <i class="bi bi-pencil-square"></i> Редагувати дані наряду
+            </a>
+            <a href="{% url 'invoce:invoce_list' %}" class="ozzy-back-order-btn w-100">
+                <i class="bi bi-arrow-left"></i> До журналу нарядів
+            </a>
         </div>
     </div>
 {% endblock content %}

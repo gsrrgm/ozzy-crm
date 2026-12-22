@@ -176,17 +176,40 @@
         color: #ffffff;
         transform: translateY(-1px);
     }
+
+    @media (max-width: 575.98px) {
+        .ozzy-card-footer {
+            flex-direction: column-reverse;
+            align-items: stretch;
+            gap: 10px;
+            padding: 12px;
+        }
+        .ozzy-card-footer .ozzy-primary-btn,
+        .ozzy-card-footer .btn {
+            width: 100%;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 9px !important;
+        }
+    }
 </style>
 {% endblock head %}
 
 {% block content %}
 <div class="container py-3" style="max-width: 920px;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 mb-sm-4">
         <div class="d-flex align-items-center gap-3">
-            <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                <i class="bi bi-arrow-left me-1"></i> До журналу нарядів
-            </a>
-            <h4 class="fw-bold mb-0" style="color: #172d48;">Новий наряд-замовлення</h4>
+            {% if is_edit %}
+                <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left me-1"></i> До наряду №{{ order.pk }}
+                </a>
+                <h4 class="fw-bold mb-0" style="color: #172d48;">Редагування наряду №{{ order.pk }}</h4>
+            {% else %}
+                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left me-1"></i> До журналу нарядів
+                </a>
+                <h4 class="fw-bold mb-0" style="color: #172d48;">Новий наряд-замовлення</h4>
+            {% endif %}
         </div>
     </div>
 
@@ -195,10 +218,10 @@
         <div class="ozzy-card">
             <div class="ozzy-card-header">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-file-earmark-plus"></i>
-                    <h6 class="mb-0 fw-semibold">Картка прийомки авто</h6>
+                    <i class="bi {% if is_edit %}bi-pencil-square{% else %}bi-file-earmark-plus{% endif %}"></i>
+                    <h6 class="mb-0 fw-semibold">{% if is_edit %}Редагування картки наряду{% else %}Картка прийомки авто{% endif %}</h6>
                 </div>
-                <span class="ozzy-badge-blue">Крок 1: Клієнт і авто</span>
+                <span class="ozzy-badge-blue">{% if is_edit %}Клієнт, авто та статус{% else %}Крок 1: Клієнт і авто{% endif %}</span>
             </div>
 
             <div class="p-3 p-md-4 d-flex flex-column gap-3">
@@ -231,13 +254,16 @@
                         </div>
                         <div class="col-md-4">
                             <label class="ozzy-field-label" for="id_phone">Телефон *</label>
-                            <input class="form-control ozzy-form-control"
+                            <input class="form-control ozzy-form-control{% if phone_error %} is-invalid{% endif %}"
                                    id="id_phone"
                                    type="text"
                                    name="phone"
                                    value="{{ form_data.phone|default:'' }}"
                                    placeholder="+380..."
                                    required>
+                            {% if phone_error %}
+                                <div class="invalid-feedback d-block">{{ phone_error }}</div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -369,12 +395,38 @@
                     <div id="plate-lookup-status" class="ozzy-lookup-status d-none" aria-live="polite"></div>
                 </div>
 
-                <!-- Секція 3: Опис -->
+                <!-- Секція 3: Статус та опис -->
                 <div class="ozzy-form-section">
                     <div class="ozzy-section-title">
                         <span class="ozzy-part-accent" aria-hidden="true"></span>
-                        <span>3. Опис / Скарга</span>
+                        <span>{% if is_edit %}3. Статус наряду та опис{% else %}3. Опис / Скарга{% endif %}</span>
                     </div>
+                    {% if is_edit %}
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="ozzy-field-label" for="id_status">Статус наряду *</label>
+                                <select name="status" id="id_status" class="form-select ozzy-form-select{% if status_error %} is-invalid{% endif %}" required>
+                                    {% for value, label in status_choices %}
+                                        <option value="{{ value }}" {% if form_data.status == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if status_error %}
+                                    <div class="invalid-feedback d-block">{{ status_error }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="ozzy-field-label" for="id_stage">Етап робіт *</label>
+                                <select name="stage" id="id_stage" class="form-select ozzy-form-select{% if stage_error %} is-invalid{% endif %}" required>
+                                    {% for value, label in stage_choices %}
+                                        <option value="{{ value }}" {% if form_data.stage == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if stage_error %}
+                                    <div class="invalid-feedback d-block">{{ stage_error }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
                     <label class="ozzy-field-label" for="id_description">Примітки прийомки</label>
                     <textarea class="form-control ozzy-form-control"
                               id="id_description"
@@ -385,12 +437,25 @@
             </div>
 
             <div class="ozzy-card-footer">
-                <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                    Скасувати
-                </a>
-                <button type="submit" class="ozzy-primary-btn">
-                    <i class="bi bi-check2-circle"></i> Створити клієнта, авто та наряд
-                </button>
+                {% if is_edit %}
+                    <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1">
+                        <i class="bi bi-arrow-left d-sm-none"></i>
+                        <span class="d-none d-sm-inline">Скасувати</span>
+                        <span class="d-inline d-sm-none">До наряду №{{ order.pk }}</span>
+                    </a>
+                    <button type="submit" class="ozzy-primary-btn">
+                        <i class="bi bi-check2-circle"></i> Зберегти зміни
+                    </button>
+                {% else %}
+                    <a href="{% url 'invoce:invoce_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1">
+                        <i class="bi bi-arrow-left d-sm-none"></i>
+                        <span class="d-none d-sm-inline">Скасувати</span>
+                        <span class="d-inline d-sm-none">До журналу нарядів</span>
+                    </a>
+                    <button type="submit" class="ozzy-primary-btn">
+                        <i class="bi bi-check2-circle"></i> Створити клієнта, авто та наряд
+                    </button>
+                {% endif %}
             </div>
         </div>
     </form>

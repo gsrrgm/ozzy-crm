@@ -58,6 +58,6 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(OrderOperation)
 class OrderOperationAdmin(admin.ModelAdmin):
-    list_display = ('id', 'order', 'operation', 'body_element', 'modifier', 'location')
+    list_display = ('id', 'order', 'operation', 'body_element', 'modifier', 'location', 'price')
     list_filter = ('order', 'operation')
     search_fields = ('order__id', 'operation__name')

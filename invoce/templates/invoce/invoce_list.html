@@ -172,12 +172,12 @@
 
 {% block content %}
 <div class="container py-3" style="max-width: 1200px;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 mb-sm-4">
         <div>
             <h4 class="fw-bold mb-0" style="color: #172d48;">Журнал нарядів</h4>
             <div class="small text-muted">Список замовлень у роботі та архів</div>
         </div>
-        <a href="{% url 'invoce:invoce_create' %}" class="ozzy-primary-btn">
+        <a href="{% url 'invoce:invoce_create' %}" class="ozzy-primary-btn d-none d-sm-inline-flex">
             <i class="bi bi-plus-lg"></i> Новий наряд
         </a>
     </div>
@@ -303,6 +303,12 @@
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <div class="d-flex d-sm-none mt-3 mb-2">
+        <a href="{% url 'invoce:invoce_create' %}" class="ozzy-primary-btn w-100 justify-content-center py-2">
+            <i class="bi bi-plus-lg"></i> Новий наряд
+        </a>
     </div>
 </div>
 

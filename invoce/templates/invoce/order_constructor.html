@@ -176,6 +176,12 @@
         gap: 8px;
     }
 
+    @media (min-width: 992px) {
+        .ozzy-parts-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
     @media (max-width: 575.98px) {
         .ozzy-parts-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -344,14 +350,77 @@
         flex-shrink: 0;
     }
 
-    @media (max-width: 575.98px) {
-        .ozzy-preview-job-row {
-            padding: 8px 11px;
-            gap: 8px;
-        }
-        .ozzy-preview-job-info {
-            font-size: 0.84rem;
-        }
+    .ozzy-price-stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #b7cce6;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
+        height: 32px;
+    }
+
+    .ozzy-price-step-btn {
+        width: 30px;
+        height: 100%;
+        border: none;
+        background: #edf4fa;
+        color: #193b64;
+        font-weight: 700;
+        font-size: 0.95rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background-color 0.12s ease;
+    }
+
+    .ozzy-price-step-btn:hover {
+        background: #dce8f4;
+        color: #0574ca;
+    }
+
+    .ozzy-price-input {
+        width: 72px;
+        height: 100%;
+        border: none;
+        border-left: 1px solid #dce8f4;
+        border-right: 1px solid #dce8f4;
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #193b64;
+        background: #ffffff;
+        padding: 0 4px;
+        -moz-appearance: textfield;
+    }
+
+    .ozzy-price-input::-webkit-outer-spin-button,
+    .ozzy-price-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .ozzy-price-input:focus {
+        outline: none;
+        background: #f8fbff;
+    }
+
+    .ozzy-price-unit {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #526882;
+    }
+
+    .ozzy-group-subtotal {
+        color: #193b64;
+        font-weight: 700;
+        font-size: 0.85rem;
+        margin-left: auto;
+        margin-right: 6px;
+        white-space: nowrap;
     }
 
     .ozzy-status-pill {
@@ -382,6 +451,7 @@
         display: flex;
         justify-content: flex-end;
         align-items: center;
+        gap: 10px;
     }
 
     .ozzy-save-btn {
@@ -405,6 +475,143 @@
 
     .ozzy-save-btn:disabled {
         opacity: 0.7;
+    }
+
+    .ozzy-back-order-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        color: #193b64;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 10px 18px;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-back-order-btn:hover {
+        background: #edf4fa;
+        border-color: #3b6fd4;
+        color: #193b64;
+    }
+
+    @media (max-width: 575.98px) {
+        .ozzy-selector-header {
+            flex-wrap: wrap;
+            padding: 11px 12px;
+            gap: 8px;
+        }
+        .ozzy-preview-filters {
+            padding: 10px 12px;
+        }
+        .ozzy-preview-groups {
+            padding: 10px;
+            gap: 10px;
+        }
+        .ozzy-preview-group-header {
+            padding: 10px 12px;
+            gap: 6px 10px;
+        }
+        .ozzy-preview-group-title {
+            width: 100%;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+        .ozzy-group-count-pill {
+            margin-left: auto;
+        }
+        .ozzy-group-subtotal {
+            margin-left: 0;
+            margin-right: auto;
+            font-size: 0.84rem;
+            color: #0574ca;
+        }
+        .ozzy-preview-job-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 9px;
+            padding: 11px 12px;
+            background: #ffffff;
+        }
+        .ozzy-preview-job-row:nth-child(even) {
+            background: #fafcff;
+        }
+        .ozzy-preview-job-info {
+            width: 100%;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: nowrap;
+            gap: 10px;
+            font-size: 0.9rem;
+            line-height: 1.35;
+        }
+        .ozzy-preview-part-title {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-wrap: break-word;
+        }
+        .ozzy-preview-part-loc {
+            font-size: 0.84rem;
+        }
+        .ozzy-status-pill {
+            flex-shrink: 0;
+            margin-top: 2px;
+            white-space: nowrap;
+        }
+        .ozzy-preview-job-controls {
+            width: 100%;
+            margin-left: 0;
+            padding-top: 8px;
+            border-top: 1px dashed #e2ecf6;
+            justify-content: flex-start;
+            gap: 8px;
+        }
+        .ozzy-price-stepper {
+            height: 36px;
+            border-radius: 8px;
+            flex: 1 1 auto;
+            max-width: 200px;
+        }
+        .ozzy-price-step-btn {
+            width: 38px;
+            font-size: 1.05rem;
+        }
+        .ozzy-price-input {
+            flex: 1 1 auto;
+            width: 0;
+            min-width: 56px;
+            font-size: 0.92rem;
+        }
+        .ozzy-price-unit {
+            font-size: 0.82rem;
+        }
+        .ozzy-preview-job-controls .remove-row-btn {
+            margin-left: auto;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: #fff5f5;
+            color: #dc3545;
+            border: 1px solid #f5c2c7 !important;
+        }
+        .ozzy-preview-footer {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 12px;
+            gap: 10px;
+        }
+        .ozzy-save-btn,
+        .ozzy-back-order-btn {
+            width: 100%;
+        }
     }
 
     .ozzy-add-bar {
@@ -453,12 +660,12 @@
 <div class="container my-3" style="max-width: 1200px;">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="mb-0">Конструктор робіт і деталей <small class="text-muted">(Наряд №{{ order.pk }})</small></h4>
-        <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm">&larr; До наряду</a>
+        <a href="{% url 'invoce:invoce_detail' order.pk %}" class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex align-items-center">&larr; До наряду</a>
     </div>
 
-    <div class="row g-4 align-items-start">
+    <div class="row g-3 align-items-start">
         <!-- БЛОК 1: Роботи (Етап 1 — категорія, Етап 2 — вибір робіт кнопками) -->
-        <div class="col-lg-6">
+        <div class="col-12">
             <div class="ozzy-selector-card mb-3">
                 <div class="ozzy-selector-header">
                     <h6>1. Оберіть роботи</h6>
@@ -532,7 +739,7 @@
         </div>
 
         <!-- БЛОК 2: Деталі, пов'язані з обраною категорією робіт -->
-        <div class="col-lg-6">
+        <div class="col-12">
             <div class="ozzy-selector-card mb-3">
                 <div class="ozzy-selector-header">
                     <h6>2. Оберіть деталі</h6>
@@ -679,6 +886,9 @@
             <button type="button" id="save-all-btn" class="ozzy-save-btn">
                 <i class="bi bi-check2-circle me-1"></i> Зберегти все до наряду
             </button>
+            <a href="{% url 'invoce:invoce_detail' order.pk %}" class="ozzy-back-order-btn d-flex d-sm-none">
+                <i class="bi bi-arrow-left"></i> До наряду №{{ order.pk }}
+            </a>
         </div>
     </div>
 </div>
@@ -687,6 +897,7 @@
 {{ all_locations_list|json_script:"all-locations-data" }}
 {{ operation_modifiers_map|json_script:"operation-modifiers-data" }}
 {{ default_modifier_id|json_script:"default-modifier-data" }}
+{{ matrix_prices_map|json_script:"matrix-prices-data" }}
 {{ existing_items|json_script:"existing-items-data" }}
 
 <script>
@@ -701,6 +912,9 @@
     );
     const defaultModifierId = JSON.parse(
         document.getElementById('default-modifier-data').textContent
+    );
+    const matrixPricesMap = JSON.parse(
+        document.getElementById('matrix-prices-data').textContent
     );
     const existingItems = JSON.parse(
         document.getElementById('existing-items-data').textContent
@@ -921,11 +1135,38 @@
         }
     }
 
+    const PRICE_STEP = 100;
+
+    function parseIntPrice(val) {
+        const cleaned = String(val ?? '').replace(/[^\d]/g, '');
+        if (!cleaned) return 0;
+        const parsed = parseInt(cleaned, 10);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
+
+    function getSuggestedMatrixPrice(workId, partId, modId) {
+        const key = `${workId}_${partId}_${modId}`;
+        if (Object.prototype.hasOwnProperty.call(matrixPricesMap, key)) {
+            return parseIntPrice(matrixPricesMap[key]);
+        }
+        const fallbackKey = `${workId}_${partId}_${defaultModifierId}`;
+        if (Object.prototype.hasOwnProperty.call(matrixPricesMap, fallbackKey)) {
+            return parseIntPrice(matrixPricesMap[fallbackKey]);
+        }
+        return 0;
+    }
+
     function updateGroupPartCount(groupEl) {
         const countBadge = groupEl.querySelector('.ozzy-group-count-pill');
-        if (!countBadge) return;
-        const partCount = groupEl.querySelectorAll('.ozzy-preview-job-row').length;
-        countBadge.textContent = `Деталей: ${partCount}`;
+        const rows = Array.from(groupEl.querySelectorAll('.ozzy-preview-job-row'));
+        if (countBadge) {
+            countBadge.textContent = `Деталей: ${rows.length}`;
+        }
+        const subtotalEl = groupEl.querySelector('.ozzy-group-subtotal');
+        if (subtotalEl) {
+            const sum = rows.reduce((acc, r) => acc + parseIntPrice(r.querySelector('.row-price')?.value), 0);
+            subtotalEl.textContent = `${sum} грн`;
+        }
     }
 
     function applyPreviewFilters() {
@@ -937,17 +1178,23 @@
         let totalRows = 0;
         let visibleRows = 0;
         let visibleGroups = 0;
+        let totalSum = 0;
+        let visibleSum = 0;
 
         groups.forEach(groupEl => {
+            updateGroupPartCount(groupEl);
             const categoryId = groupEl.dataset.categoryId || '';
             const showGroup = !selectedCategory || categoryId === selectedCategory;
             const partRows = Array.from(groupEl.querySelectorAll('.ozzy-preview-job-row'));
 
             partRows.forEach(partRow => {
                 totalRows += 1;
+                const rowPrice = parseIntPrice(partRow.querySelector('.row-price')?.value);
+                totalSum += rowPrice;
                 partRow.classList.toggle('d-none', !showGroup);
                 if (showGroup) {
                     visibleRows += 1;
+                    visibleSum += rowPrice;
                 }
             });
 
@@ -958,8 +1205,8 @@
         });
 
         previewTotalCountEl.textContent = hasActiveFilter
-            ? `Показано: ${visibleRows} з ${totalRows}`
-            : `Робіт: ${groups.length} · Деталей: ${totalRows}`;
+            ? `Показано: ${visibleRows} з ${totalRows} · ${visibleSum} грн`
+            : `Робіт: ${groups.length} · Деталей: ${totalRows} · ${totalSum} грн`;
 
         const showFilterEmpty = totalRows > 0 && visibleGroups === 0;
         previewFilterEmptyRow.classList.toggle('d-none', !showFilterEmpty);
@@ -1050,7 +1297,12 @@
             applyPreviewFilters();
         });
 
+        const subtotalEl = document.createElement('span');
+        subtotalEl.className = 'ozzy-group-subtotal';
+        subtotalEl.textContent = '0 грн';
+
         headerEl.appendChild(titleWrap);
+        headerEl.appendChild(subtotalEl);
         headerEl.appendChild(removeGroupBtn);
 
         const jobsWrap = document.createElement('div');
@@ -1081,6 +1333,7 @@
         workName,
         categoryId = '',
         modifierId = null,
+        price = null,
         isSaved = false
     }) {
         const normLocId = locationId !== null && locationId !== undefined ? String(locationId) : '';
@@ -1098,6 +1351,9 @@
         const resolvedModId = (modifierId !== null && modifierId !== undefined && modifierId !== '')
             ? String(modifierId)
             : (defaultModifierId !== null && defaultModifierId !== undefined ? String(defaultModifierId) : '');
+        const initialPrice = (price !== null && price !== undefined && price !== '')
+            ? parseIntPrice(price)
+            : getSuggestedMatrixPrice(workId, partId, resolvedModId);
 
         const jobRow = document.createElement('div');
         jobRow.className = 'ozzy-preview-job-row';
@@ -1114,6 +1370,7 @@
         infoDiv.className = 'ozzy-preview-job-info';
 
         const partLabel = document.createElement('span');
+        partLabel.className = 'ozzy-preview-part-title';
         const partStrong = document.createElement('strong');
         partStrong.textContent = partName;
         partLabel.appendChild(partStrong);
@@ -1135,6 +1392,62 @@
         const controlsDiv = document.createElement('div');
         controlsDiv.className = 'ozzy-preview-job-controls';
 
+        const stepperWrap = document.createElement('div');
+        stepperWrap.className = 'ozzy-price-stepper';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'ozzy-price-step-btn price-minus-btn';
+        minusBtn.title = `Зменшити ціну на ${PRICE_STEP} грн`;
+        minusBtn.textContent = '−';
+
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.className = 'ozzy-price-input row-price';
+        priceInput.min = '0';
+        priceInput.step = '1';
+        priceInput.setAttribute('inputmode', 'numeric');
+        priceInput.value = String(initialPrice);
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'ozzy-price-step-btn price-plus-btn';
+        plusBtn.title = `Збільшити ціну на ${PRICE_STEP} грн`;
+        plusBtn.textContent = '+';
+
+        minusBtn.addEventListener('click', function() {
+            const nextVal = Math.max(0, parseIntPrice(priceInput.value) - PRICE_STEP);
+            priceInput.value = String(nextVal);
+            applyPreviewFilters();
+        });
+
+        plusBtn.addEventListener('click', function() {
+            const nextVal = parseIntPrice(priceInput.value) + PRICE_STEP;
+            priceInput.value = String(nextVal);
+            applyPreviewFilters();
+        });
+
+        priceInput.addEventListener('input', function() {
+            const cleaned = priceInput.value.replace(/[^\d]/g, '');
+            if (priceInput.value !== cleaned) {
+                priceInput.value = cleaned;
+            }
+            applyPreviewFilters();
+        });
+
+        priceInput.addEventListener('blur', function() {
+            priceInput.value = String(parseIntPrice(priceInput.value));
+            applyPreviewFilters();
+        });
+
+        stepperWrap.appendChild(minusBtn);
+        stepperWrap.appendChild(priceInput);
+        stepperWrap.appendChild(plusBtn);
+
+        const unitSpan = document.createElement('span');
+        unitSpan.className = 'ozzy-price-unit';
+        unitSpan.textContent = 'грн';
+
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'btn btn-outline-danger btn-sm border-0 remove-row-btn';
@@ -1154,6 +1467,8 @@
             applyPreviewFilters();
         });
 
+        controlsDiv.appendChild(stepperWrap);
+        controlsDiv.appendChild(unitSpan);
         controlsDiv.appendChild(removeBtn);
 
         jobRow.appendChild(infoDiv);
@@ -1237,8 +1552,8 @@
             workId: item.operation_id,
             workName: item.operation_name,
             categoryId: item.category_id,
-            categoryName: item.category_name,
             modifierId: item.modifier_id,
+            price: item.price,
             isSaved: true
         });
     });
@@ -1257,11 +1572,13 @@
         rows.forEach(row => {
             const locVal = row.getAttribute('data-location-id');
             const modVal = row.getAttribute('data-modifier-id');
+            const priceVal = parseIntPrice(row.querySelector('.row-price')?.value);
             itemsToSave.push({
                 part_id: parseInt(row.getAttribute('data-part-id'), 10),
                 location_id: locVal ? parseInt(locVal, 10) : null,
                 operation_id: parseInt(row.getAttribute('data-work-id'), 10),
-                modifier_id: modVal ? parseInt(modVal, 10) : defaultModifierId
+                modifier_id: modVal ? parseInt(modVal, 10) : defaultModifierId,
+                price: priceVal
             });
         });
 

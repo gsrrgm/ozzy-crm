@@ -154,6 +154,7 @@ class OrderOperation(models.Model):
         blank=True,
         verbose_name="Локація",
     )
+    price = models.PositiveIntegerField("Ціна (грн)", null=True, blank=True)
 
     def __str__(self):
         mod = f" [{self.modifier.name}]" if self.modifier else ""

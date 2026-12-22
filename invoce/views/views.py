@@ -18,15 +18,34 @@ from directory.models import (
 )
 from invoce.models import Order, OrderOperation
 
+from finance.models import MatrixPrice
 from finance.utils import calculate_order_jobs
 from invoce.lookup import lookup_car
-from invoce.utils import create_order_with_client_and_car
+from invoce.utils import create_order_with_client_and_car, update_order_with_client_and_car
+
+
+def _apply_order_validation_errors(context, exc):
+    """Заповнює контекст форми повідомленнями про помилки валідації."""
+    if hasattr(exc, "message_dict"):
+        field_error_map = {
+            "license_plate": "plate_error",
+            "vin": "vin_error",
+            "year": "year_error",
+            "phone": "phone_error",
+            "status": "status_error",
+            "stage": "stage_error",
+        }
+        for field, ctx_key in field_error_map.items():
+            if field in exc.message_dict:
+                context[ctx_key] = "; ".join(exc.message_dict[field])
+    else:
+        context["plate_error"] = "; ".join(exc.messages)
 
 
 @login_required
 def invoce_create(request):
     car_classes = CarClass.objects.all()
-    context = {"car_classes": car_classes}
+    context = {"car_classes": car_classes, "is_edit": False}
 
     if request.method == "POST":
         try:
@@ -34,16 +53,52 @@ def invoce_create(request):
             order = create_order_with_client_and_car(request.POST)
             return redirect("invoce:invoce_detail", pk=order.pk)
         except ValidationError as exc:
-            if hasattr(exc, "message_dict"):
-                if "license_plate" in exc.message_dict:
-                    context["plate_error"] = "; ".join(exc.message_dict["license_plate"])
-                if "vin" in exc.message_dict:
-                    context["vin_error"] = "; ".join(exc.message_dict["vin"])
-                if "year" in exc.message_dict:
-                    context["year_error"] = "; ".join(exc.message_dict["year"])
-            else:
-                context["plate_error"] = "; ".join(exc.messages)
+            _apply_order_validation_errors(context, exc)
             context["form_data"] = request.POST
+
+    return render(request, "invoce/invoce_create.html", context)
+
+
+@login_required
+def invoce_edit(request, pk):
+    """Редагування даних клієнта, авто та статусу існуючого наряду."""
+    order = get_object_or_404(
+        Order.objects.select_related("client", "car", "car__car_class"),
+        pk=pk,
+    )
+    car_classes = CarClass.objects.all()
+    context = {
+        "car_classes": car_classes,
+        "is_edit": True,
+        "order": order,
+        "status_choices": Order.STATUS_CHOICES,
+        "stage_choices": Order.STAGE_CHOICES,
+    }
+
+    if request.method == "POST":
+        try:
+            update_order_with_client_and_car(order, request.POST)
+            return redirect("invoce:invoce_detail", pk=order.pk)
+        except ValidationError as exc:
+            _apply_order_validation_errors(context, exc)
+            context["form_data"] = request.POST
+    else:
+        context["form_data"] = {
+            "first_name": order.client.first_name,
+            "last_name": order.client.last_name,
+            "phone": order.client.phone,
+            "vin": order.car.vin or "",
+            "license_plate": order.car.license_plate,
+            "brand": order.car.brand,
+            "model": order.car.model,
+            "car_class": str(order.car.car_class_id) if order.car.car_class_id else "",
+            "year": str(order.car.year) if order.car.year else "",
+            "engine_volume": order.car.engine_volume or "",
+            "color": order.car.color or "",
+            "status": order.status,
+            "stage": order.stage,
+            "description": order.description or "",
+        }
 
     return render(request, "invoce/invoce_create.html", context)
 
@@ -162,13 +217,31 @@ def api_add_works_to_order(request, pk):
             skipped_count += 1
             continue
 
+        raw_price = item.get("price")
+        if raw_price in (None, ""):
+            price = None
+        else:
+            if isinstance(raw_price, bool):
+                return JsonResponse({"error": "Ціна має бути цілим числом"}, status=400)
+            try:
+                if isinstance(raw_price, float):
+                    if not raw_price.is_integer():
+                        return JsonResponse({"error": "Ціна має бути цілим числом"}, status=400)
+                    price = int(raw_price)
+                else:
+                    price = int(str(raw_price).strip())
+            except (TypeError, ValueError):
+                return JsonResponse({"error": "Ціна має бути цілим числом"}, status=400)
+            if price < 0:
+                return JsonResponse({"error": "Ціна не може бути від'ємною"}, status=400)
+
         op_ids.add(op_id)
         part_ids.add(part_id)
         if loc_id is not None:
             loc_ids.add(loc_id)
         if mod_id is not None:
             mod_ids.add(mod_id)
-        parsed_items.append((op_id, part_id, loc_id, mod_id))
+        parsed_items.append((op_id, part_id, loc_id, mod_id, price))
 
     operations_map = Operation.objects.in_bulk(op_ids)
     parts_map = BodyElement.objects.in_bulk(part_ids)
@@ -178,7 +251,7 @@ def api_add_works_to_order(request, pk):
 
     # Словник робіт наряду: ключ (operation_id, body_element_id, location_id) без modifier_id
     desired_by_key = {}
-    for op_id, part_id, loc_id, mod_id in parsed_items:
+    for op_id, part_id, loc_id, mod_id, price in parsed_items:
         operation = operations_map.get(op_id)
         body_element = parts_map.get(part_id)
         location = locations_map.get(loc_id) if loc_id is not None else None
@@ -190,7 +263,7 @@ def api_add_works_to_order(request, pk):
 
         resolved_loc_id = location.pk if location else None
         key = (operation.pk, body_element.pk, resolved_loc_id)
-        desired_by_key[key] = (operation, body_element, location, modifier)
+        desired_by_key[key] = (operation, body_element, location, modifier, price)
 
     sync_mode = bool(data.get("sync"))
     items_to_create = []
@@ -207,13 +280,14 @@ def api_add_works_to_order(request, pk):
             else:
                 existing_by_key[key] = job
 
-        for key, (operation, body_element, location, modifier) in desired_by_key.items():
+        for key, (operation, body_element, location, modifier, price) in desired_by_key.items():
             existing_job = existing_by_key.get(key)
             new_mod_id = modifier.pk if modifier else None
 
             if existing_job is not None:
-                if existing_job.modifier_id != new_mod_id:
+                if existing_job.modifier_id != new_mod_id or existing_job.price != price:
                     existing_job.modifier = modifier
+                    existing_job.price = price
                     items_to_update.append(existing_job)
             else:
                 items_to_create.append(
@@ -223,6 +297,7 @@ def api_add_works_to_order(request, pk):
                         modifier=modifier,
                         body_element=body_element,
                         location=location,
+                        price=price,
                     )
                 )
 
@@ -234,7 +309,7 @@ def api_add_works_to_order(request, pk):
         if ids_to_delete:
             OrderOperation.objects.filter(pk__in=ids_to_delete).delete()
         if items_to_update:
-            OrderOperation.objects.bulk_update(items_to_update, ["modifier"])
+            OrderOperation.objects.bulk_update(items_to_update, ["modifier", "price"])
         if items_to_create:
             OrderOperation.objects.bulk_create(items_to_create)
 
@@ -270,7 +345,10 @@ def _classify_location_zone(name):
 
 @login_required
 def order_constructor_view(request, pk):
-    order = get_object_or_404(Order, pk=pk)
+    order = get_object_or_404(
+        Order.objects.select_related("car", "car__car_class"),
+        pk=pk,
+    )
 
     body_elements = BodyElement.objects.prefetch_related(
         "default_locations", "categories"
@@ -310,6 +388,14 @@ def order_constructor_view(request, pk):
                 mods_list.append({"id": mod.pk, "name": mod.name})
         operation_modifiers_map[str(op.pk)] = mods_list
 
+    # Словник цін із матриці для класу авто цього наряду: { "op_part_mod": int_price }
+    car_class = order.car.car_class if order.car else None
+    matrix_prices_map = {}
+    if car_class:
+        for mp in MatrixPrice.objects.filter(car_class=car_class):
+            mod_key = str(mp.operation_modifier_id) if mp.operation_modifier_id else str(default_modifier.pk)
+            matrix_prices_map[f"{mp.operation_id}_{mp.element_item_id}_{mod_key}"] = int(round(mp.price))
+
     # Вже додані до наряду роботи (без дублікатів за операцією, деталлю та локацією)
     existing_items = []
     seen_keys = set()
@@ -324,6 +410,14 @@ def order_constructor_view(request, pk):
         if key in seen_keys:
             continue
         seen_keys.add(key)
+        mod_id = job.modifier_id or default_modifier.pk
+        if job.price is not None:
+            item_price = int(job.price)
+        else:
+            item_price = matrix_prices_map.get(
+                f"{job.operation_id}_{job.body_element_id}_{mod_id}",
+                matrix_prices_map.get(f"{job.operation_id}_{job.body_element_id}_{default_modifier.pk}", 0),
+            )
         existing_items.append(
             {
                 "part_id": job.body_element_id,
@@ -334,7 +428,8 @@ def order_constructor_view(request, pk):
                 "operation_name": job.operation.name,
                 "category_id": job.operation.category_id,
                 "category_name": job.operation.category.name if job.operation.category else "",
-                "modifier_id": job.modifier_id or default_modifier.pk,
+                "modifier_id": mod_id,
+                "price": item_price,
             }
         )
 
@@ -349,6 +444,7 @@ def order_constructor_view(request, pk):
         "all_locations_list": all_locations_list,
         "operation_modifiers_map": operation_modifiers_map,
         "default_modifier_id": default_modifier.pk,
+        "matrix_prices_map": matrix_prices_map,
         "existing_items": existing_items,
     }
     return render(request, "invoce/order_constructor.html", context)

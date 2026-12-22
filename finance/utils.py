@@ -42,12 +42,15 @@ def calculate_order_jobs(order):
     default_modifier = OperationModifier.get_default()
 
     for job in jobs:
-        price = get_matrix_price(
-            car_class=car_class,
-            element_item=job.body_element,
-            operation=job.operation,
-            operation_modifier=job.modifier or default_modifier,
-        )
+        if job.price is not None:
+            price = Decimal(job.price)
+        else:
+            price = get_matrix_price(
+                car_class=car_class,
+                element_item=job.body_element,
+                operation=job.operation,
+                operation_modifier=job.modifier or default_modifier,
+            )
 
         jobs_with_prices.append({"job": job, "price": price})
         total_sum += price
