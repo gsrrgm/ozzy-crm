@@ -301,17 +301,16 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="ozzy-field-label" for="id_license_plate">Держ. номер *</label>
+                            <label class="ozzy-field-label" for="id_license_plate">Держ. номер (або «БН» без номера)</label>
                             <div class="input-group">
                                 <input class="form-control ozzy-form-control text-uppercase font-monospace{% if plate_error %} is-invalid{% endif %}"
                                        id="id_license_plate"
                                        type="text"
                                        name="license_plate"
                                        value="{{ form_data.license_plate|default:'' }}"
-                                       placeholder="AA 1111 BB"
+                                       placeholder="AA 1111 BB або БН"
                                        maxlength="12"
-                                       autocomplete="off"
-                                       required>
+                                       autocomplete="off">
                                 <button class="btn ozzy-lookup-btn"
                                         type="button"
                                         id="plate-lookup-btn"
@@ -323,7 +322,7 @@
                                 {{ plate_error|default:'' }}
                             </div>
                             <div class="form-text text-muted" style="font-size: 0.72rem;">
-                                Стандартний UA: AA 1111 BB — автопошук по базі
+                                Формат AA 1111 BB, або українською «БН» / порожньо (якщо введено VIN)
                             </div>
                         </div>
                         <div class="col-md-4 col-sm-6">
@@ -514,7 +513,17 @@
         el.addEventListener("change", clearAutoFlag);
     });
 
+    function isNoPlate(raw) {
+        return (raw || "").toUpperCase().replace(/[\s\-]+/g, "") === "БН";
+    }
+
+    function isLatinOrMixedBn(raw) {
+        const compact = (raw || "").toUpperCase().replace(/[\s\-]+/g, "");
+        return compact === "BN" || compact === "BH" || compact === "БH" || compact === "BН";
+    }
+
     function normalizePlate(raw) {
+        if (isNoPlate(raw)) return "БН";
         return (raw || "")
             .toUpperCase()
             .replace(/[\s\-]+/g, "")
@@ -530,22 +539,36 @@
     }
 
     function formatPlateDisplay(compact) {
+        if (isNoPlate(compact)) return "БН";
         if (plateRegex.test(compact)) {
             return compact.slice(0, 2) + " " + compact.slice(2, 6) + " " + compact.slice(6, 8);
         }
         return compact;
     }
 
-    function getPlateError(raw) {
+    function getPlateError(raw, vinRaw) {
+        if (isLatinOrMixedBn(raw)) {
+            return "Для безномерного авто введіть лише українською «БН» (разом із VIN-кодом).";
+        }
+        const vinNorm = normalizeVin(vinRaw !== undefined ? vinRaw : vinInput.value);
+        const hasValidVin = Boolean(vinNorm && !getVinError(vinNorm));
+
+        if (!raw || !raw.trim() || isNoPlate(raw)) {
+            if (hasValidVin) return "";
+            if (isNoPlate(raw)) {
+                return "Для безномерного авто («БН») обов'язково вкажіть 17-символьний VIN-код.";
+            }
+            return "Введіть держномер авто або «БН» разом із VIN-кодом.";
+        }
+
         const normalized = normalizePlate(raw);
-        if (!normalized) return "Введіть держномер авто.";
         const badCyrillic = normalized.match(cyrillicRegex);
         if (badCyrillic) {
             const unique = Array.from(new Set(badCyrillic)).join(", ");
             return "Номер містить недопустимі кириличні літери: " + unique + ".";
         }
         if (!plateRegex.test(normalized)) {
-            return "Невірний формат держномера. Має бути: 2 літери, 4 цифри, 2 літери (напр. AA 1111 BB).";
+            return "Невірний формат держномера. Має бути AA 1111 BB або «БН» (за наявності VIN).";
         }
         return "";
     }
@@ -733,6 +756,9 @@
         clearTimeout(debounceTimer);
         const normalizedVin = normalizeVin(vinInput.value);
         if (vinRegex.test(normalizedVin)) {
+            if (!plateInput.value.trim() || isNoPlate(plateInput.value)) {
+                showFieldError(plateInput, plateFeedback, "");
+            }
             debounceTimer = setTimeout(() => {
                 lookupCar("vin", normalizedVin, false);
             }, 350);
@@ -755,6 +781,9 @@
         vinInput.value = normalizedVin;
         const err = getVinError(normalizedVin);
         if (!err) {
+            if (!plateInput.value.trim() || isNoPlate(plateInput.value)) {
+                showFieldError(plateInput, plateFeedback, "");
+            }
             lookupCar("vin", normalizedVin, false);
         }
         showFieldError(vinInput, vinFeedback, err);
@@ -784,7 +813,7 @@
         showFieldError(plateInput, plateFeedback, "");
         clearTimeout(debounceTimer);
         const normalizedVin = normalizeVin(vinInput.value);
-        if (normalizedVin) return; // Пріоритет пошуку за VIN, якщо він введений
+        if (normalizedVin || isNoPlate(plateInput.value)) return; // Пріоритет пошуку за VIN або режим БН
 
         const normalizedPlate = normalizePlate(plateInput.value);
         if (plateRegex.test(normalizedPlate)) {
@@ -798,9 +827,15 @@
     });
 
     plateInput.addEventListener("blur", function () {
-        const normalizedPlate = normalizePlate(plateInput.value);
-        if (!normalizedPlate) return;
-        const err = getPlateError(normalizedPlate);
+        const raw = (plateInput.value || "").trim();
+        if (!raw) return;
+        if (isNoPlate(raw)) {
+            plateInput.value = "БН";
+            showFieldError(plateInput, plateFeedback, getPlateError("БН"));
+            return;
+        }
+        const normalizedPlate = normalizePlate(raw);
+        const err = getPlateError(raw);
         if (!err) {
             plateInput.value = formatPlateDisplay(normalizedPlate);
             if (!normalizeVin(vinInput.value)) {
@@ -818,8 +853,13 @@
                 lookupCar("vin", normalizedVin, true);
                 return;
             }
+            if (isNoPlate(plateInput.value) || !plateInput.value.trim()) {
+                showFieldError(plateInput, plateFeedback, getPlateError(plateInput.value));
+                vinInput.focus();
+                return;
+            }
             const normalizedPlate = normalizePlate(plateInput.value);
-            const err = getPlateError(normalizedPlate);
+            const err = getPlateError(plateInput.value);
             if (err) {
                 showFieldError(plateInput, plateFeedback, err);
                 plateInput.focus();
@@ -845,12 +885,14 @@
                 vinInput.value = normalizedVin;
             }
 
-            const plateErr = getPlateError(plateInput.value);
+            const plateErr = getPlateError(plateInput.value, normalizedVin);
             if (plateErr) {
                 e.preventDefault();
                 showFieldError(plateInput, plateFeedback, plateErr);
                 plateInput.focus();
-            } else {
+            } else if (isNoPlate(plateInput.value)) {
+                plateInput.value = "БН";
+            } else if (plateInput.value.trim()) {
                 plateInput.value = formatPlateDisplay(normalizePlate(plateInput.value));
             }
         });

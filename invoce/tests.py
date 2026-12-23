@@ -63,6 +63,7 @@ class InvoceAuthAndConstructorTests(TestCase):
             reverse("invoce:invoce_detail", args=[self.order.pk]),
             reverse("invoce:invoce_edit", args=[self.order.pk]),
             reverse("invoce:order_constructor", args=[self.order.pk]),
+            reverse("invoce:paint_mixing"),
         ]
         auth_url = reverse("users:auth_page")
         for url in protected_urls:
@@ -588,7 +589,9 @@ class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
         self.assertEqual(grouped[0]["operation"], self.op_paint)
         self.assertEqual(len(grouped[0]["jobs"]), 2)
         self.assertContains(resp, "Робіт: 1 · Деталей: 2")
-        self.assertContains(resp, "Деталей: 2")
+        self.assertNotContains(resp, 'class="ozzy-count-pill"')
+        self.assertContains(resp, "1.</span>" + self.hood.name)
+        self.assertContains(resp, "2.</span>" + self.door.name)
         self.assertContains(resp, self.hood.name)
         self.assertContains(resp, self.loc_front.name)
         self.assertContains(resp, self.door.name)
@@ -596,6 +599,11 @@ class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
         self.assertNotContains(resp, "ozzy-mod-pill is-custom")
         self.assertNotContains(resp, ">Стандарт<")
         self.assertNotContains(resp, self.cat_paint.name)
+
+        cons_resp = self.client.get(reverse("invoce:order_constructor", args=[self.order.pk]))
+        self.assertEqual(cons_resp.status_code, 200)
+        self.assertContains(cons_resp, "ozzy-part-num")
+        self.assertNotContains(cons_resp, "countBadge.textContent = 'Деталей: 0'")
 
 
 class VinValidatorAndLookupTests(TestCase):
@@ -1053,3 +1061,468 @@ class OrderEditTests(TestCase):
         self.assertEqual(self.client_obj.phone, "+380671110022")
         self.assertEqual(self.car.license_plate, "AA1234BB")
         self.assertEqual(self.order.status, "pending")
+
+
+class NoPlateAndVinOnlyCarTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="master_bn", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.create_url = reverse("invoce:invoce_create")
+        self.lookup_url = reverse("invoce:api_car_lookup")
+
+    def test_bn_validation_allows_only_ukrainian_bn_with_vin(self):
+        self.assertIsNone(validate_license_plate("БН", allow_no_plate=True))
+        self.assertIsNone(validate_license_plate("  бн ", allow_no_plate=True))
+        self.assertIsNone(validate_license_plate("", allow_no_plate=True))
+
+        for bad in ["BN", "BH", "БH", "БН0000БН", "БН"]:
+            with self.assertRaises(ValidationError):
+                validate_license_plate(bad, allow_no_plate=(bad != "БН"))
+
+    def test_multiple_us_cars_with_bn_or_empty_plate_do_not_overwrite_each_other(self):
+        self.client.force_login(self.user)
+
+        # Перше авто зі США — номер "БН"
+        resp1 = self.client.post(
+            self.create_url,
+            data={
+                "first_name": "Іван",
+                "last_name": "Гнатюк",
+                "phone": "+380671110001",
+                "vin": "1FA6P8CF0H5000001",
+                "license_plate": "БН",
+                "brand": "Ford",
+                "model": "Mustang",
+                "year": "2017",
+                "car_class": str(self.car_class.pk),
+                "description": "США авто 1",
+            },
+        )
+        self.assertEqual(resp1.status_code, 302)
+
+        # Друге авто зі США — номер порожній (тільки за VIN)
+        resp2 = self.client.post(
+            self.create_url,
+            data={
+                "first_name": "Олег",
+                "last_name": "Ткач",
+                "phone": "+380671110002",
+                "vin": "4T1B11HK5LU000002",
+                "license_plate": "",
+                "brand": "Toyota",
+                "model": "Camry",
+                "year": "2020",
+                "car_class": str(self.car_class.pk),
+                "description": "США авто 2",
+            },
+        )
+        self.assertEqual(resp2.status_code, 302)
+
+        # Третє авто зі США — теж "бн"
+        resp3 = self.client.post(
+            self.create_url,
+            data={
+                "first_name": "Сергій",
+                "last_name": "Мороз",
+                "phone": "+380671110003",
+                "vin": "5YJ3E1EA1LF000003",
+                "license_plate": "бн",
+                "brand": "Tesla",
+                "model": "Model 3",
+                "year": "2020",
+                "car_class": str(self.car_class.pk),
+                "description": "США авто 3",
+            },
+        )
+        self.assertEqual(resp3.status_code, 302)
+
+        self.assertEqual(Car.objects.count(), 3)
+        self.assertEqual(Order.objects.count(), 3)
+
+        order1 = Order.objects.get(car__vin="1FA6P8CF0H5000001")
+        order2 = Order.objects.get(car__vin="4T1B11HK5LU000002")
+        order3 = Order.objects.get(car__vin="5YJ3E1EA1LF000003")
+
+        self.assertEqual(order1.car.brand, "Ford")
+        self.assertIsNone(order1.car.license_plate)
+        self.assertEqual(order1.car.display_plate, "БН")
+
+        self.assertEqual(order2.car.brand, "Toyota")
+        self.assertIsNone(order2.car.license_plate)
+
+        self.assertEqual(order3.car.brand, "Tesla")
+        self.assertIsNone(order3.car.license_plate)
+
+        # Пошук по VIN для безномерного авто повертає його дані з порожнім license_plate
+        lookup_resp = self.client.get(self.lookup_url, {"vin": "1FA6P8CF0H5000001"})
+        self.assertEqual(lookup_resp.status_code, 200)
+        lookup_data = lookup_resp.json()
+        self.assertTrue(lookup_data["found"])
+        self.assertEqual(lookup_data["car"]["brand"], "Ford")
+        self.assertEqual(lookup_data["license_plate"], "")
+
+        # Пошук за текстом "БН" у полі номера підказує шукати за VIN
+        bn_lookup_resp = self.client.get(self.lookup_url, {"plate": "БН"})
+        self.assertEqual(bn_lookup_resp.status_code, 400)
+
+        # Список і деталі наряду показують "БН" замість None
+        list_resp = self.client.get(reverse("invoce:invoce_list"))
+        self.assertContains(list_resp, "БН")
+        self.assertNotContains(list_resp, ">None<")
+
+        detail_resp = self.client.get(reverse("invoce:invoce_detail", args=[order1.pk]))
+        self.assertContains(detail_resp, "БН")
+        self.assertNotContains(detail_resp, ">None<")
+
+        # Редагування безномерного наряду показує "БН" у формі
+        edit_resp = self.client.get(reverse("invoce:invoce_edit", args=[order1.pk]))
+        self.assertEqual(edit_resp.context["form_data"]["license_plate"], "БН")
+
+    def test_rejects_bn_without_vin_and_prevents_overwriting_existing_plate_car(self):
+        self.client.force_login(self.user)
+
+        # "БН" або порожній номер без VIN відхиляється
+        for bad_plate in ["БН", "BN", ""]:
+            resp = self.client.post(
+                self.create_url,
+                data={
+                    "first_name": "Іван",
+                    "last_name": "Гнатюк",
+                    "phone": "+380671110001",
+                    "vin": "",
+                    "license_plate": bad_plate,
+                    "brand": "Ford",
+                    "model": "Focus",
+                    "car_class": str(self.car_class.pk),
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("plate_error", resp.context)
+            self.assertEqual(Car.objects.count(), 0)
+
+        # Створюємо авто з реальним номером і VIN_1
+        self.client.post(
+            self.create_url,
+            data={
+                "first_name": "Іван",
+                "last_name": "Гнатюк",
+                "phone": "+380671110001",
+                "vin": "1FA6P8CF0H5000001",
+                "license_plate": "AA 0000 AA",
+                "brand": "Ford",
+                "model": "Focus",
+                "car_class": str(self.car_class.pk),
+            },
+        )
+        # Спроба створити інше авто з тим же номером, але іншим VIN не перетирає перше авто!
+        conflict_resp = self.client.post(
+            self.create_url,
+            data={
+                "first_name": "Петро",
+                "last_name": "Коваль",
+                "phone": "+380672220002",
+                "vin": "WVWZZZ3CZKE000002",
+                "license_plate": "AA 0000 AA",
+                "brand": "Volkswagen",
+                "model": "Passat",
+                "car_class": str(self.car_class.pk),
+            },
+        )
+        self.assertEqual(conflict_resp.status_code, 200)
+        self.assertIn("plate_error", conflict_resp.context)
+        existing_car = Car.objects.get(license_plate="AA0000AA")
+        self.assertEqual(existing_car.brand, "Ford")
+        self.assertEqual(existing_car.vin, "1FA6P8CF0H5000001")
+
+
+class PaintMixingCalculatorTests(TestCase):
+    def setUp(self):
+        from directory.models import PaintProduct
+
+        self.user = User.objects.create_user(username="painter", password="secret123")
+        self.clearcoat = PaintProduct.objects.create(
+            code="T-40",
+            name="Test 40-10 Лак HS",
+            category="clearcoat",
+            density_g_cm3=Decimal("1.000"),
+        )
+        self.hardener = PaintProduct.objects.create(
+            code="T-50",
+            name="Test 50-15 Затверджувач",
+            category="hardener",
+            density_g_cm3=Decimal("1.100"),
+        )
+        self.reducer = PaintProduct.objects.create(
+            code="T-60",
+            name="Test 60-20 Розріджувач",
+            category="reducer",
+            density_g_cm3=Decimal("0.850"),
+        )
+        self.unset_product = PaintProduct.objects.create(
+            code="T-70",
+            name="Test 70-30 Матуюча добавка",
+            category="additive",
+            density_g_cm3=Decimal("0.000"),
+        )
+
+    def test_seed_baslac_mixing_command_marks_zero_density_as_unset(self):
+        from directory.models import MixingScheme, PaintProduct
+
+        out = StringIO()
+        call_command("seed_baslac_mixing", stdout=out)
+        self.assertIn("baslac продукти:", out.getvalue())
+        self.assertGreaterEqual(PaintProduct.objects.count(), 15)
+        self.assertGreaterEqual(MixingScheme.objects.count(), 5)
+
+        unset_item = PaintProduct.objects.get(code="70-30")
+        self.assertIsNone(unset_item.density_g_cm3)
+        self.assertFalse(unset_item.has_valid_density)
+
+        primer_unset = PaintProduct.objects.get(code="20-12")
+        self.assertIsNone(primer_unset.density_g_cm3)
+
+    def test_volume_mode_splits_ml_and_calculates_grams_and_cumulative(self):
+        from invoce.paint_mixing import calculate_paint_mix
+
+        # Пропорція 100 : 50 : 10 (разом 160 часток) на 320 мл:
+        # base = 200 мл * 1.000 = 200.0 г
+        # hardener = 100 мл * 1.100 = 110.0 г
+        # reducer = 20 мл * 0.850 = 17.0 г
+        # Разом: 320.0 мл, 327.0 г
+        res = calculate_paint_mix(
+            mode="volume",
+            target_amount="320",
+            components=[
+                {"role": "base", "product": self.clearcoat, "parts": 100},
+                {"role": "hardener", "product": self.hardener, "parts": 50},
+                {"role": "reducer", "product": self.reducer, "parts": 10},
+            ],
+        )
+        self.assertEqual(res["total_ml"], "320.0")
+        self.assertEqual(res["total_grams"], "327.0")
+        self.assertEqual(res["rows"][0]["ml"], "200.0")
+        self.assertEqual(res["rows"][0]["grams"], "200.0")
+        self.assertEqual(res["rows"][0]["cumulative_grams"], "200.0")
+        self.assertEqual(res["rows"][1]["grams"], "110.0")
+        self.assertEqual(res["rows"][1]["cumulative_grams"], "310.0")
+        self.assertEqual(res["rows"][2]["grams"], "17.0")
+        self.assertEqual(res["rows"][2]["cumulative_grams"], "327.0")
+
+    def test_weight_mode_uses_effective_density_and_conserves_total_mass(self):
+        from invoce.paint_mixing import calculate_paint_mix
+
+        # Пропорція 2:1:0 (w_base=2/3, w_hard=1/3), rho_base=1.0, rho_hard=1.1 -> rho_eff = 3.1/3
+        # Ціль: 310 г -> V_total = 300 мл -> m_base = 200.0 г (200.0 мл), m_hard = 110.0 г (100.0 мл)
+        res = calculate_paint_mix(
+            mode="weight",
+            target_amount="310",
+            components=[
+                {"role": "base", "product": self.clearcoat, "parts": 2},
+                {"role": "hardener", "product": self.hardener, "parts": 1},
+            ],
+        )
+        self.assertEqual(res["total_grams"], "310.0")
+        self.assertEqual(res["total_ml"], "300.0")
+        self.assertEqual(res["rows"][0]["grams"], "200.0")
+        self.assertEqual(res["rows"][0]["ml"], "200.0")
+        self.assertEqual(res["rows"][1]["grams"], "110.0")
+        self.assertEqual(res["rows"][1]["ml"], "100.0")
+
+    def test_from_base_mode_computes_added_components_and_cumulative_scale(self):
+        from invoce.paint_mixing import calculate_paint_mix
+
+        # Вже налито 200 г основи (200 мл при густині 1.0), пропорція 100:50:10
+        # Потрібно додати 100 мл (110.0 г) затверджувача і 20 мл (17.0 г) розчинника
+        res = calculate_paint_mix(
+            mode="weight",
+            target_amount="200",
+            from_base=True,
+            components=[
+                {"role": "base", "product": self.clearcoat, "parts": 100},
+                {"role": "hardener", "product": self.hardener, "parts": 50},
+                {"role": "reducer", "product": self.reducer, "parts": 10},
+            ],
+        )
+        self.assertTrue(res["from_base"])
+        self.assertEqual(res["total_add_grams"], "127.0")
+        self.assertEqual(res["total_add_ml"], "120.0")
+        self.assertEqual(res["total_grams"], "327.0")
+        self.assertTrue(res["rows"][0]["already_poured"])
+        self.assertEqual(res["rows"][0]["add_grams"], "0.0")
+        self.assertEqual(res["rows"][0]["cumulative_grams"], "200.0")
+        self.assertEqual(res["rows"][1]["add_grams"], "110.0")
+        self.assertEqual(res["rows"][1]["cumulative_grams"], "310.0")
+        self.assertEqual(res["rows"][2]["add_grams"], "17.0")
+        self.assertEqual(res["rows"][2]["cumulative_grams"], "327.0")
+
+    def test_missing_or_zero_density_raises_validation_error(self):
+        from invoce.paint_mixing import calculate_paint_mix
+
+        self.assertIsNone(self.unset_product.density_g_cm3)
+        with self.assertRaises(ValidationError) as ctx:
+            calculate_paint_mix(
+                mode="volume",
+                target_amount="200",
+                components=[
+                    {"role": "base", "product": self.clearcoat, "parts": 100},
+                    {"role": "additive", "product": self.unset_product, "parts": 10},
+                ],
+            )
+        self.assertIn("T-70", str(ctx.exception))
+
+    def test_paint_mixing_page_and_calculate_api(self):
+        call_command("seed_baslac_mixing", stdout=StringIO())
+        page_url = reverse("invoce:paint_mixing")
+        api_url = reverse("invoce:api_paint_mix_calculate")
+
+        # Неавторизований API-запит повертає 401
+        self.assertEqual(self.client.post(api_url, data="{}", content_type="application/json").status_code, 401)
+
+        self.client.force_login(self.user)
+        page_resp = self.client.get(page_url)
+        self.assertEqual(page_resp.status_code, 200)
+        self.assertContains(page_resp, "Калькулятор ЛФМ")
+        self.assertContains(page_resp, "Ваги від основи")
+        self.assertContains(page_resp, "Налито основи (г)")
+        self.assertContains(page_resp, "Копіювати")
+        self.assertContains(page_resp, "Скинути")
+        self.assertNotContains(page_resp, "густина не задана")
+        self.assertNotContains(page_resp, "г/см³")
+
+        # Спрощений режим від основи без густини (працює навіть із продуктами без заданої густини)
+        direct_resp = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "mode": "weight",
+                    "from_base": True,
+                    "use_density": False,
+                    "target_amount": 200,
+                    "components": [
+                        {"role": "base", "product_id": self.clearcoat.pk, "parts": 100},
+                        {"role": "hardener", "product_id": self.hardener.pk, "parts": 50},
+                        {"role": "additive", "product_id": self.unset_product.pk, "parts": 10},
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(direct_resp.status_code, 200)
+        direct_res = direct_resp.json()["result"]
+        self.assertEqual(direct_res["total_add_grams"], "120.0")
+        self.assertEqual(direct_res["total_grams"], "320.0")
+        self.assertEqual(direct_res["rows"][1]["add_grams"], "100.0")
+        self.assertEqual(direct_res["rows"][1]["cumulative_grams"], "300.0")
+        self.assertEqual(direct_res["rows"][2]["add_grams"], "20.0")
+        self.assertEqual(direct_res["rows"][2]["cumulative_grams"], "320.0")
+        self.assertIn("col-ml-header", page_resp.content.decode("utf-8"))
+        self.assertContains(page_resp, "target-minus-btn")
+        self.assertContains(page_resp, "target-plus-btn")
+        self.assertContains(page_resp, "TARGET_STEP = 50")
+        self.assertContains(page_resp, "ozzy-select-dropdown")
+        self.assertNotContains(page_resp, "Додати поверх")
+        self.assertNotContains(page_resp, "ozzy-totals-bar")
+        self.assertNotContains(page_resp, "summary-total-sum")
+        self.assertNotContains(page_resp, "На вагах")
+        self.assertNotContains(page_resp, "Налито ${baseVal}")
+
+        # Перевіряємо перерахунок пропорцій схеми на питому вагу для UI
+        from directory.models import MixingScheme
+        from invoce.paint_mixing import compute_weight_parts_for_scheme
+
+        scheme = MixingScheme.objects.get(name__startswith="baslac 40-10 Лак HS")
+        w_parts = compute_weight_parts_for_scheme(scheme)
+
+        # Пропорційний розрахунок у мл для стовпця в режимі грамів (з питомою вагою схеми baslac)
+        ml_col_resp = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "mode": "weight",
+                    "from_base": True,
+                    "use_density": False,
+                    "target_amount": 200,
+                    "components": [
+                        {"role": "base", "product_id": scheme.base_product_id, "parts": w_parts["base_parts"]},
+                        {"role": "hardener", "product_id": scheme.hardener_id, "parts": w_parts["hardener_parts"]},
+                        {"role": "reducer", "product_id": scheme.reducer_id, "parts": w_parts["reducer_parts"]},
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(ml_col_resp.status_code, 200)
+        ml_rows = ml_col_resp.json()["result"]["rows"]
+        # 200 г / 0.990 = 202.0 мл; 106.6 г / 1.055 = 101.0 мл; 17.6 г / 0.870 = 20.2 мл
+        self.assertEqual(ml_rows[0]["ml"], "202.0")
+        self.assertEqual(ml_rows[1]["ml"], "101.0")
+        self.assertEqual(ml_rows[2]["ml"], "20.2")
+
+        # У режимі мілілітрів перевіряємо накопичувальний об'єм (cumulative_ml)
+        vol_cum_resp = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "mode": "volume",
+                    "from_base": True,
+                    "use_density": False,
+                    "target_amount": 200,
+                    "components": [
+                        {"role": "base", "product_id": scheme.base_product_id, "parts": 100},
+                        {"role": "hardener", "product_id": scheme.hardener_id, "parts": 50},
+                        {"role": "reducer", "product_id": scheme.reducer_id, "parts": 10},
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(vol_cum_resp.status_code, 200)
+        vol_rows = vol_cum_resp.json()["result"]["rows"]
+        self.assertEqual(vol_rows[0]["cumulative_ml"], "200.0")
+        self.assertEqual(vol_rows[1]["cumulative_ml"], "300.0")
+        self.assertEqual(vol_rows[2]["cumulative_ml"], "320.0")
+        self.assertContains(page_resp, "row.cumulative_ml")
+        # 40-10 (0.990): 100, 50-15 (1.055): 50*1.055/0.990 = 53.3, 60-20 (0.870): 10*0.870/0.990 = 8.8
+        self.assertEqual(w_parts["base_parts"], "100")
+        self.assertEqual(w_parts["hardener_parts"], "53.3")
+        self.assertEqual(w_parts["reducer_parts"], "8.8")
+        self.assertIn("weight_hardener_parts", page_resp.content.decode("utf-8"))
+
+        ok_resp = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "mode": "volume",
+                    "from_base": False,
+                    "target_amount": 320,
+                    "components": [
+                        {"role": "base", "product_id": self.clearcoat.pk, "parts": 100},
+                        {"role": "hardener", "product_id": self.hardener.pk, "parts": 50},
+                        {"role": "reducer", "product_id": self.reducer.pk, "parts": 10},
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(ok_resp.status_code, 200)
+        ok_data = ok_resp.json()
+        self.assertEqual(ok_data["status"], "success")
+        self.assertEqual(ok_data["result"]["total_grams"], "327.0")
+
+        # Перевіряємо помилку при продукті без густини
+        bad_resp = self.client.post(
+            api_url,
+            data=json.dumps(
+                {
+                    "mode": "weight",
+                    "target_amount": 100,
+                    "components": [
+                        {"role": "base", "product_id": self.unset_product.pk, "parts": 100},
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(bad_resp.status_code, 400)
+        self.assertEqual(bad_resp.json()["status"], "error")
+        self.assertIn("T-70", bad_resp.json()["error"])

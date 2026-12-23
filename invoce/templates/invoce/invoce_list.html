@@ -232,7 +232,7 @@
                     {% for order in orders %}
                         <tr class="order-row"
                             data-status="{{ order.status }}"
-                            data-search="{{ order.id }} {{ order.car.license_plate|lower }} {{ order.car.brand|lower }} {{ order.car.model|lower }} {{ order.client.first_name|lower }} {{ order.client.last_name|lower }} {{ order.client.phone|lower }}">
+                            data-search="{{ order.id }} {{ order.car.display_plate|lower }} {{ order.car.vin|default:''|lower }} {{ order.car.brand|lower }} {{ order.car.model|lower }} {{ order.client.first_name|lower }} {{ order.client.last_name|lower }} {{ order.client.phone|lower }}">
                             <td class="ps-3 d-none d-sm-table-cell">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="ozzy-part-accent" aria-hidden="true"></span>
@@ -256,8 +256,10 @@
                             <td>
                                 <div class="mb-1">
                                     <span class="ozzy-plate-chip">
-                                        <span class="ozzy-plate-chip-ua">UA</span>
-                                        <span class="px-2 py-0">{{ order.car.license_plate }}</span>
+                                        {% if order.car.license_plate %}
+                                            <span class="ozzy-plate-chip-ua">UA</span>
+                                        {% endif %}
+                                        <span class="px-2 py-0">{{ order.car.display_plate }}</span>
                                     </span>
                                 </div>
                                 <div class="small text-muted fw-medium">{{ order.car.brand }} {{ order.car.model }}</div>

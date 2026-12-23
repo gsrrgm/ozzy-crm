@@ -8,7 +8,7 @@ from django.conf import settings
 
 from directory.models import CarClass
 from .models import Car
-from .validators import validate_license_plate, validate_vin
+from .validators import is_no_plate_value, validate_license_plate, validate_vin
 
 UPPERCASE_BRANDS = {
     "BMW",
@@ -387,7 +387,7 @@ def _build_local_result(local_car: Car, matched_by: str) -> dict:
         "matched_by": matched_by,
         "source": "local_db",
         "source_label": "Локальна база СТО",
-        "license_plate": local_car.license_plate,
+        "license_plate": local_car.license_plate or "",
         "vin": local_car.vin or "",
         "car": {
             "brand": local_car.brand,
@@ -397,7 +397,7 @@ def _build_local_result(local_car: Car, matched_by: str) -> dict:
             "engine_volume": local_car.engine_volume or "",
             "color": local_car.color or "",
             "vin": local_car.vin or "",
-            "license_plate": local_car.license_plate,
+            "license_plate": local_car.license_plate or "",
         },
         "client": client_data,
     }
@@ -673,6 +673,10 @@ def _build_miss_result(
 
 def lookup_car_by_plate(raw_plate: str | None) -> dict:
     """Шукає дані автомобіля та власника за держномером: спершу в базі СТО, далі через зовнішній API."""
+    if is_no_plate_value(raw_plate):
+        from django.core.exceptions import ValidationError
+
+        raise ValidationError("Для авто без номера («БН») введіть VIN-код для пошуку.")
     plate = validate_license_plate(raw_plate)
 
     local_car = (

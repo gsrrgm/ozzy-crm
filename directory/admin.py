@@ -1,7 +1,8 @@
 from django.contrib import admin
 from .models import (
     Location, CarClass, BodyElement, 
-    OperationCategory, Operation, OperationModifier
+    OperationCategory, Operation, OperationModifier,
+    PaintProduct, MixingScheme,
 )
 
 @admin.register(Location)
@@ -63,3 +64,23 @@ class OperationAdmin(admin.ModelAdmin):
 class OperationModifierAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
     search_fields = ('name',)
+
+
+@admin.register(PaintProduct)
+class PaintProductAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'category', 'density_g_cm3', 'is_active')
+    list_filter = ('category', 'is_active')
+    search_fields = ('code', 'name')
+
+
+@admin.register(MixingScheme)
+class MixingSchemeAdmin(admin.ModelAdmin):
+    list_display = (
+        'name', 'base_product', 'base_parts',
+        'hardener', 'hardener_parts',
+        'reducer', 'reducer_parts',
+        'additive', 'additive_parts',
+        'is_active',
+    )
+    list_filter = ('is_active',)
+    search_fields = ('name', 'base_product__code', 'base_product__name')

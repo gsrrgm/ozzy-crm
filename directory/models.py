@@ -115,3 +115,97 @@ class Operation(models.Model):
     class Meta:
         verbose_name = "Операція"
         verbose_name_plural = "5. Операції"
+
+
+class PaintProduct(models.Model):
+    """Лакофарбовий матеріал або компонент (база, лак, ґрунт, затверджувач, розчинник, добавка)."""
+
+    CATEGORY_CHOICES = [
+        ("base", "База / Емаль"),
+        ("clearcoat", "Лак"),
+        ("primer", "Ґрунт / Наповнювач"),
+        ("hardener", "Затверджувач"),
+        ("reducer", "Розчинник / Розріджувач"),
+        ("additive", "Добавка"),
+    ]
+
+    code = models.CharField("Код / Артикул", max_length=40, unique=True)
+    name = models.CharField("Назва продукту", max_length=150)
+    category = models.CharField("Категорія", max_length=20, choices=CATEGORY_CHOICES)
+    density_g_cm3 = models.DecimalField(
+        "Густина (г/см³)",
+        max_digits=6,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        help_text="Порожнє значення або 0.000 означає, що густина не задана.",
+    )
+    is_active = models.BooleanField("Активний", default=True)
+
+    class Meta:
+        verbose_name = "ЛФМ продукт"
+        verbose_name_plural = "7. ЛФМ продукти"
+        ordering = ["category", "code"]
+
+    @property
+    def has_valid_density(self) -> bool:
+        return self.density_g_cm3 is not None and self.density_g_cm3 > 0
+
+    def save(self, *args, **kwargs):
+        if self.density_g_cm3 is not None and self.density_g_cm3 <= 0:
+            self.density_g_cm3 = None
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        density_txt = f"{self.density_g_cm3} г/см³" if self.has_valid_density else "густина не задана"
+        return f"{self.code} — {self.name} ({density_txt})"
+
+
+class MixingScheme(models.Model):
+    """Схема змішування компонентів ЛФМ із числовими об'ємними частками."""
+
+    name = models.CharField("Назва схеми", max_length=150, unique=True)
+    base_product = models.ForeignKey(
+        PaintProduct,
+        on_delete=models.CASCADE,
+        related_name="base_mixing_schemes",
+        verbose_name="База / Основний продукт",
+    )
+    hardener = models.ForeignKey(
+        PaintProduct,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="hardener_mixing_schemes",
+        verbose_name="Затверджувач",
+    )
+    reducer = models.ForeignKey(
+        PaintProduct,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reducer_mixing_schemes",
+        verbose_name="Розчинник / Розріджувач",
+    )
+    additive = models.ForeignKey(
+        PaintProduct,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="additive_mixing_schemes",
+        verbose_name="Опційна добавка",
+    )
+    base_parts = models.DecimalField("Частка основи", max_digits=7, decimal_places=2, default=100)
+    hardener_parts = models.DecimalField("Частка затверджувача", max_digits=7, decimal_places=2, default=0)
+    reducer_parts = models.DecimalField("Частка розчинника", max_digits=7, decimal_places=2, default=0)
+    additive_parts = models.DecimalField("Частка добавки", max_digits=7, decimal_places=2, default=0)
+    is_active = models.BooleanField("Активна", default=True)
+    notes = models.CharField("Примітка", max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = "Схема змішування"
+        verbose_name_plural = "8. Схеми змішування"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

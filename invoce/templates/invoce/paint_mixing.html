@@ -1,0 +1,863 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    .ozzy-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(28, 54, 90, 0.07);
+        overflow: hidden;
+    }
+
+    .ozzy-card-header {
+        background: #172d48;
+        color: #ffffff;
+        padding: 11px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ozzy-field-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #4f647d;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .ozzy-unit-switch {
+        display: inline-flex;
+        background: #edf4fa;
+        border: 1px solid #b7cce6;
+        border-radius: 9px;
+        padding: 2px;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .ozzy-unit-btn {
+        border: none;
+        background: transparent;
+        color: #193b64;
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-unit-btn.is-active {
+        background: #2855b8;
+        color: #ffffff;
+    }
+
+    .ozzy-amount-stepper {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid #b7cce6;
+        border-radius: 10px;
+        background: #ffffff;
+        overflow: hidden;
+        min-height: 46px;
+    }
+
+    .ozzy-amount-step-btn {
+        width: 48px;
+        flex-shrink: 0;
+        border: none;
+        background: #edf4fa;
+        color: #193b64;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ozzy-amount-step-btn:hover,
+    .ozzy-amount-step-btn:active {
+        background: #dce8f4;
+        color: #0574ca;
+    }
+
+    .ozzy-amount-input {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #172d48;
+        min-height: 44px;
+        border: none;
+        border-left: 1px solid #dce8f4;
+        border-right: 1px solid #dce8f4;
+        border-radius: 0;
+        box-shadow: none !important;
+        -moz-appearance: textfield;
+    }
+
+    .ozzy-amount-input::-webkit-outer-spin-button,
+    .ozzy-amount-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .ozzy-amount-unit-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        background: #f8fbff;
+        border-right: 1px solid #dce8f4;
+        color: #4f647d;
+        font-weight: 700;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .ozzy-comp-row {
+        background: #f8fbff;
+        border: 1px solid #dce8f4;
+        border-radius: 9px;
+        padding: 8px 10px;
+    }
+
+    .ozzy-comp-row .col-8 {
+        min-width: 0;
+    }
+
+    .ozzy-mix-controls .select2-container--bootstrap-5 {
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    .ozzy-mix-controls .select2-container--bootstrap-5 .select2-selection--single {
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0.28rem 2rem 0.28rem 0.65rem !important;
+        border-color: #d6e0ec !important;
+        border-radius: 8px !important;
+        font-size: 0.85rem !important;
+        color: #193b64 !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .ozzy-mix-controls .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: #193b64 !important;
+        font-weight: 500;
+        font-size: 0.85rem !important;
+        line-height: 1.25 !important;
+        padding-left: 0 !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ozzy-select-dropdown {
+        border: 1px solid #b7cce6 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 12px 32px rgba(23, 45, 72, 0.16) !important;
+        min-width: 240px !important;
+        overflow: hidden !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__options {
+        max-height: 340px !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option {
+        padding: 11px 14px !important;
+        font-size: 0.96rem !important;
+        line-height: 1.35 !important;
+        color: #193b64 !important;
+        border-bottom: 1px solid #f1f6fb;
+    }
+
+    .ozzy-select-dropdown .select2-results__option:last-child {
+        border-bottom: none;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--highlighted {
+        background-color: #edf4fa !important;
+        color: #0574ca !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--selected {
+        background-color: #2855b8 !important;
+        color: #ffffff !important;
+        font-weight: 600;
+    }
+
+    .ozzy-mix-table {
+        margin-bottom: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ozzy-mix-table thead th {
+        background: #f5f9fd;
+        color: #0574ca;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid #dce8f4;
+        padding: 9px 10px;
+        white-space: nowrap;
+    }
+
+    .ozzy-mix-table tbody td {
+        padding: 10px;
+        border-color: #e6eef7;
+        vertical-align: middle;
+        color: #193b64;
+        font-size: 0.9rem;
+    }
+
+    .ozzy-add-val {
+        font-weight: 700;
+        color: #0574ca;
+        white-space: nowrap;
+    }
+
+    .ozzy-base-val {
+        font-weight: 700;
+        color: #172d48;
+        white-space: nowrap;
+    }
+
+    .ozzy-primary-btn {
+        background: #2855b8;
+        border: 1px solid #1f4498;
+        color: #ffffff;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 10px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+    }
+
+    .ozzy-primary-btn:hover {
+        background: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-secondary-btn {
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        color: #193b64;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 10px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+    }
+
+    .ozzy-secondary-btn:hover {
+        background: #edf4fa;
+        color: #193b64;
+    }
+
+    .ozzy-ml-val {
+        font-weight: 600;
+        color: #365070;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ozzy-add-val,
+    .ozzy-base-val {
+        white-space: nowrap;
+    }
+
+    @media (max-width: 575.98px) {
+        .ozzy-select-dropdown {
+            min-width: min(92vw, 360px) !important;
+        }
+        .ozzy-select-dropdown .select2-results__option {
+            padding: 13px 16px !important;
+            font-size: 1.05rem !important;
+        }
+        .ozzy-mix-table thead th,
+        .ozzy-mix-table tbody td {
+            padding: 8px 6px;
+            font-size: 0.8rem;
+        }
+        .ozzy-ml-val {
+            font-size: 0.8rem;
+        }
+        .ozzy-actions-grid {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+    }
+</style>
+{% endblock head %}
+
+{% block content %}
+<div class="container py-2 py-sm-3" style="max-width: 980px;">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="fw-bold mb-0" style="color: #172d48;">Калькулятор ЛФМ</h4>
+        <a href="{% url 'invoce:invoce_list' %}" class="ozzy-secondary-btn py-1 px-3 d-none d-sm-inline-flex">
+            <i class="bi bi-arrow-left"></i> До нарядів
+        </a>
+    </div>
+
+    <div class="row g-3 align-items-start">
+        <!-- Блок параметрів -->
+        <div class="col-12 col-lg-5">
+            <div class="ozzy-card">
+                <div class="ozzy-card-header">
+                    <span class="fw-semibold small"><i class="bi bi-sliders me-1"></i> Налаштування суміші</span>
+                    <div class="ozzy-unit-switch" role="group" aria-label="Одиниця ваги/об'єму">
+                        <button type="button" class="ozzy-unit-btn is-active" id="mode-weight-btn">г</button>
+                        <button type="button" class="ozzy-unit-btn" id="mode-volume-btn">мл</button>
+                    </div>
+                </div>
+
+                <div class="p-3 d-flex flex-column gap-3 ozzy-mix-controls">
+                    <div>
+                        <label class="ozzy-field-label" for="scheme-select">Схема змішування</label>
+                        <select id="scheme-select" class="form-select">
+                            <option value="">— Обрати вручну —</option>
+                            {% for scheme in schemes %}
+                                <option value="{{ scheme.pk }}" {% if forloop.first %}selected{% endif %}>
+                                    {{ scheme.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="ozzy-field-label" for="target-amount-input" id="target-amount-label">
+                            Налито основи (г)
+                        </label>
+                        <div class="ozzy-amount-stepper">
+                            <button type="button"
+                                    id="target-minus-btn"
+                                    class="ozzy-amount-step-btn"
+                                    aria-label="Зменшити кількість основи"
+                                    title="Зменшити на 50">−</button>
+                            <input type="number"
+                                   id="target-amount-input"
+                                   class="form-control ozzy-amount-input text-center"
+                                   inputmode="decimal"
+                                   min="1"
+                                   step="any"
+                                   value="200">
+                            <span class="ozzy-amount-unit-badge" id="target-amount-unit">г</span>
+                            <button type="button"
+                                    id="target-plus-btn"
+                                    class="ozzy-amount-step-btn"
+                                    aria-label="Збільшити кількість основи"
+                                    title="Збільшити на 50">+</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <span class="ozzy-field-label mb-0" id="parts-section-label">Компоненти та пропорція (за вагою)</span>
+
+                        <div class="ozzy-comp-row">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-8">
+                                    <select id="base-product-select" class="form-select form-select-sm">
+                                        <option value="">— Основа —</option>
+                                        {% for p in base_products %}
+                                            <option value="{{ p.pk }}">{{ p.code }} — {{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <input type="number" id="base-parts-input" class="form-control form-control-sm text-center fw-semibold" min="0" step="0.1" value="100" inputmode="decimal" aria-label="Частка основи">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ozzy-comp-row">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-8">
+                                    <select id="hardener-product-select" class="form-select form-select-sm">
+                                        <option value="">— Затверджувач —</option>
+                                        {% for p in hardeners %}
+                                            <option value="{{ p.pk }}">{{ p.code }} — {{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <input type="number" id="hardener-parts-input" class="form-control form-control-sm text-center fw-semibold" min="0" step="0.1" value="50" inputmode="decimal" aria-label="Частка затверджувача">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ozzy-comp-row">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-8">
+                                    <select id="reducer-product-select" class="form-select form-select-sm">
+                                        <option value="">— Розчинник —</option>
+                                        {% for p in reducers %}
+                                            <option value="{{ p.pk }}">{{ p.code }} — {{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <input type="number" id="reducer-parts-input" class="form-control form-control-sm text-center fw-semibold" min="0" step="0.1" value="10" inputmode="decimal" aria-label="Частка розчинника">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ozzy-comp-row">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-8">
+                                    <select id="additive-product-select" class="form-select form-select-sm">
+                                        <option value="">— Добавка (опц.) —</option>
+                                        {% for p in additives %}
+                                            <option value="{{ p.pk }}">{{ p.code }} — {{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <input type="number" id="additive-parts-input" class="form-control form-control-sm text-center fw-semibold" min="0" step="0.1" value="0" inputmode="decimal" aria-label="Частка добавки">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Таблиця накопичувальних ваг від основи -->
+        <div class="col-12 col-lg-7">
+            <div class="ozzy-card">
+                <div class="ozzy-card-header">
+                    <span class="fw-semibold small"><i class="bi bi-speedometer2 me-1"></i> Ваги від основи</span>
+                </div>
+
+                <div class="p-3 d-flex flex-column gap-3">
+                    <div id="mix-error-alert" class="alert alert-warning py-2 px-3 mb-0 small fw-medium d-none" role="alert"></div>
+
+                    <div class="table-responsive border rounded">
+                        <table class="table align-middle ozzy-mix-table">
+                            <thead>
+                                <tr>
+                                    <th>Компонент</th>
+                                    <th class="text-end">Додати</th>
+                                    <th class="text-end" id="col-ml-header">мл</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mix-results-tbody">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4 small">
+                                        Вкажіть кількість основи для розрахунку.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div id="copy-feedback" class="small text-success fw-semibold opacity-0 text-center text-sm-start" style="transition: opacity 0.2s;">
+                            <i class="bi bi-check2-circle me-1"></i>Скопійовано
+                        </div>
+                        <div class="d-flex gap-2 ozzy-actions-grid">
+                            <button type="button" id="reset-mix-btn" class="ozzy-secondary-btn">
+                                <i class="bi bi-arrow-counterclockwise"></i> Скинути
+                            </button>
+                            <button type="button" id="copy-mix-btn" class="ozzy-primary-btn">
+                                <i class="bi bi-clipboard-check"></i> Копіювати
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex d-sm-none mt-3 mb-2">
+        <a href="{% url 'invoce:invoce_list' %}" class="ozzy-secondary-btn w-100">
+            <i class="bi bi-arrow-left"></i> До журналу нарядів
+        </a>
+    </div>
+</div>
+
+{{ schemes_payload|json_script:"mixing-schemes-data" }}
+{{ products_meta|json_script:"paint-products-meta" }}
+
+<script>
+(function () {
+    const schemesData = JSON.parse(document.getElementById("mixing-schemes-data").textContent || "[]");
+    const productsMeta = JSON.parse(document.getElementById("paint-products-meta").textContent || "{}");
+    const calcUrl = "{% url 'invoce:api_paint_mix_calculate' %}";
+
+    const schemeSelect = document.getElementById("scheme-select");
+    const modeWeightBtn = document.getElementById("mode-weight-btn");
+    const modeVolumeBtn = document.getElementById("mode-volume-btn");
+    const targetInput = document.getElementById("target-amount-input");
+    const targetMinusBtn = document.getElementById("target-minus-btn");
+    const targetPlusBtn = document.getElementById("target-plus-btn");
+    const targetLabel = document.getElementById("target-amount-label");
+    const targetUnit = document.getElementById("target-amount-unit");
+    const partsSectionLabel = document.getElementById("parts-section-label");
+
+    const roles = {
+        base: {
+            select: document.getElementById("base-product-select"),
+            parts: document.getElementById("base-parts-input"),
+        },
+        hardener: {
+            select: document.getElementById("hardener-product-select"),
+            parts: document.getElementById("hardener-parts-input"),
+        },
+        reducer: {
+            select: document.getElementById("reducer-product-select"),
+            parts: document.getElementById("reducer-parts-input"),
+        },
+        additive: {
+            select: document.getElementById("additive-product-select"),
+            parts: document.getElementById("additive-parts-input"),
+        },
+    };
+
+    const errorAlert = document.getElementById("mix-error-alert");
+    const tbody = document.getElementById("mix-results-tbody");
+    const colMlHeader = document.getElementById("col-ml-header");
+    const copyBtn = document.getElementById("copy-mix-btn");
+    const resetBtn = document.getElementById("reset-mix-btn");
+    const copyFeedback = document.getElementById("copy-feedback");
+
+    function syncSelectUI(selectEl) {
+        if (selectEl && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(selectEl).trigger("change.select2");
+        }
+    }
+
+    if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+        [
+            schemeSelect,
+            roles.base.select,
+            roles.hardener.select,
+            roles.reducer.select,
+            roles.additive.select,
+        ].forEach(selectEl => {
+            if (!selectEl) return;
+            const $select = window.jQuery(selectEl);
+            $select.select2({
+                theme: "bootstrap-5",
+                width: "100%",
+                minimumResultsForSearch: Infinity,
+                dropdownParent: window.jQuery(document.body),
+                dropdownCssClass: "ozzy-select-dropdown",
+            });
+            $select.on("select2:select", function () {
+                selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+        });
+    }
+
+    let currentMode = "weight";
+    let lastResult = null;
+    let calcTimer = null;
+    const volumeParts = { base: 100, hardener: 50, reducer: 10, additive: 0 };
+
+    function unitSuffix() {
+        return currentMode === "volume" ? "мл" : "г";
+    }
+
+    function formatRatioNum(val) {
+        const rounded = Math.round(val * 10) / 10;
+        return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function getDensity(productId) {
+        if (!productId || !productsMeta[String(productId)]) return null;
+        const d = parseFloat(productsMeta[String(productId)].density);
+        return Number.isFinite(d) && d > 0 ? d : null;
+    }
+
+    function syncDisplayedPartsFromVolume() {
+        const baseDensity = getDensity(roles.base.select.value);
+        Object.entries(roles).forEach(([role, cfg]) => {
+            const vPart = Number(volumeParts[role] || 0);
+            if (vPart <= 0 || !cfg.select.value) {
+                cfg.parts.value = "0";
+                return;
+            }
+            if (currentMode === "volume" || role === "base") {
+                cfg.parts.value = formatRatioNum(vPart);
+                return;
+            }
+            const compDensity = getDensity(cfg.select.value);
+            if (baseDensity && compDensity) {
+                cfg.parts.value = formatRatioNum(vPart * (compDensity / baseDensity));
+            } else {
+                cfg.parts.value = formatRatioNum(vPart);
+            }
+        });
+    }
+
+    function syncVolumeFromDisplayedInput(role) {
+        const cfg = roles[role];
+        const shown = parseFloat((cfg.parts.value || "0").replace(",", "."));
+        if (!Number.isFinite(shown) || shown <= 0) {
+            volumeParts[role] = 0;
+            return;
+        }
+        if (currentMode === "volume" || role === "base") {
+            volumeParts[role] = shown;
+            return;
+        }
+        const baseDensity = getDensity(roles.base.select.value);
+        const compDensity = getDensity(cfg.select.value);
+        if (baseDensity && compDensity) {
+            volumeParts[role] = shown * (baseDensity / compDensity);
+        } else {
+            volumeParts[role] = shown;
+        }
+    }
+
+    function updateModeUI() {
+        modeWeightBtn.classList.toggle("is-active", currentMode === "weight");
+        modeVolumeBtn.classList.toggle("is-active", currentMode === "volume");
+        const unit = unitSuffix();
+        targetUnit.textContent = unit;
+        targetLabel.textContent = `Налито основи (${unit})`;
+        if (partsSectionLabel) {
+            partsSectionLabel.textContent = currentMode === "weight"
+                ? "Компоненти та пропорція (за вагою)"
+                : "Компоненти та пропорція (за об'ємом)";
+        }
+        if (colMlHeader) {
+            colMlHeader.classList.toggle("d-none", currentMode !== "weight");
+        }
+    }
+
+    function applyScheme(schemeId) {
+        const scheme = schemesData.find(s => String(s.id) === String(schemeId));
+        if (!scheme) return;
+        roles.base.select.value = scheme.base_product_id ? String(scheme.base_product_id) : "";
+        roles.hardener.select.value = scheme.hardener_id ? String(scheme.hardener_id) : "";
+        roles.reducer.select.value = scheme.reducer_id ? String(scheme.reducer_id) : "";
+        roles.additive.select.value = scheme.additive_id ? String(scheme.additive_id) : "";
+        Object.values(roles).forEach(cfg => syncSelectUI(cfg.select));
+
+        volumeParts.base = parseFloat(scheme.base_parts || "100") || 100;
+        volumeParts.hardener = scheme.hardener_id ? (parseFloat(scheme.hardener_parts || "0") || 0) : 0;
+        volumeParts.reducer = scheme.reducer_id ? (parseFloat(scheme.reducer_parts || "0") || 0) : 0;
+        volumeParts.additive = scheme.additive_id ? (parseFloat(scheme.additive_parts || "0") || 0) : 0;
+
+        if (currentMode === "weight") {
+            roles.base.parts.value = scheme.weight_base_parts || "100";
+            roles.hardener.parts.value = scheme.hardener_id ? (scheme.weight_hardener_parts || "0") : "0";
+            roles.reducer.parts.value = scheme.reducer_id ? (scheme.weight_reducer_parts || "0") : "0";
+            roles.additive.parts.value = scheme.additive_id ? (scheme.weight_additive_parts || "0") : "0";
+        } else {
+            syncDisplayedPartsFromVolume();
+        }
+    }
+
+    function renderResult(result) {
+        lastResult = result;
+        errorAlert.classList.add("d-none");
+        errorAlert.textContent = "";
+
+        const unit = unitSuffix();
+
+        tbody.innerHTML = "";
+        result.rows.forEach((row, idx) => {
+            const tr = document.createElement("tr");
+
+            const tdComp = document.createElement("td");
+            const nameDiv = document.createElement("div");
+            nameDiv.className = "fw-semibold";
+            nameDiv.textContent = `${idx + 1}. ${row.code}`;
+            const subDiv = document.createElement("div");
+            subDiv.className = "small text-muted";
+            subDiv.textContent = row.name;
+            tdComp.append(nameDiv, subDiv);
+
+            const tdAdd = document.createElement("td");
+            tdAdd.className = "text-end";
+            if (currentMode === "volume") {
+                tdAdd.classList.add(row.already_poured ? "ozzy-base-val" : "ozzy-add-val");
+                tdAdd.textContent = `${row.cumulative_ml} ${unit}`;
+            } else if (row.already_poured) {
+                tdAdd.classList.add("ozzy-base-val");
+                tdAdd.textContent = `${row.grams} ${unit}`;
+            } else {
+                tdAdd.classList.add("ozzy-add-val");
+                tdAdd.textContent = `+${row.add_grams} ${unit}`;
+            }
+
+            tr.append(tdComp, tdAdd);
+            if (currentMode === "weight") {
+                const tdMl = document.createElement("td");
+                tdMl.className = "text-end ozzy-ml-val";
+                tdMl.textContent = `${row.ml} мл`;
+                tr.appendChild(tdMl);
+            }
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderError(msg) {
+        lastResult = null;
+        errorAlert.classList.remove("d-none");
+        errorAlert.textContent = msg;
+        const cols = currentMode === "weight" ? 3 : 2;
+        tbody.innerHTML = `<tr><td colspan="${cols}" class="text-center text-muted py-4 small">Перевірте вибрані компоненти та кількість.</td></tr>`;
+    }
+
+    async function runCalculate() {
+        const components = Object.entries(roles).map(([role, cfg]) => ({
+            role: role,
+            product_id: cfg.select.value ? Number(cfg.select.value) : null,
+            parts: cfg.parts.value || "0",
+        }));
+
+        try {
+            const resp = await fetch(calcUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}",
+                },
+                body: JSON.stringify({
+                    mode: currentMode,
+                    from_base: true,
+                    use_density: false,
+                    target_amount: targetInput.value,
+                    components: components,
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                renderError(data.error || "Не вдалося виконати розрахунок.");
+                return;
+            }
+            renderResult(data.result);
+        } catch (err) {
+            renderError("Помилка мережі при розрахунку.");
+        }
+    }
+
+    function scheduleCalculate() {
+        clearTimeout(calcTimer);
+        calcTimer = setTimeout(runCalculate, 120);
+    }
+
+    modeWeightBtn.addEventListener("click", () => {
+        if (currentMode === "weight") return;
+        currentMode = "weight";
+        updateModeUI();
+        syncDisplayedPartsFromVolume();
+        runCalculate();
+    });
+    modeVolumeBtn.addEventListener("click", () => {
+        if (currentMode === "volume") return;
+        currentMode = "volume";
+        updateModeUI();
+        syncDisplayedPartsFromVolume();
+        runCalculate();
+    });
+
+    schemeSelect.addEventListener("change", () => {
+        applyScheme(schemeSelect.value);
+        runCalculate();
+    });
+
+    const TARGET_STEP = 50;
+
+    function adjustTargetAmount(delta) {
+        const parsed = parseFloat(String(targetInput.value || "").replace(",", "."));
+        const base = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        const next = Math.max(1, Math.round((base + delta) * 10) / 10);
+        targetInput.value = Number.isInteger(next) ? String(next) : String(next);
+        scheduleCalculate();
+    }
+
+    targetInput.addEventListener("input", scheduleCalculate);
+    if (targetMinusBtn) {
+        targetMinusBtn.addEventListener("click", () => adjustTargetAmount(-TARGET_STEP));
+    }
+    if (targetPlusBtn) {
+        targetPlusBtn.addEventListener("click", () => adjustTargetAmount(TARGET_STEP));
+    }
+
+    Object.entries(roles).forEach(([role, cfg]) => {
+        cfg.select.addEventListener("change", () => {
+            if (cfg.select.value && Number(volumeParts[role] || 0) <= 0) {
+                volumeParts[role] = role === "base" ? 100 : 10;
+            } else if (!cfg.select.value) {
+                volumeParts[role] = 0;
+            }
+            syncDisplayedPartsFromVolume();
+            runCalculate();
+        });
+        cfg.parts.addEventListener("input", () => {
+            syncVolumeFromDisplayedInput(role);
+            scheduleCalculate();
+        });
+    });
+
+    copyBtn.addEventListener("click", async () => {
+        if (!lastResult) return;
+        const unit = unitSuffix();
+        const lines = [
+            `Склад суміші (${unit}):`,
+            ...lastResult.rows.map((r, i) => {
+                if (currentMode === "volume") {
+                    return `${i + 1}. ${r.code}: ${r.cumulative_ml} ${unit}`;
+                }
+                const dose = r.already_poured ? `${r.grams} ${unit}` : `+${r.add_grams} ${unit}`;
+                return `${i + 1}. ${r.code}: ${dose} (${r.ml} мл)`;
+            }),
+        ];
+        const text = lines.join("\n");
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (err) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+        }
+        copyFeedback.classList.remove("opacity-0");
+        setTimeout(() => copyFeedback.classList.add("opacity-0"), 2000);
+    });
+
+    resetBtn.addEventListener("click", () => {
+        currentMode = "weight";
+        targetInput.value = "200";
+        if (schemeSelect.options.length > 1) {
+            schemeSelect.selectedIndex = 1;
+            syncSelectUI(schemeSelect);
+            applyScheme(schemeSelect.value);
+        }
+        updateModeUI();
+        runCalculate();
+    });
+
+    if (schemeSelect.value) {
+        applyScheme(schemeSelect.value);
+    }
+    updateModeUI();
+    runCalculate();
+})();
+</script>
+{% endblock content %}

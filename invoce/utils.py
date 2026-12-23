@@ -26,12 +26,6 @@ def _parse_order_payload(post_data, is_edit=False):
     if is_edit and not phone:
         errors["phone"] = ["Вкажіть номер телефону клієнта."]
 
-    license_plate = normalize_license_plate(post_data.get("license_plate"))
-    try:
-        license_plate = validate_license_plate(license_plate)
-    except ValidationError as exc:
-        errors["license_plate"] = exc.messages
-
     raw_vin = normalize_vin(post_data.get("vin"))
     vin = None
     if raw_vin:
@@ -39,6 +33,13 @@ def _parse_order_payload(post_data, is_edit=False):
             vin = validate_vin(raw_vin)
         except ValidationError as exc:
             errors["vin"] = exc.messages
+
+    raw_plate = post_data.get("license_plate")
+    license_plate = None
+    try:
+        license_plate = validate_license_plate(raw_plate, allow_no_plate=bool(raw_vin))
+    except ValidationError as exc:
+        errors["license_plate"] = exc.messages
 
     raw_year = (post_data.get("year") or "").strip()
     year = None
@@ -100,34 +101,104 @@ def create_order_with_client_and_car(post_data):
             },
         )
 
-        car_defaults = {
-            "brand": payload["brand"],
-            "model": payload["model"],
-            "owner": client,
-            "car_class": payload["car_class_obj"],
-        }
-        if payload["year"] is not None:
-            car_defaults["year"] = payload["year"]
-        if payload["engine_volume"]:
-            car_defaults["engine_volume"] = payload["engine_volume"]
-        if payload["color"]:
-            car_defaults["color"] = payload["color"]
-        if payload["vin"]:
-            conflict = (
-                Car.objects.filter(vin=payload["vin"])
-                .exclude(license_plate=payload["license_plate"])
-                .first()
-            )
-            if conflict is not None:
-                raise ValidationError(
-                    {"vin": [f"Цей VIN-код уже закріплений за авто {conflict.license_plate}."]}
-                )
-            car_defaults["vin"] = payload["vin"]
-
-        car, _ = Car.objects.update_or_create(
-            license_plate=payload["license_plate"],
-            defaults=car_defaults,
+        car_by_vin = Car.objects.filter(vin=payload["vin"]).first() if payload["vin"] else None
+        car_by_plate = (
+            Car.objects.filter(license_plate=payload["license_plate"]).first()
+            if payload["license_plate"]
+            else None
         )
+
+        if car_by_vin is not None:
+            if car_by_plate is not None and car_by_plate.pk != car_by_vin.pk:
+                raise ValidationError(
+                    {
+                        "license_plate": [
+                            f"Держномер {payload['license_plate']} уже закріплений за іншим авто "
+                            f"({car_by_plate.brand} {car_by_plate.model})."
+                        ]
+                    }
+                )
+            car = car_by_vin
+            updated_fields = []
+            if payload["license_plate"] and not car.license_plate:
+                car.license_plate = payload["license_plate"]
+                updated_fields.append("license_plate")
+            if payload["brand"] and not car.brand:
+                car.brand = payload["brand"]
+                updated_fields.append("brand")
+            if payload["model"] and not car.model:
+                car.model = payload["model"]
+                updated_fields.append("model")
+            if payload["year"] is not None and car.year is None:
+                car.year = payload["year"]
+                updated_fields.append("year")
+            if payload["engine_volume"] and not car.engine_volume:
+                car.engine_volume = payload["engine_volume"]
+                updated_fields.append("engine_volume")
+            if payload["color"] and not car.color:
+                car.color = payload["color"]
+                updated_fields.append("color")
+            if payload["car_class_obj"] is not None and car.car_class_id is None:
+                car.car_class = payload["car_class_obj"]
+                updated_fields.append("car_class")
+            if updated_fields:
+                car.save(update_fields=updated_fields)
+        elif car_by_plate is not None:
+            if payload["vin"] and car_by_plate.vin and car_by_plate.vin != payload["vin"]:
+                raise ValidationError(
+                    {
+                        "license_plate": [
+                            f"Держномер {payload['license_plate']} уже закріплений за авто "
+                            f"з іншим VIN ({car_by_plate.vin}). Для авто без номера вкажіть «БН»."
+                        ]
+                    }
+                )
+            if (
+                payload["vin"]
+                and not car_by_plate.vin
+                and car_by_plate.brand
+                and payload["brand"]
+                and car_by_plate.brand.strip().lower() != payload["brand"].strip().lower()
+            ):
+                raise ValidationError(
+                    {
+                        "license_plate": [
+                            f"Держномер {payload['license_plate']} уже закріплений за іншим авто "
+                            f"({car_by_plate.brand} {car_by_plate.model}). Для авто без номера вкажіть «БН»."
+                        ]
+                    }
+                )
+            car = car_by_plate
+            updated_fields = []
+            if payload["vin"] and not car.vin:
+                car.vin = payload["vin"]
+                updated_fields.append("vin")
+            if payload["year"] is not None and car.year is None:
+                car.year = payload["year"]
+                updated_fields.append("year")
+            if payload["engine_volume"] and not car.engine_volume:
+                car.engine_volume = payload["engine_volume"]
+                updated_fields.append("engine_volume")
+            if payload["color"] and not car.color:
+                car.color = payload["color"]
+                updated_fields.append("color")
+            if payload["car_class_obj"] is not None and car.car_class_id is None:
+                car.car_class = payload["car_class_obj"]
+                updated_fields.append("car_class")
+            if updated_fields:
+                car.save(update_fields=updated_fields)
+        else:
+            car = Car.objects.create(
+                license_plate=payload["license_plate"],
+                vin=payload["vin"],
+                brand=payload["brand"],
+                model=payload["model"],
+                year=payload["year"],
+                engine_volume=payload["engine_volume"],
+                color=payload["color"],
+                car_class=payload["car_class_obj"],
+                owner=client,
+            )
 
         order = Order.objects.create(
             client=client,
@@ -157,15 +228,16 @@ def update_order_with_client_and_car(order, post_data):
                 f"{phone_conflict.first_name} {phone_conflict.last_name}."
             ]
 
-        plate_conflict = (
-            Car.objects.filter(license_plate=payload["license_plate"])
-            .exclude(pk=order.car_id)
-            .first()
-        )
-        if plate_conflict is not None:
-            errors["license_plate"] = [
-                f"Держномер {payload['license_plate']} уже закріплений за іншим авто."
-            ]
+        if payload["license_plate"]:
+            plate_conflict = (
+                Car.objects.filter(license_plate=payload["license_plate"])
+                .exclude(pk=order.car_id)
+                .first()
+            )
+            if plate_conflict is not None:
+                errors["license_plate"] = [
+                    f"Держномер {payload['license_plate']} уже закріплений за іншим авто."
+                ]
 
         if payload["vin"]:
             vin_conflict = (
@@ -175,7 +247,7 @@ def update_order_with_client_and_car(order, post_data):
             )
             if vin_conflict is not None:
                 errors["vin"] = [
-                    f"Цей VIN-код уже закріплений за авто {vin_conflict.license_plate}."
+                    f"Цей VIN-код уже закріплений за авто {vin_conflict.display_plate}."
                 ]
 
         if errors:

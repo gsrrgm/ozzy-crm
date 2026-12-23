@@ -7,6 +7,8 @@ from directory.models import (
     OperationModifier,
 )  # Імпортуємо тільки необхідне з довідників
 from .validators import (
+    NO_PLATE_LABEL,
+    is_no_plate_value,
     normalize_license_plate,
     normalize_vin,
     validate_license_plate,
@@ -32,6 +34,8 @@ class Car(models.Model):
         "Держ. номер",
         max_length=15,
         unique=True,
+        blank=True,
+        null=True,
         validators=[validate_license_plate],
     )
     vin = models.CharField(
@@ -70,15 +74,28 @@ class Car(models.Model):
         verbose_name = "Автомобіль"
         verbose_name_plural = "Автомобілі"
 
+    @property
+    def display_plate(self) -> str:
+        return self.license_plate or NO_PLATE_LABEL
+
     def clean(self):
         super().clean()
-        if self.license_plate:
-            self.license_plate = normalize_license_plate(self.license_plate)
         self.vin = normalize_vin(self.vin) or None
+        if not self.license_plate or is_no_plate_value(self.license_plate):
+            self.license_plate = None
+        else:
+            self.license_plate = normalize_license_plate(self.license_plate)
+
+        if not self.license_plate and not self.vin:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError(
+                {"license_plate": "Вкажіть держномер авто або VIN-код (для авто «БН»)."}
+            )
 
     def __str__(self):
         owner_name = self.owner.last_name if self.owner else "Без власника"
-        return f"{self.license_plate} | {self.brand} {self.model} ({owner_name})"
+        return f"{self.display_plate} | {self.brand} {self.model} ({owner_name})"
 
 
 class Order(models.Model):
@@ -123,7 +140,7 @@ class Order(models.Model):
         verbose_name_plural = "Наряди-замовлення"
 
     def __str__(self):
-        return f"Наряд #{self.pk} [{self.car.license_plate}]"
+        return f"Наряд #{self.pk} [{self.car.display_plate}]"
 
 
 # А ось окрема модель для збереження робіт, прив'язаних до цього наряду:

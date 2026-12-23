@@ -44,6 +44,7 @@
             {% if user.is_authenticated %}
               <a class="nav-link" href="{% url 'invoce:invoce_list' %}">Журнал нарядів</a>
               <a class="nav-link" href="{% url 'invoce:invoce_create' %}">Новий наряд</a>
+              <a class="nav-link" href="{% url 'invoce:paint_mixing' %}">Калькулятор ЛФМ</a>
               {% if user.is_staff %}
                 <a class="nav-link" href="{% url 'admin:index' %}">Адмін панель</a>
               {% endif %}

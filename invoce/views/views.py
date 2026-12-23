@@ -12,15 +12,18 @@ from directory.models import (
     BodyElement,
     CarClass,
     Location,
+    MixingScheme,
     Operation,
     OperationCategory,
     OperationModifier,
+    PaintProduct,
 )
 from invoce.models import Order, OrderOperation
 
 from finance.models import MatrixPrice
 from finance.utils import calculate_order_jobs
 from invoce.lookup import lookup_car
+from invoce.paint_mixing import calculate_paint_mix, compute_weight_parts_for_scheme
 from invoce.utils import create_order_with_client_and_car, update_order_with_client_and_car
 
 
@@ -88,7 +91,7 @@ def invoce_edit(request, pk):
             "last_name": order.client.last_name,
             "phone": order.client.phone,
             "vin": order.car.vin or "",
-            "license_plate": order.car.license_plate,
+            "license_plate": order.car.license_plate or "БН",
             "brand": order.car.brand,
             "model": order.car.model,
             "car_class": str(order.car.car_class_id) if order.car.car_class_id else "",
@@ -448,3 +451,118 @@ def order_constructor_view(request, pk):
         "existing_items": existing_items,
     }
     return render(request, "invoce/order_constructor.html", context)
+
+
+@login_required
+def paint_mixing_view(request):
+    """Калькулятор змішування лакофарбових матеріалів (мл / г та режим від основи)."""
+    products = list(PaintProduct.objects.filter(is_active=True).order_by("category", "code"))
+    schemes = list(
+        MixingScheme.objects.filter(is_active=True)
+        .select_related("base_product", "hardener", "reducer", "additive")
+        .order_by("name")
+    )
+
+    base_products = [p for p in products if p.category in {"base", "clearcoat", "primer"}]
+    hardeners = [p for p in products if p.category == "hardener"]
+    reducers = [p for p in products if p.category == "reducer"]
+    additives = [p for p in products if p.category == "additive"]
+
+    schemes_payload = []
+    for s in schemes:
+        w_parts = compute_weight_parts_for_scheme(s)
+        schemes_payload.append(
+            {
+                "id": s.pk,
+                "name": s.name,
+                "notes": s.notes,
+                "base_product_id": s.base_product_id,
+                "hardener_id": s.hardener_id,
+                "reducer_id": s.reducer_id,
+                "additive_id": s.additive_id,
+                "base_parts": str(s.base_parts),
+                "hardener_parts": str(s.hardener_parts),
+                "reducer_parts": str(s.reducer_parts),
+                "additive_parts": str(s.additive_parts),
+                "weight_base_parts": w_parts["base_parts"],
+                "weight_hardener_parts": w_parts["hardener_parts"],
+                "weight_reducer_parts": w_parts["reducer_parts"],
+                "weight_additive_parts": w_parts["additive_parts"],
+            }
+        )
+
+    products_meta = {
+        str(p.pk): {
+            "density": str(p.density_g_cm3) if p.has_valid_density else None,
+        }
+        for p in products
+    }
+
+    context = {
+        "base_products": base_products,
+        "hardeners": hardeners,
+        "reducers": reducers,
+        "additives": additives,
+        "schemes": schemes,
+        "schemes_payload": schemes_payload,
+        "products_meta": products_meta,
+    }
+    return render(request, "invoce/paint_mixing.html", context)
+
+
+def api_paint_mix_calculate(request):
+    """JSON API для розрахунку рецептури змішування ЛФМ."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Потрібна авторизація"}, status=401)
+    if request.method != "POST":
+        return JsonResponse({"error": "Дозволено лише POST-запити"}, status=405)
+
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"status": "error", "error": "Некоректний формат JSON."}, status=400)
+
+    mode = data.get("mode") or "weight"
+    from_base = bool(data.get("from_base"))
+    use_density = bool(data.get("use_density", True))
+    target_amount = data.get("target_amount")
+
+    raw_components = data.get("components")
+    if not isinstance(raw_components, list):
+        return JsonResponse({"status": "error", "error": "Некоректний список компонентів."}, status=400)
+
+    product_ids = set()
+    for comp in raw_components:
+        if isinstance(comp, dict) and comp.get("product_id") not in (None, ""):
+            try:
+                product_ids.add(int(comp["product_id"]))
+            except (TypeError, ValueError):
+                return JsonResponse({"status": "error", "error": "Некоректний ID продукту."}, status=400)
+
+    products_map = PaintProduct.objects.in_bulk(product_ids) if product_ids else {}
+    resolved_components = []
+    for comp in raw_components:
+        if not isinstance(comp, dict):
+            continue
+        raw_pid = comp.get("product_id")
+        pid = int(raw_pid) if raw_pid not in (None, "") else None
+        resolved_components.append(
+            {
+                "role": comp.get("role") or "base",
+                "product": products_map.get(pid) if pid is not None else None,
+                "parts": comp.get("parts", 0),
+            }
+        )
+
+    try:
+        result = calculate_paint_mix(
+            mode=mode,
+            target_amount=target_amount,
+            components=resolved_components,
+            from_base=from_base,
+            use_density=use_density,
+        )
+    except ValidationError as exc:
+        return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse({"status": "success", "result": result})

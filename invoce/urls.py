@@ -16,4 +16,6 @@ urlpatterns = [
     # URL для AJAX/JSON збереження робіт і деталей
     path('order/<int:pk>/api/add-works/', views.api_add_works_to_order, name='api_add_works'),
     path('order/<int:pk>/constructor/', views.order_constructor_view, name='order_constructor'),
+    path('paint-mixing/', views.paint_mixing_view, name='paint_mixing'),
+    path('api/paint-mixing/calculate/', views.api_paint_mix_calculate, name='api_paint_mix_calculate'),
 ]

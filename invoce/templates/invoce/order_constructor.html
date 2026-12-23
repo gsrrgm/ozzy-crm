@@ -1157,11 +1157,13 @@
     }
 
     function updateGroupPartCount(groupEl) {
-        const countBadge = groupEl.querySelector('.ozzy-group-count-pill');
         const rows = Array.from(groupEl.querySelectorAll('.ozzy-preview-job-row'));
-        if (countBadge) {
-            countBadge.textContent = `Деталей: ${rows.length}`;
-        }
+        rows.forEach((row, idx) => {
+            const numEl = row.querySelector('.ozzy-part-num');
+            if (numEl) {
+                numEl.textContent = `${idx + 1}.`;
+            }
+        });
         const subtotalEl = groupEl.querySelector('.ozzy-group-subtotal');
         if (subtotalEl) {
             const sum = rows.reduce((acc, r) => acc + parseIntPrice(r.querySelector('.row-price')?.value), 0);
@@ -1277,11 +1279,6 @@
         workStrong.textContent = workName;
         titleWrap.appendChild(workStrong);
 
-        const countBadge = document.createElement('span');
-        countBadge.className = 'ozzy-group-count-pill';
-        countBadge.textContent = 'Деталей: 0';
-        titleWrap.appendChild(countBadge);
-
         const removeGroupBtn = document.createElement('button');
         removeGroupBtn.type = 'button';
         removeGroupBtn.className = 'btn btn-outline-danger btn-sm border-0 py-0 px-2';
@@ -1371,6 +1368,9 @@
 
         const partLabel = document.createElement('span');
         partLabel.className = 'ozzy-preview-part-title';
+        const partNum = document.createElement('span');
+        partNum.className = 'ozzy-part-num text-muted fw-semibold small me-1';
+        partLabel.appendChild(partNum);
         const partStrong = document.createElement('strong');
         partStrong.textContent = partName;
         partLabel.appendChild(partStrong);

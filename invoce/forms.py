@@ -27,10 +27,12 @@ class CarForm(forms.ModelForm):
 
     def clean_license_plate(self):
         raw_plate = self.cleaned_data.get("license_plate", "")
-        plate = validate_license_plate(raw_plate)
-        if Car.objects.filter(license_plate=plate).exclude(pk=self.instance.pk).exists():
+        raw_vin = self.data.get("vin") if hasattr(self, "data") else self.cleaned_data.get("vin", "")
+        allow_no_plate = bool(normalize_vin(raw_vin))
+        plate = validate_license_plate(raw_plate, allow_no_plate=allow_no_plate)
+        if plate and Car.objects.filter(license_plate=plate).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Авто з таким держномером вже є в базі.")
-        return normalize_license_plate(plate)
+        return plate
 
     def clean_vin(self):
         raw_vin = self.cleaned_data.get("vin", "")

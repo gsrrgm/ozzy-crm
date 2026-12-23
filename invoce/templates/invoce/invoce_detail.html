@@ -365,9 +365,11 @@
                         </div>
 
                         <div class="d-inline-flex align-items-stretch border border-dark rounded-1 overflow-hidden mb-3 bg-white shadow-sm">
-                            <span class="px-1 d-flex align-items-center fw-bold text-white" style="background: #2855b8; font-size: 0.65rem;">UA</span>
+                            {% if order.car.license_plate %}
+                                <span class="px-1 d-flex align-items-center fw-bold text-white" style="background: #2855b8; font-size: 0.65rem;">UA</span>
+                            {% endif %}
                             <span class="px-2 py-1 font-monospace fw-bold text-uppercase text-dark" style="letter-spacing: 0.08em;">
-                                {{ order.car.license_plate }}
+                                {{ order.car.display_plate }}
                             </span>
                         </div>
 
@@ -448,7 +450,6 @@
                                         <span class="ozzy-part-accent" aria-hidden="true"></span>
                                         <span class="text-muted fw-semibold small">{{ forloop.counter }}.</span>
                                         <strong>{{ group.operation.name }}</strong>
-                                        <span class="ozzy-count-pill">Деталей: {{ group.jobs|length }}</span>
                                     </div>
                                     <span class="ozzy-group-subtotal">{{ group.subtotal }} грн</span>
                                 </div>
@@ -457,7 +458,7 @@
                                     {% for item in group.jobs %}
                                         <div class="ozzy-detail-job-row">
                                             <span class="ozzy-job-name">
-                                                {{ item.job.body_element.name }}{% if item.job.location %} — <span class="ozzy-job-location">{{ item.job.location.name }}</span>{% endif %}
+                                                <span class="text-muted fw-semibold small me-1">{{ forloop.counter }}.</span>{{ item.job.body_element.name }}{% if item.job.location %} — <span class="ozzy-job-location">{{ item.job.location.name }}</span>{% endif %}
                                             </span>
                                             <span class="ozzy-job-price flex-shrink-0">{{ item.price }} грн</span>
                                         </div>
