@@ -18,4 +18,12 @@ urlpatterns = [
     path('order/<int:pk>/constructor/', views.order_constructor_view, name='order_constructor'),
     path('paint-mixing/', views.paint_mixing_view, name='paint_mixing'),
     path('api/paint-mixing/calculate/', views.api_paint_mix_calculate, name='api_paint_mix_calculate'),
+    path('materials-calculator/', views.material_calculator_view, name='material_calculator'),
+    path('order/<int:pk>/materials/', views.material_calculator_view, name='order_material_calculator'),
+    path('order/<int:pk>/api/materials/save/', views.api_save_order_materials, name='api_save_order_materials'),
+    path('order/<int:pk>/api/materials/write-off/', views.api_write_off_order_materials, name='api_write_off_order_materials'),
+    path('api/materials/recipe/expand/', views.api_expand_material_recipe, name='api_expand_material_recipe'),
+    path('api/materials/templates/save/', views.api_save_material_template, name='api_save_material_template'),
+    path('api/materials/templates/<int:template_id>/apply/', views.api_apply_material_template, name='api_apply_material_template'),
+    path('api/materials/templates/<int:template_id>/delete/', views.api_delete_material_template, name='api_delete_material_template'),
 ]

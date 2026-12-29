@@ -1,0 +1,1456 @@
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block head %}
+<style>
+    .ozzy-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(28, 54, 90, 0.07);
+        overflow: hidden;
+    }
+
+    .ozzy-card-header {
+        background: #172d48;
+        color: #ffffff;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .ozzy-badge-blue {
+        display: inline-flex;
+        align-items: center;
+        background: #2855b8;
+        border: 1px solid #5079d2;
+        color: #ffffff;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 3px 9px;
+        line-height: 1.2;
+    }
+
+    .ozzy-primary-btn {
+        background: #2855b8;
+        border: 1px solid #1f4498;
+        color: #ffffff;
+        border-radius: 9px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 8px 15px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-shadow: 0 3px 10px rgba(40, 85, 184, 0.2);
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-primary-btn:hover {
+        background: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-secondary-btn {
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        color: #193b64;
+        border-radius: 9px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 7px 12px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-secondary-btn:hover {
+        background: #edf4fa;
+        color: #193b64;
+    }
+
+    /* KPI картки складу */
+    .ozzy-kpi-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 11px;
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4px;
+        text-align: left;
+        width: 100%;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    button.ozzy-kpi-card {
+        cursor: pointer;
+    }
+
+    button.ozzy-kpi-card:hover {
+        border-color: #3b6fd4;
+        box-shadow: 0 4px 12px rgba(40, 85, 184, 0.1);
+    }
+
+    .ozzy-kpi-card.is-active {
+        background: #edf4fa;
+        border-color: #2855b8;
+        box-shadow: 0 0 0 2px rgba(40, 85, 184, 0.15);
+    }
+
+    .ozzy-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #4f647d;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .ozzy-kpi-value {
+        font-size: 1.28rem;
+        font-weight: 800;
+        color: #172d48;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+    }
+
+    /* Стрічка категорій */
+    .ozzy-cat-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 12px 16px;
+        background: #f8fbff;
+        border-bottom: 1px solid #dce8f4;
+    }
+
+    .ozzy-cat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        border: 1px solid #c5d6ea;
+        background: #ffffff;
+        color: #193b64;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.14s ease;
+    }
+
+    .ozzy-cat-chip:hover {
+        border-color: #2855b8;
+        background: #edf4fa;
+    }
+
+    .ozzy-cat-chip.is-active {
+        background: #2855b8;
+        border-color: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-cat-count {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #edf4fa;
+        color: #193b64;
+    }
+
+    .ozzy-cat-chip.is-active .ozzy-cat-count {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+    }
+
+    /* Фільтри та мобільні Select2 */
+    .ozzy-filter-bar {
+        background: #edf4fa;
+        border-bottom: 1px solid #dce8f4;
+        padding: 12px 16px;
+    }
+
+    .ozzy-filter-bar .form-control,
+    .ozzy-filter-bar .input-group-text,
+    .ozzy-filter-bar .form-select {
+        border-color: #d6e0ec;
+        min-height: 38px;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 {
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 .select2-selection--single,
+    #materialModal .select2-container--bootstrap-5 .select2-selection--single,
+    #categoryModal .select2-container--bootstrap-5 .select2-selection--single {
+        min-height: 38px !important;
+        height: 38px !important;
+        padding: 0.3rem 2rem 0.3rem 0.7rem !important;
+        border-color: #d6e0ec !important;
+        border-radius: 8px !important;
+        font-size: 0.86rem !important;
+        color: #193b64 !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered,
+    #materialModal .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered,
+    #categoryModal .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: #193b64 !important;
+        font-weight: 500;
+        font-size: 0.86rem !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding-left: 0 !important;
+    }
+
+    .ozzy-select-dropdown {
+        border: 1px solid #b7cce6 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 12px 32px rgba(23, 45, 72, 0.16) !important;
+        min-width: 240px !important;
+        overflow: hidden !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__options {
+        max-height: 340px !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option {
+        padding: 11px 14px !important;
+        font-size: 0.95rem !important;
+        line-height: 1.35 !important;
+        color: #193b64 !important;
+        border-bottom: 1px solid #f1f6fb;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--highlighted {
+        background-color: #edf4fa !important;
+        color: #0574ca !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--selected {
+        background-color: #2855b8 !important;
+        color: #ffffff !important;
+        font-weight: 600;
+    }
+
+    /* Таблиця (Desktop) */
+    .ozzy-list-table {
+        margin-bottom: 0;
+        font-size: 0.88rem;
+        color: #193b64;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ozzy-list-table thead th {
+        background: #f5f9fd;
+        color: #0574ca;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid #dce8f4;
+        padding: 10px 12px;
+        white-space: nowrap;
+    }
+
+    .ozzy-list-table tbody td {
+        padding: 10px 12px;
+        border-color: #e6eef7;
+        vertical-align: middle;
+    }
+
+    .ozzy-list-table tbody tr:hover {
+        background-color: #f8fbff;
+    }
+
+    .ozzy-article-chip {
+        display: inline-block;
+        font-family: var(--bs-font-monospace);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #193b64;
+        background: #edf4fa;
+        border: 1px solid #d0e0f0;
+        border-radius: 5px;
+        padding: 1px 6px;
+    }
+
+    .ozzy-meta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #f1f6fb;
+        color: #365070;
+        border: 1px solid #dce8f4;
+    }
+
+    .ozzy-stock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .ozzy-stock-badge.status-ok {
+        background: #e6f6ec;
+        color: #146c43;
+        border: 1px solid #badbcc;
+    }
+
+    .ozzy-stock-badge.status-low {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffe69c;
+    }
+
+    .ozzy-stock-badge.status-out {
+        background: #f8d7da;
+        color: #842029;
+        border: 1px solid #f1aeb5;
+    }
+
+    /* Степпер кількості на складі */
+    .ozzy-qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #b7cce6;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
+        height: 34px;
+    }
+
+    .ozzy-qty-btn {
+        width: 32px;
+        height: 100%;
+        border: none;
+        background: #edf4fa;
+        color: #193b64;
+        font-weight: 700;
+        font-size: 1rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background-color 0.12s ease;
+    }
+
+    .ozzy-qty-btn:hover:not(:disabled) {
+        background: #dce8f4;
+        color: #0574ca;
+    }
+
+    .ozzy-qty-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .ozzy-qty-readout {
+        min-width: 72px;
+        padding: 0 8px;
+        text-align: center;
+        font-weight: 800;
+        font-size: 0.88rem;
+        color: #172d48;
+        border-left: 1px solid #dce8f4;
+        border-right: 1px solid #dce8f4;
+        white-space: nowrap;
+    }
+
+    .ozzy-icon-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 7px;
+        border: 1px solid #c5d6ea;
+        background: #ffffff;
+        color: #193b64;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.12s ease;
+    }
+
+    .ozzy-icon-btn:hover {
+        background: #edf4fa;
+        border-color: #2855b8;
+        color: #2855b8;
+    }
+
+    .ozzy-icon-btn.is-danger:hover {
+        background: #fff1f2;
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    /* Мобільні картки */
+    .ozzy-mat-card {
+        border: 1px solid #dce8f4;
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 12px;
+        box-shadow: 0 2px 8px rgba(23, 45, 72, 0.04);
+    }
+
+    .ozzy-mat-card .ozzy-qty-stepper {
+        height: 40px;
+    }
+
+    .ozzy-mat-card .ozzy-qty-btn {
+        width: 40px;
+        font-size: 1.1rem;
+    }
+
+    .ozzy-mat-card .ozzy-qty-readout {
+        min-width: 80px;
+        font-size: 0.94rem;
+    }
+
+    @media (max-width: 767.98px) {
+        .ozzy-cat-strip {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 10px 12px;
+        }
+        .ozzy-cat-strip::-webkit-scrollbar {
+            display: none;
+        }
+        .ozzy-filter-bar {
+            padding: 10px 12px;
+        }
+        .ozzy-kpi-value {
+            font-size: 1.12rem;
+        }
+        .ozzy-select-dropdown {
+            min-width: min(92vw, 360px) !important;
+        }
+        .ozzy-select-dropdown .select2-results__option {
+            padding: 13px 16px !important;
+            font-size: 1.04rem !important;
+        }
+    }
+</style>
+{% endblock head %}
+
+{% block content %}
+<div class="container py-2 py-md-3" style="max-width: 1240px;">
+    <!-- Заголовок та дії -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color: #172d48;">Склад матеріалів</h4>
+            <div class="small text-muted">Залишки, категорії, бренди та контроль мінімального ліміту</div>
+        </div>
+        <div class="d-none d-md-flex align-items-center gap-2">
+            <button type="button" class="ozzy-secondary-btn" data-bs-toggle="modal" data-bs-target="#categoryModal">
+                <i class="bi bi-folder-plus"></i> Категорія
+            </button>
+            <button type="button" class="ozzy-secondary-btn" data-bs-toggle="modal" data-bs-target="#brandModal">
+                <i class="bi bi-tag"></i> Бренд
+            </button>
+            <button type="button" class="ozzy-primary-btn" id="open-add-material-btn">
+                <i class="bi bi-plus-lg"></i> Додати матеріал
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI панель -->
+    <div class="row row-cols-2 row-cols-lg-4 g-2 g-sm-3 mb-3">
+        <div class="col">
+            <button type="button"
+                    class="ozzy-kpi-card {% if not stock_filter %}is-active{% endif %}"
+                    data-stock-quick="">
+                <span class="ozzy-kpi-label">Всього позицій</span>
+                <span class="ozzy-kpi-value" id="kpi-total-count">{{ summary.total_count }}</span>
+            </button>
+        </div>
+        <div class="col">
+            <button type="button"
+                    class="ozzy-kpi-card {% if stock_filter == 'low' %}is-active{% endif %}"
+                    data-stock-quick="low">
+                <span class="ozzy-kpi-label text-warning-emphasis">Мін. залишок</span>
+                <span class="ozzy-kpi-value text-warning-emphasis" id="kpi-low-count">{{ summary.low_stock_count }}</span>
+            </button>
+        </div>
+        <div class="col">
+            <button type="button"
+                    class="ozzy-kpi-card {% if stock_filter == 'out' %}is-active{% endif %}"
+                    data-stock-quick="out">
+                <span class="ozzy-kpi-label text-danger">Закінчились (0)</span>
+                <span class="ozzy-kpi-value text-danger" id="kpi-out-count">{{ summary.out_of_stock_count }}</span>
+            </button>
+        </div>
+        <div class="col">
+            <div class="ozzy-kpi-card">
+                <span class="ozzy-kpi-label">Вартість складу</span>
+                <span class="ozzy-kpi-value" style="color: #0574ca;">
+                    <span id="kpi-total-value">{{ summary.total_value }}</span> <small class="fs-6 fw-semibold">грн</small>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Головна картка каталогу -->
+    <div class="ozzy-card">
+        <div class="ozzy-card-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-box-seam"></i>
+                <h6 class="mb-0 fw-semibold">Матеріали складу</h6>
+            </div>
+            <span class="ozzy-badge-blue" id="materials-count-badge">
+                {% if has_active_filters %}
+                    Знайдено: {{ materials|length }} з {{ summary.total_count }}
+                {% else %}
+                    Всього: {{ materials|length }}
+                {% endif %}
+            </span>
+        </div>
+
+        <!-- Стрічка категорій -->
+        <div class="ozzy-cat-strip" id="category-chips-bar" role="tablist" aria-label="Категорії матеріалів">
+            <button type="button"
+                    class="ozzy-cat-chip {% if not selected_category %}is-active{% endif %}"
+                    data-category-id="">
+                <span>Всі категорії</span>
+                <span class="ozzy-cat-count" id="chip-all-count">{{ summary.total_count }}</span>
+            </button>
+            {% for cat in categories %}
+                <button type="button"
+                        class="ozzy-cat-chip {% if selected_category == cat.pk|stringformat:'s' %}is-active{% endif %}"
+                        data-category-id="{{ cat.pk }}">
+                    <span>{% if cat.depth > 0 %}↳ {% endif %}{{ cat.name }}</span>
+                    <span class="ozzy-cat-count">{{ cat.recursive_count }}</span>
+                </button>
+            {% endfor %}
+        </div>
+
+        <!-- Панель фільтрів -->
+        <form id="storage-filter-form" method="get" action="{% url 'storage:material_list' %}" class="ozzy-filter-bar">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-lg-4">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text"
+                               name="q"
+                               id="storage-search"
+                               class="form-control"
+                               value="{{ q }}"
+                               placeholder="Пошук за назвою, артикулом або брендом...">
+                        <button type="button"
+                                class="btn btn-outline-secondary {% if not q %}d-none{% endif %}"
+                                id="storage-search-clear"
+                                title="Очистити">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select name="category" id="filter-category" class="form-select form-select-sm" aria-label="Фільтр категорії">
+                        <option value="">Всі категорії</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>
+                                {% if cat.depth > 0 %}— {% endif %}{{ cat.name }} ({{ cat.recursive_count }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select name="brand" id="filter-brand" class="form-select form-select-sm" aria-label="Фільтр бренду">
+                        <option value="">Всі бренди</option>
+                        {% for b in brands %}
+                            <option value="{{ b.pk }}" {% if selected_brand == b.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ b.name }} ({{ b.material_count }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select name="stock" id="filter-stock" class="form-select form-select-sm" aria-label="Фільтр залишку">
+                        <option value="" {% if not stock_filter %}selected{% endif %}>Всі залишки</option>
+                        <option value="ok" {% if stock_filter == "ok" %}selected{% endif %}>В наявності</option>
+                        <option value="low" {% if stock_filter == "low" %}selected{% endif %}>Мін. залишок</option>
+                        <option value="out" {% if stock_filter == "out" %}selected{% endif %}>Немає (0)</option>
+                        <option value="alert" {% if stock_filter == "alert" %}selected{% endif %}>Потребують докупки</option>
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2 d-flex gap-1">
+                    <select name="sort" id="filter-sort" class="form-select form-select-sm" aria-label="Сортування">
+                        <option value="name" {% if sort_key == "name" %}selected{% endif %}>Назва (А→Я)</option>
+                        <option value="qty_asc" {% if sort_key == "qty_asc" %}selected{% endif %}>Залишок ↑</option>
+                        <option value="qty_desc" {% if sort_key == "qty_desc" %}selected{% endif %}>Залишок ↓</option>
+                        <option value="price_desc" {% if sort_key == "price_desc" %}selected{% endif %}>Ціна ↓</option>
+                        <option value="price_asc" {% if sort_key == "price_asc" %}selected{% endif %}>Ціна ↑</option>
+                        <option value="article" {% if sort_key == "article" %}selected{% endif %}>За артикулом</option>
+                    </select>
+                    <button type="button"
+                            id="reset-filters-btn"
+                            class="btn btn-sm btn-outline-secondary {% if not has_active_filters %}d-none{% endif %}"
+                            title="Скинути фільтри">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Сповіщення про помилку операцій -->
+        <div id="storage-toast-alert" class="alert alert-danger m-3 mb-0 py-2 px-3 small fw-medium d-none" role="alert"></div>
+
+        <!-- Динамічний контейнер результатів (десктоп + мобільні картки) -->
+        <div id="storage-results">
+            <!-- Десктопна таблиця -->
+            <div class="table-responsive d-none d-md-block">
+                <table class="table align-middle ozzy-list-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">Матеріал / Артикул</th>
+                            <th>Категорія / Бренд</th>
+                            <th class="text-center">Залишок</th>
+                            <th class="text-end">Ціна за од.</th>
+                            <th class="text-end pe-3" style="width: 105px;">Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in materials %}
+                            <tr class="material-item-row" data-material-id="{{ m.pk }}">
+                                <td class="ps-3">
+                                    <div class="fw-semibold" style="color: #172d48;">{{ m.name }}</div>
+                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                        <span class="ozzy-article-chip">{{ m.article }}</span>
+                                        <span class="ozzy-stock-badge status-{{ m.stock_status }}" data-role="status-badge">
+                                            {{ m.stock_status_label }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="ozzy-meta-pill">
+                                            <i class="bi bi-folder2 text-primary"></i>
+                                            {{ m.category }}
+                                        </span>
+                                        <span class="ozzy-meta-pill">
+                                            <i class="bi bi-tag text-secondary"></i>
+                                            {{ m.brand.name }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex flex-column align-items-center gap-1">
+                                        <div class="ozzy-qty-stepper">
+                                            <button type="button"
+                                                    class="ozzy-qty-btn js-qty-step"
+                                                    data-material-id="{{ m.pk }}"
+                                                    data-delta="-1"
+                                                    title="Списати 1 {{ m.get_unit_display }}">−</button>
+                                            <span class="ozzy-qty-readout" data-role="qty-readout">
+                                                {{ m.formatted_quantity }} {{ m.get_unit_display }}
+                                            </span>
+                                            <button type="button"
+                                                    class="ozzy-qty-btn js-qty-step"
+                                                    data-material-id="{{ m.pk }}"
+                                                    data-delta="1"
+                                                    title="Додати 1 {{ m.get_unit_display }}">+</button>
+                                        </div>
+                                        {% if m.min_limit > 0 %}
+                                            <span class="text-muted" style="font-size: 0.72rem;">
+                                                Мін.: {{ m.formatted_min_limit }} {{ m.get_unit_display }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="fw-bold" style="color: #172d48;">{{ m.price_per_unit }} грн</div>
+                                    <div class="small text-muted" data-role="row-total-value">
+                                        Сума: {{ m.total_value }} грн
+                                    </div>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button"
+                                                class="ozzy-icon-btn js-edit-material"
+                                                title="Редагувати"
+                                                data-id="{{ m.pk }}"
+                                                data-name="{{ m.name }}"
+                                                data-article="{{ m.article }}"
+                                                data-category="{{ m.category_id }}"
+                                                data-brand="{{ m.brand_id }}"
+                                                data-unit="{{ m.unit }}"
+                                                data-quantity="{{ m.quantity|unlocalize }}"
+                                                data-min-limit="{{ m.min_limit|unlocalize }}"
+                                                data-price="{{ m.price_per_unit|unlocalize }}">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="ozzy-icon-btn is-danger js-delete-material"
+                                                title="Видалити"
+                                                data-id="{{ m.pk }}"
+                                                data-name="{{ m.name }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox display-6 d-block mb-2 opacity-50" style="color: #3b6fd4;"></i>
+                                    <div class="fw-semibold" style="color: #193b64;">Матеріалів за цими фільтрами не знайдено</div>
+                                    <div class="small">Змініть параметри пошуку або додайте новий матеріал на склад.</div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Мобільний список карток -->
+            <div class="d-md-none p-2 d-flex flex-column gap-2" style="background: #f5f9fd;">
+                {% for m in materials %}
+                    <div class="ozzy-mat-card" data-material-id="{{ m.pk }}">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <span class="ozzy-article-chip">{{ m.article }}</span>
+                            <span class="ozzy-stock-badge status-{{ m.stock_status }}" data-role="status-badge">
+                                {{ m.stock_status_label }}
+                            </span>
+                        </div>
+                        <div class="fw-bold mb-1" style="color: #172d48; font-size: 0.94rem; line-height: 1.3;">
+                            {{ m.name }}
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            <span class="ozzy-meta-pill">{{ m.category }}</span>
+                            <span class="ozzy-meta-pill">{{ m.brand.name }}</span>
+                            {% if m.min_limit > 0 %}
+                                <span class="ozzy-meta-pill">Мін.: {{ m.formatted_min_limit }} {{ m.get_unit_display }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top" style="border-color: #edf4fa !important;">
+                            <div class="ozzy-qty-stepper">
+                                <button type="button"
+                                        class="ozzy-qty-btn js-qty-step"
+                                        data-material-id="{{ m.pk }}"
+                                        data-delta="-1"
+                                        aria-label="Зменшити залишок">−</button>
+                                <span class="ozzy-qty-readout" data-role="qty-readout">
+                                    {{ m.formatted_quantity }} {{ m.get_unit_display }}
+                                </span>
+                                <button type="button"
+                                        class="ozzy-qty-btn js-qty-step"
+                                        data-material-id="{{ m.pk }}"
+                                        data-delta="1"
+                                        aria-label="Збільшити залишок">+</button>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="text-end">
+                                    <div class="fw-bold" style="color: #172d48; font-size: 0.9rem;">{{ m.price_per_unit }} грн</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;" data-role="row-total-value">
+                                        {{ m.total_value }} грн
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        class="ozzy-icon-btn js-edit-material"
+                                        aria-label="Редагувати матеріал"
+                                        data-id="{{ m.pk }}"
+                                        data-name="{{ m.name }}"
+                                        data-article="{{ m.article }}"
+                                        data-category="{{ m.category_id }}"
+                                        data-brand="{{ m.brand_id }}"
+                                        data-unit="{{ m.unit }}"
+                                        data-quantity="{{ m.quantity|unlocalize }}"
+                                        data-min-limit="{{ m.min_limit|unlocalize }}"
+                                        data-price="{{ m.price_per_unit|unlocalize }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button"
+                                        class="ozzy-icon-btn is-danger js-delete-material"
+                                        aria-label="Видалити матеріал"
+                                        data-id="{{ m.pk }}"
+                                        data-name="{{ m.name }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="text-center py-5 text-muted bg-white rounded border">
+                        <i class="bi bi-inbox display-6 d-block mb-2 opacity-50" style="color: #3b6fd4;"></i>
+                        <div class="fw-semibold" style="color: #193b64;">Матеріалів не знайдено</div>
+                        <div class="small">Спробуйте змінити фільтри або додайте новий матеріал.</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Мобільна нижня панель швидких дій -->
+    <div class="d-md-none mt-3 mb-2 d-flex flex-column gap-2">
+        <button type="button" class="ozzy-primary-btn w-100 py-2" id="mobile-add-material-btn">
+            <i class="bi bi-plus-lg"></i> Додати матеріал
+        </button>
+        <div class="row g-2">
+            <div class="col-6">
+                <button type="button" class="ozzy-secondary-btn w-100 py-2" data-bs-toggle="modal" data-bs-target="#categoryModal">
+                    <i class="bi bi-folder-plus"></i> + Категорія
+                </button>
+            </div>
+            <div class="col-6">
+                <button type="button" class="ozzy-secondary-btn w-100 py-2" data-bs-toggle="modal" data-bs-target="#brandModal">
+                    <i class="bi bi-tag"></i> + Бренд
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модал: Додати / Редагувати матеріал -->
+<div class="modal fade" id="materialModal" tabindex="-1" aria-labelledby="materialModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #172d48; color: #ffffff;">
+                <h6 class="modal-title fw-bold" id="materialModalLabel">Новий матеріал</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <form id="material-modal-form">
+                <div class="modal-body d-flex flex-column gap-2">
+                    <div id="material-modal-error" class="alert alert-danger py-2 px-3 small mb-1 d-none"></div>
+                    <input type="hidden" id="mat-edit-id" value="">
+
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="{{ material_form.name.id_for_label }}">Назва матеріалу *</label>
+                        {{ material_form.name }}
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.article.id_for_label }}">Артикул *</label>
+                            {{ material_form.article }}
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.unit.id_for_label }}">Од. вим.</label>
+                            {{ material_form.unit }}
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.category.id_for_label }}">Категорія *</label>
+                            {{ material_form.category }}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.brand.id_for_label }}">Бренд *</label>
+                            {{ material_form.brand }}
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.quantity.id_for_label }}">Залишок</label>
+                            {{ material_form.quantity }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.min_limit.id_for_label }}">Мін. ліміт</label>
+                            {{ material_form.min_limit }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold mb-1" for="{{ material_form.price_per_unit.id_for_label }}">Ціна (грн)</label>
+                            {{ material_form.price_per_unit }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="ozzy-secondary-btn" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="ozzy-primary-btn" id="material-modal-submit">
+                        <i class="bi bi-check2"></i> Зберегти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модал: Нова категорія -->
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #172d48; color: #ffffff;">
+                <h6 class="modal-title fw-bold" id="categoryModalLabel">Нова категорія</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <form id="category-modal-form">
+                <div class="modal-body d-flex flex-column gap-2">
+                    <div id="category-modal-error" class="alert alert-danger py-2 px-3 small mb-1 d-none"></div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="{{ category_form.name.id_for_label }}">Назва категорії *</label>
+                        {{ category_form.name }}
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="{{ category_form.parent.id_for_label }}">Батьківська категорія</label>
+                        {{ category_form.parent }}
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="ozzy-secondary-btn" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="ozzy-primary-btn">Створити</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модал: Новий бренд -->
+<div class="modal fade" id="brandModal" tabindex="-1" aria-labelledby="brandModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #172d48; color: #ffffff;">
+                <h6 class="modal-title fw-bold" id="brandModalLabel">Новий бренд</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <form id="brand-modal-form">
+                <div class="modal-body d-flex flex-column gap-2">
+                    <div id="brand-modal-error" class="alert alert-danger py-2 px-3 small mb-1 d-none"></div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="{{ brand_form.name.id_for_label }}">Назва бренду *</label>
+                        {{ brand_form.name }}
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="{{ brand_form.country.id_for_label }}">Країна</label>
+                        {{ brand_form.country }}
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="ozzy-secondary-btn" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="ozzy-primary-btn">Створити</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модал: Підтвердження видалення -->
+<div class="modal fade" id="deleteMaterialModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #172d48; color: #ffffff;">
+                <h6 class="modal-title fw-bold">Видалити матеріал</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <div id="delete-modal-error" class="alert alert-danger py-2 px-3 small mb-2 d-none"></div>
+                <p class="mb-0 small">Ви дійсно хочете видалити <strong id="delete-material-name"></strong> зі складу?</p>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="ozzy-secondary-btn" data-bs-dismiss="modal">Скасувати</button>
+                <button type="button" class="btn btn-danger btn-sm fw-semibold px-3" id="confirm-delete-btn">Видалити</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const csrfToken = "{{ csrf_token }}";
+    const listUrl = "{% url 'storage:material_list' %}";
+    const createMatUrl = "{% url 'storage:api_create_material' %}";
+    const createCatUrl = "{% url 'storage:api_create_category' %}";
+    const createBrandUrl = "{% url 'storage:api_create_brand' %}";
+
+    const filterForm = document.getElementById("storage-filter-form");
+    const searchInput = document.getElementById("storage-search");
+    const searchClearBtn = document.getElementById("storage-search-clear");
+    const categorySelect = document.getElementById("filter-category");
+    const brandSelect = document.getElementById("filter-brand");
+    const stockSelect = document.getElementById("filter-stock");
+    const sortSelect = document.getElementById("filter-sort");
+    const resetFiltersBtn = document.getElementById("reset-filters-btn");
+    const categoryChipsBar = document.getElementById("category-chips-bar");
+    const resultsContainer = document.getElementById("storage-results");
+    const countBadge = document.getElementById("materials-count-badge");
+    const toastAlert = document.getElementById("storage-toast-alert");
+
+    const kpiTotal = document.getElementById("kpi-total-count");
+    const kpiLow = document.getElementById("kpi-low-count");
+    const kpiOut = document.getElementById("kpi-out-count");
+    const kpiValue = document.getElementById("kpi-total-value");
+    const kpiButtons = Array.from(document.querySelectorAll("[data-stock-quick]"));
+
+    let searchDebounce = null;
+    let activeAbort = null;
+    let deleteTargetId = null;
+
+    function initSelect2OnElement(selectEl, parentEl, allowSearchThreshold) {
+        if (!selectEl || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+        const $el = window.jQuery(selectEl);
+        $el.select2({
+            theme: "bootstrap-5",
+            width: "100%",
+            minimumResultsForSearch: allowSearchThreshold,
+            dropdownParent: window.jQuery(parentEl),
+            dropdownCssClass: "ozzy-select-dropdown",
+        });
+        $el.on("select2:select", function () {
+            selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    }
+
+    function syncSelectUI(selectEl) {
+        if (selectEl && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(selectEl).trigger("change.select2");
+        }
+    }
+
+    initSelect2OnElement(categorySelect, document.body, 12);
+    initSelect2OnElement(brandSelect, document.body, 12);
+    initSelect2OnElement(stockSelect, document.body, Infinity);
+    initSelect2OnElement(sortSelect, document.body, Infinity);
+
+    const matCategoryField = document.getElementById("{{ material_form.category.id_for_label }}");
+    const matBrandField = document.getElementById("{{ material_form.brand.id_for_label }}");
+    const matUnitField = document.getElementById("{{ material_form.unit.id_for_label }}");
+    const catParentField = document.getElementById("{{ category_form.parent.id_for_label }}");
+
+    initSelect2OnElement(matCategoryField, document.getElementById("materialModal"), 12);
+    initSelect2OnElement(matBrandField, document.getElementById("materialModal"), 12);
+    initSelect2OnElement(matUnitField, document.getElementById("materialModal"), Infinity);
+    initSelect2OnElement(catParentField, document.getElementById("categoryModal"), 12);
+
+    function showToastError(msg) {
+        if (!toastAlert) return;
+        toastAlert.textContent = msg;
+        toastAlert.classList.remove("d-none");
+        setTimeout(() => toastAlert.classList.add("d-none"), 4500);
+    }
+
+    function applySummary(summary) {
+        if (!summary) return;
+        if (kpiTotal) kpiTotal.textContent = summary.total_count;
+        if (kpiLow) kpiLow.textContent = summary.low_stock_count;
+        if (kpiOut) kpiOut.textContent = summary.out_of_stock_count;
+        if (kpiValue) kpiValue.textContent = summary.total_value;
+        const allChipCount = document.getElementById("chip-all-count");
+        if (allChipCount) allChipCount.textContent = summary.total_count;
+    }
+
+    function syncFilterIndicators() {
+        const qVal = (searchInput.value || "").trim();
+        const catVal = categorySelect.value || "";
+        const brandVal = brandSelect.value || "";
+        const stockVal = stockSelect.value || "";
+        const sortVal = sortSelect.value || "name";
+
+        searchClearBtn.classList.toggle("d-none", qVal.length === 0);
+        const hasFilters = Boolean(qVal || catVal || brandVal || stockVal || sortVal !== "name");
+        resetFiltersBtn.classList.toggle("d-none", !hasFilters);
+
+        categoryChipsBar.querySelectorAll(".ozzy-cat-chip").forEach(chip => {
+            chip.classList.toggle("is-active", (chip.dataset.categoryId || "") === catVal);
+        });
+
+        kpiButtons.forEach(btn => {
+            btn.classList.toggle("is-active", (btn.dataset.stockQuick || "") === stockVal);
+        });
+    }
+
+    function buildQueryParams() {
+        const params = new URLSearchParams();
+        const qVal = (searchInput.value || "").trim();
+        if (qVal) params.set("q", qVal);
+        if (categorySelect.value) params.set("category", categorySelect.value);
+        if (brandSelect.value) params.set("brand", brandSelect.value);
+        if (stockSelect.value) params.set("stock", stockSelect.value);
+        if (sortSelect.value && sortSelect.value !== "name") params.set("sort", sortSelect.value);
+        return params;
+    }
+
+    async function refreshCatalog(pushHistory = true) {
+        syncFilterIndicators();
+        if (activeAbort) activeAbort.abort();
+        activeAbort = new AbortController();
+
+        const params = buildQueryParams();
+        const qs = params.toString();
+        const targetUrl = qs ? `${listUrl}?${qs}` : listUrl;
+
+        try {
+            const resp = await fetch(targetUrl, { signal: activeAbort.signal });
+            if (!resp.ok) return;
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+
+            const freshResults = doc.getElementById("storage-results");
+            const freshBadge = doc.getElementById("materials-count-badge");
+            const freshChips = doc.getElementById("category-chips-bar");
+
+            if (freshResults) resultsContainer.innerHTML = freshResults.innerHTML;
+            if (freshBadge && countBadge) countBadge.textContent = freshBadge.textContent.trim();
+            if (freshChips && categoryChipsBar) {
+                categoryChipsBar.innerHTML = freshChips.innerHTML;
+                syncFilterIndicators();
+            }
+
+            if (pushHistory && window.history && window.history.replaceState) {
+                window.history.replaceState(null, "", targetUrl);
+            }
+        } catch (err) {
+            if (err.name !== "AbortError") {
+                showToastError("Не вдалося оновити список складу.");
+            }
+        }
+    }
+
+    filterForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        refreshCatalog();
+    });
+
+    searchInput.addEventListener("input", () => {
+        syncFilterIndicators();
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => refreshCatalog(), 250);
+    });
+
+    searchClearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        refreshCatalog();
+        searchInput.focus();
+    });
+
+    [categorySelect, brandSelect, stockSelect, sortSelect].forEach(el => {
+        el.addEventListener("change", () => refreshCatalog());
+    });
+
+    resetFiltersBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        categorySelect.value = "";
+        brandSelect.value = "";
+        stockSelect.value = "";
+        sortSelect.value = "name";
+        [categorySelect, brandSelect, stockSelect, sortSelect].forEach(syncSelectUI);
+        refreshCatalog();
+    });
+
+    categoryChipsBar.addEventListener("click", (e) => {
+        const chip = e.target.closest(".ozzy-cat-chip");
+        if (!chip) return;
+        categorySelect.value = chip.dataset.categoryId || "";
+        syncSelectUI(categorySelect);
+        refreshCatalog();
+    });
+
+    kpiButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            const targetStock = btn.dataset.stockQuick || "";
+            stockSelect.value = (stockSelect.value === targetStock && targetStock !== "") ? "" : targetStock;
+            syncSelectUI(stockSelect);
+            refreshCatalog();
+        });
+    });
+
+    function updateMaterialDom(material) {
+        const nodes = document.querySelectorAll(`[data-material-id="${material.id}"].material-item-row, .ozzy-mat-card[data-material-id="${material.id}"]`);
+        nodes.forEach(container => {
+            const qtyEl = container.querySelector('[data-role="qty-readout"]');
+            if (qtyEl) qtyEl.textContent = `${material.formatted_quantity} ${material.unit_display}`;
+
+            const statusEl = container.querySelector('[data-role="status-badge"]');
+            if (statusEl) {
+                statusEl.className = `ozzy-stock-badge status-${material.stock_status}`;
+                statusEl.textContent = material.stock_status_label;
+            }
+
+            const totalEl = container.querySelector('[data-role="row-total-value"]');
+            if (totalEl) {
+                totalEl.textContent = container.classList.contains("material-item-row")
+                    ? `Сума: ${material.total_value} грн`
+                    : `${material.total_value} грн`;
+            }
+
+            const editBtn = container.querySelector(".js-edit-material");
+            if (editBtn) {
+                editBtn.dataset.quantity = material.quantity;
+            }
+        });
+    }
+
+    async function handleStockAdjust(materialId, delta) {
+        const url = `{% url 'storage:api_adjust_stock' 0 %}`.replace("/0/", `/${materialId}/`);
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({ delta: delta }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                showToastError(data.error || "Помилка оновлення залишку.");
+                return;
+            }
+            updateMaterialDom(data.material);
+            applySummary(data.summary);
+            if (stockSelect.value) {
+                refreshCatalog(false);
+            }
+        } catch (err) {
+            showToastError("Помилка мережі при оновленні залишку.");
+        }
+    }
+
+    // Модал створення / редагування матеріалу
+    const materialModalEl = document.getElementById("materialModal");
+    const materialModal = new bootstrap.Modal(materialModalEl);
+    const materialForm = document.getElementById("material-modal-form");
+    const materialModalTitle = document.getElementById("materialModalLabel");
+    const materialModalError = document.getElementById("material-modal-error");
+    const matEditId = document.getElementById("mat-edit-id");
+    const matNameField = document.getElementById("{{ material_form.name.id_for_label }}");
+    const matArticleField = document.getElementById("{{ material_form.article.id_for_label }}");
+    const matQtyField = document.getElementById("{{ material_form.quantity.id_for_label }}");
+    const matMinLimitField = document.getElementById("{{ material_form.min_limit.id_for_label }}");
+    const matPriceField = document.getElementById("{{ material_form.price_per_unit.id_for_label }}");
+
+    function openCreateMaterialModal() {
+        materialModalError.classList.add("d-none");
+        materialForm.reset();
+        matEditId.value = "";
+        materialModalTitle.textContent = "Новий матеріал";
+        if (categorySelect.value) {
+            matCategoryField.value = categorySelect.value;
+        }
+        if (brandSelect.value) {
+            matBrandField.value = brandSelect.value;
+        }
+        matQtyField.value = "0";
+        matMinLimitField.value = "0";
+        matPriceField.value = "0";
+        [matCategoryField, matBrandField, matUnitField].forEach(syncSelectUI);
+        materialModal.show();
+    }
+
+    function openEditMaterialModal(btn) {
+        materialModalError.classList.add("d-none");
+        matEditId.value = btn.dataset.id || "";
+        materialModalTitle.textContent = "Редагувати матеріал";
+        matNameField.value = btn.dataset.name || "";
+        matArticleField.value = btn.dataset.article || "";
+        matCategoryField.value = btn.dataset.category || "";
+        matBrandField.value = btn.dataset.brand || "";
+        matUnitField.value = btn.dataset.unit || "pcs";
+        matQtyField.value = btn.dataset.quantity || "0";
+        matMinLimitField.value = btn.dataset.minLimit || "0";
+        matPriceField.value = btn.dataset.price || "0";
+        [matCategoryField, matBrandField, matUnitField].forEach(syncSelectUI);
+        materialModal.show();
+    }
+
+    document.getElementById("open-add-material-btn").addEventListener("click", openCreateMaterialModal);
+    document.getElementById("mobile-add-material-btn").addEventListener("click", openCreateMaterialModal);
+
+    // Модал видалення
+    const deleteModalEl = document.getElementById("deleteMaterialModal");
+    const deleteModal = new bootstrap.Modal(deleteModalEl);
+    const deleteNameSpan = document.getElementById("delete-material-name");
+    const deleteErrorBox = document.getElementById("delete-modal-error");
+
+    resultsContainer.addEventListener("click", (e) => {
+        const stepBtn = e.target.closest(".js-qty-step");
+        if (stepBtn) {
+            handleStockAdjust(stepBtn.dataset.materialId, stepBtn.dataset.delta);
+            return;
+        }
+        const editBtn = e.target.closest(".js-edit-material");
+        if (editBtn) {
+            openEditMaterialModal(editBtn);
+            return;
+        }
+        const delBtn = e.target.closest(".js-delete-material");
+        if (delBtn) {
+            deleteTargetId = delBtn.dataset.id;
+            deleteNameSpan.textContent = delBtn.dataset.name || "";
+            deleteErrorBox.classList.add("d-none");
+            deleteModal.show();
+        }
+    });
+
+    materialForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        materialModalError.classList.add("d-none");
+        const id = matEditId.value;
+        const url = id
+            ? `{% url 'storage:api_update_material' 0 %}`.replace("/0/", `/${id}/`)
+            : createMatUrl;
+
+        const payload = {
+            name: matNameField.value,
+            article: matArticleField.value,
+            category: matCategoryField.value,
+            brand: matBrandField.value,
+            unit: matUnitField.value,
+            quantity: matQtyField.value,
+            min_limit: matMinLimitField.value,
+            price_per_unit: matPriceField.value,
+        };
+
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                materialModalError.textContent = data.error || "Не вдалося зберегти матеріал.";
+                materialModalError.classList.remove("d-none");
+                return;
+            }
+            materialModal.hide();
+            applySummary(data.summary);
+            await refreshCatalog(false);
+        } catch (err) {
+            materialModalError.textContent = "Помилка мережі при збереженні.";
+            materialModalError.classList.remove("d-none");
+        }
+    });
+
+    document.getElementById("confirm-delete-btn").addEventListener("click", async () => {
+        if (!deleteTargetId) return;
+        deleteErrorBox.classList.add("d-none");
+        const url = `{% url 'storage:api_delete_material' 0 %}`.replace("/0/", `/${deleteTargetId}/`);
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken },
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                deleteErrorBox.textContent = data.error || "Не вдалося видалити матеріал.";
+                deleteErrorBox.classList.remove("d-none");
+                return;
+            }
+            deleteModal.hide();
+            applySummary(data.summary);
+            await refreshCatalog(false);
+        } catch (err) {
+            deleteErrorBox.textContent = "Помилка мережі при видаленні.";
+            deleteErrorBox.classList.remove("d-none");
+        }
+    });
+
+    // Створення категорії
+    const categoryModalEl = document.getElementById("categoryModal");
+    const categoryModal = new bootstrap.Modal(categoryModalEl);
+    const categoryForm = document.getElementById("category-modal-form");
+    const categoryModalError = document.getElementById("category-modal-error");
+    const catNameField = document.getElementById("{{ category_form.name.id_for_label }}");
+
+    categoryForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        categoryModalError.classList.add("d-none");
+        try {
+            const resp = await fetch(createCatUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({
+                    name: catNameField.value,
+                    parent: catParentField.value || "",
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                categoryModalError.textContent = data.error || "Не вдалося створити категорію.";
+                categoryModalError.classList.remove("d-none");
+                return;
+            }
+            const optText = data.category.label;
+            const optVal = String(data.category.id);
+            [categorySelect, matCategoryField, catParentField].forEach(sel => {
+                if (sel) sel.add(new Option(optText, optVal));
+            });
+            categoryForm.reset();
+            syncSelectUI(catParentField);
+            categoryModal.hide();
+            await refreshCatalog(false);
+        } catch (err) {
+            categoryModalError.textContent = "Помилка мережі.";
+            categoryModalError.classList.remove("d-none");
+        }
+    });
+
+    // Створення бренду
+    const brandModalEl = document.getElementById("brandModal");
+    const brandModal = new bootstrap.Modal(brandModalEl);
+    const brandForm = document.getElementById("brand-modal-form");
+    const brandModalError = document.getElementById("brand-modal-error");
+    const brandNameField = document.getElementById("{{ brand_form.name.id_for_label }}");
+    const brandCountryField = document.getElementById("{{ brand_form.country.id_for_label }}");
+
+    brandForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        brandModalError.classList.add("d-none");
+        try {
+            const resp = await fetch(createBrandUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({
+                    name: brandNameField.value,
+                    country: brandCountryField.value,
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                brandModalError.textContent = data.error || "Не вдалося створити бренд.";
+                brandModalError.classList.remove("d-none");
+                return;
+            }
+            const optText = data.brand.name;
+            const optVal = String(data.brand.id);
+            [brandSelect, matBrandField].forEach(sel => {
+                if (sel) sel.add(new Option(optText, optVal));
+            });
+            brandForm.reset();
+            brandModal.hide();
+        } catch (err) {
+            brandModalError.textContent = "Помилка мережі.";
+            brandModalError.classList.remove("d-none");
+        }
+    });
+})();
+</script>
+{% endblock content %}

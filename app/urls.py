@@ -22,4 +22,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('users.urls')),
     path('invoce/', include('invoce.urls', namespace='invoce')),
+    path('storage/', include('storage.urls', namespace='storage')),
 ]

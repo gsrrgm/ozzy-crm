@@ -45,6 +45,8 @@
               <a class="nav-link" href="{% url 'invoce:invoce_list' %}">Журнал нарядів</a>
               <a class="nav-link" href="{% url 'invoce:invoce_create' %}">Новий наряд</a>
               <a class="nav-link" href="{% url 'invoce:paint_mixing' %}">Калькулятор ЛФМ</a>
+              <a class="nav-link" href="{% url 'invoce:material_calculator' %}">Калькулятор матеріалів</a>
+              <a class="nav-link" href="{% url 'storage:material_list' %}">Склад</a>
               {% if user.is_staff %}
                 <a class="nav-link" href="{% url 'admin:index' %}">Адмін панель</a>
               {% endif %}

@@ -10,8 +10,11 @@ from django.contrib import admin
 #     OperationModifier
 # )
 from .models import (
+    MaterialCalculationTemplate,
+    MaterialTemplateItem,
     Order,
-    OrderOperation
+    OrderMaterial,
+    OrderOperation,
 )
 
 # # 1. Реєстрація довідників
@@ -61,3 +64,22 @@ class OrderOperationAdmin(admin.ModelAdmin):
     list_display = ('id', 'order', 'operation', 'body_element', 'modifier', 'location', 'price')
     list_filter = ('order', 'operation')
     search_fields = ('order__id', 'operation__name')
+
+
+@admin.register(OrderMaterial)
+class OrderMaterialAdmin(admin.ModelAdmin):
+    list_display = ('id', 'order', 'block_type', 'part_label', 'material_name', 'quantity', 'unit_price', 'line_total', 'written_off')
+    list_filter = ('block_type', 'unit', 'written_off')
+    search_fields = ('order__id', 'material_name', 'part_label')
+
+
+class MaterialTemplateItemInline(admin.TabularInline):
+    model = MaterialTemplateItem
+    extra = 1
+
+
+@admin.register(MaterialCalculationTemplate)
+class MaterialCalculationTemplateAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'created_by', 'updated_at')
+    search_fields = ('name',)
+    inlines = [MaterialTemplateItemInline]

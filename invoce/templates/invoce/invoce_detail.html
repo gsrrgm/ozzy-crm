@@ -58,6 +58,25 @@
         line-height: 1.2;
     }
 
+    .ozzy-collapse-toggle-btn {
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: transparent;
+        color: #ffffff;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 7px;
+        padding: 4px 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: background 0.14s ease;
+    }
+
+    .ozzy-collapse-toggle-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
     .ozzy-part-accent {
         width: 3px;
         height: 14px;
@@ -206,6 +225,45 @@
         font-weight: 700;
         font-size: 0.875rem;
         white-space: nowrap;
+    }
+
+    .ozzy-materials-table {
+        margin-bottom: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ozzy-materials-table thead th {
+        background: #edf4fa;
+        color: #0574ca;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid #dce8f4;
+        padding: 9px 12px;
+        white-space: nowrap;
+    }
+
+    .ozzy-materials-table tbody td {
+        padding: 9px 12px;
+        border-color: #e6eef7;
+        color: #193b64;
+        font-size: 0.88rem;
+        vertical-align: middle;
+    }
+
+    .ozzy-materials-table tbody tr:hover {
+        background-color: #f8fbff;
+    }
+
+    .ozzy-mat-mobile-row {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e6eef7;
+        background: #ffffff;
+    }
+
+    .ozzy-mat-mobile-row:last-child {
+        border-bottom: none;
     }
 
     .ozzy-card-footer {
@@ -439,48 +497,166 @@
                                 Робіт: {{ grouped_jobs|length }} · Деталей: {{ jobs_with_prices|length }}
                             </span>
                         </div>
-                        <span class="ozzy-badge-total">{{ total_sum }} грн</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ozzy-badge-total">{{ total_sum }} грн</span>
+                            <button type="button"
+                                    class="ozzy-collapse-toggle-btn js-card-collapse-btn"
+                                    id="toggle-jobs-card-btn"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#order-jobs-collapse"
+                                    aria-expanded="true"
+                                    aria-controls="order-jobs-collapse">
+                                <span class="js-toggle-label">Згорнути</span>
+                                <i class="bi bi-chevron-up js-toggle-icon"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="ozzy-detail-groups">
-                        {% for group in grouped_jobs %}
-                            <div class="ozzy-detail-group">
-                                <div class="ozzy-detail-group-header">
-                                    <div class="ozzy-detail-group-title">
-                                        <span class="ozzy-part-accent" aria-hidden="true"></span>
-                                        <span class="text-muted fw-semibold small">{{ forloop.counter }}.</span>
-                                        <strong>{{ group.operation.name }}</strong>
+                    <div class="collapse show" id="order-jobs-collapse">
+                        <div class="ozzy-detail-groups">
+                            {% for group in grouped_jobs %}
+                                <div class="ozzy-detail-group">
+                                    <div class="ozzy-detail-group-header">
+                                        <div class="ozzy-detail-group-title">
+                                            <span class="ozzy-part-accent" aria-hidden="true"></span>
+                                            <span class="text-muted fw-semibold small">{{ forloop.counter }}.</span>
+                                            <strong>{{ group.operation.name }}</strong>
+                                        </div>
+                                        <span class="ozzy-group-subtotal">{{ group.subtotal }} грн</span>
                                     </div>
-                                    <span class="ozzy-group-subtotal">{{ group.subtotal }} грн</span>
+
+                                    <div>
+                                        {% for item in group.jobs %}
+                                            <div class="ozzy-detail-job-row">
+                                                <span class="ozzy-job-name">
+                                                    <span class="text-muted fw-semibold small me-1">{{ forloop.counter }}.</span>{{ item.job.body_element.name }}{% if item.job.location %} — <span class="ozzy-job-location">{{ item.job.location.name }}</span>{% endif %}
+                                                </span>
+                                                <span class="ozzy-job-price flex-shrink-0">{{ item.price }} грн</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="text-center text-muted py-5">
+                                    <i class="bi bi-tools fs-2 d-block mb-2 opacity-50" style="color: #3b6fd4;"></i>
+                                    <div class="fw-medium" style="color: #193b64;">До цього наряду ще не додано жодної роботи</div>
+                                    <div class="small">Натисніть «Додати роботи та деталі», щоб сформувати список</div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="ozzy-card-footer">
+                            <a href="{% url 'invoce:order_constructor' order.pk %}" class="ozzy-primary-btn">
+                                <i class="bi bi-plus-lg"></i> Додати роботи та деталі
+                            </a>
+                            <div class="d-flex align-items-baseline justify-content-between justify-content-sm-start gap-2">
+                                <span class="text-muted small text-uppercase fw-semibold">Загальна сума:</span>
+                                <span class="fs-5 fw-bold" style="color: #172d48;">{{ total_sum }} грн</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Перелік матеріалів -->
+                <div class="ozzy-card mt-3">
+                    <div class="ozzy-card-header">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <i class="bi bi-bucket-fill"></i>
+                            <h6 class="mb-0 fw-semibold">Витратні матеріали</h6>
+                            <span class="ozzy-badge-blue">Позицій: {{ used_materials|length }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ozzy-badge-total">{{ materials_total }} грн</span>
+                            <button type="button"
+                                    class="ozzy-collapse-toggle-btn js-card-collapse-btn"
+                                    id="toggle-materials-card-btn"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#order-materials-collapse"
+                                    aria-expanded="true"
+                                    aria-controls="order-materials-collapse">
+                                <span class="js-toggle-label">Згорнути</span>
+                                <i class="bi bi-chevron-up js-toggle-icon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="collapse show" id="order-materials-collapse">
+                        {% if used_materials %}
+                            <div class="p-3">
+                                <!-- Десктоп: таблиця на 5 колонок -->
+                                <div class="table-responsive d-none d-md-block border rounded overflow-hidden">
+                                    <table class="table ozzy-materials-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 48px;">№</th>
+                                                <th style="width: 18%;">Категорія</th>
+                                                <th>Назва матеріалу</th>
+                                                <th class="text-end text-nowrap" style="width: 14%;">Кількість</th>
+                                                <th class="text-end text-nowrap" style="width: 15%;">Ціна</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in used_materials %}
+                                                <tr>
+                                                    <td class="text-muted fw-semibold">{{ forloop.counter }}</td>
+                                                    <td>
+                                                        <span class="text-muted fw-medium">
+                                                            {% if item.material and item.material.category %}{{ item.material.category.name }}{% else %}—{% endif %}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="fw-semibold" style="color: #172d48;">{{ item.material_name }}</div>
+                                                        {% if item.part_label %}
+                                                            <div class="small text-muted">{{ item.part_label }}</div>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-end text-nowrap fw-semibold">
+                                                        {{ item.quantity|floatformat:"-3" }} {{ item.get_unit_display }}
+                                                    </td>
+                                                    <td class="text-end text-nowrap fw-bold" style="color: #172d48;">
+                                                        {{ item.line_total }} грн
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
                                 </div>
 
-                                <div>
-                                    {% for item in group.jobs %}
-                                        <div class="ozzy-detail-job-row">
-                                            <span class="ozzy-job-name">
-                                                <span class="text-muted fw-semibold small me-1">{{ forloop.counter }}.</span>{{ item.job.body_element.name }}{% if item.job.location %} — <span class="ozzy-job-location">{{ item.job.location.name }}</span>{% endif %}
-                                            </span>
-                                            <span class="ozzy-job-price flex-shrink-0">{{ item.price }} грн</span>
+                                <!-- Мобільна адаптація -->
+                                <div class="d-md-none border rounded overflow-hidden">
+                                    {% for item in used_materials %}
+                                        <div class="ozzy-mat-mobile-row">
+                                            <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                                <div class="small" style="color: #172d48;">
+                                                    <span class="text-muted fw-semibold me-1">{{ forloop.counter }}.</span>{% if item.material and item.material.category %}<span class="text-muted">{{ item.material.category.name }} / </span>{% endif %}<span class="fw-semibold">{{ item.material_name }}</span>{% if item.part_label %} <span class="text-muted">({{ item.part_label }})</span>{% endif %}
+                                                </div>
+                                                <div class="text-end text-nowrap flex-shrink-0">
+                                                    <span class="small fw-semibold me-2" style="color: #4f647d;">{{ item.quantity|floatformat:"-3" }} {{ item.get_unit_display }}</span>
+                                                    <span class="ozzy-job-price">{{ item.line_total }} грн</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     {% endfor %}
                                 </div>
                             </div>
-                        {% empty %}
-                            <div class="text-center text-muted py-5">
-                                <i class="bi bi-tools fs-2 d-block mb-2 opacity-50" style="color: #3b6fd4;"></i>
-                                <div class="fw-medium" style="color: #193b64;">До цього наряду ще не додано жодної роботи</div>
-                                <div class="small">Натисніть «Додати роботи та деталі», щоб сформувати список</div>
+                        {% else %}
+                            <div class="text-center text-muted py-4 px-3">
+                                <i class="bi bi-bucket fs-2 d-block mb-2 opacity-50" style="color: #3b6fd4;"></i>
+                                <div class="fw-medium" style="color: #193b64;">До цього наряду ще не додано матеріалів</div>
+                                <div class="small">Натисніть «Додати або редагувати матеріали», щоб сформувати список</div>
                             </div>
-                        {% endfor %}
-                    </div>
+                        {% endif %}
 
-                    <div class="ozzy-card-footer">
-                        <a href="{% url 'invoce:order_constructor' order.pk %}" class="ozzy-primary-btn">
-                            <i class="bi bi-plus-lg"></i> Додати роботи та деталі
-                        </a>
-                        <div class="d-flex align-items-baseline justify-content-between justify-content-sm-start gap-2">
-                            <span class="text-muted small text-uppercase fw-semibold">Загальна сума:</span>
-                            <span class="fs-5 fw-bold" style="color: #172d48;">{{ total_sum }} грн</span>
+                        <div class="ozzy-card-footer">
+                            <a href="{% url 'invoce:order_material_calculator' order.pk %}"
+                               id="detail-edit-materials-btn"
+                               class="ozzy-primary-btn">
+                                <i class="bi bi-plus-lg"></i> Додати або редагувати матеріали
+                            </a>
+                            <div class="d-flex align-items-baseline justify-content-between justify-content-sm-start gap-2">
+                                <span class="text-muted small text-uppercase fw-semibold">Сума матеріалів:</span>
+                                <span class="fs-5 fw-bold" style="color: #172d48;">{{ materials_total }} грн</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -497,3 +673,25 @@
         </div>
     </div>
 {% endblock content %}
+
+{% block scripts %}
+<script>
+(function () {
+    document.querySelectorAll(".js-card-collapse-btn").forEach(btn => {
+        const targetSel = btn.getAttribute("data-bs-target");
+        const collapseEl = targetSel ? document.querySelector(targetSel) : null;
+        if (!collapseEl) return;
+        const labelEl = btn.querySelector(".js-toggle-label");
+        const iconEl = btn.querySelector(".js-toggle-icon");
+        collapseEl.addEventListener("shown.bs.collapse", () => {
+            if (labelEl) labelEl.textContent = "Згорнути";
+            if (iconEl) iconEl.className = "bi bi-chevron-up js-toggle-icon";
+        });
+        collapseEl.addEventListener("hidden.bs.collapse", () => {
+            if (labelEl) labelEl.textContent = "Розгорнути";
+            if (iconEl) iconEl.className = "bi bi-chevron-down js-toggle-icon";
+        });
+    });
+})();
+</script>
+{% endblock scripts %}

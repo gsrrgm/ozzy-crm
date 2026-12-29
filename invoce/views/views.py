@@ -4,6 +4,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -18,11 +19,26 @@ from directory.models import (
     OperationModifier,
     PaintProduct,
 )
-from invoce.models import Order, OrderOperation
+from invoce.models import (
+    MaterialCalculationTemplate,
+    Order,
+    OrderMaterial,
+    OrderOperation,
+)
+from storage.models import Brand, Category, Material, StorageMixingRecipe
+from storage.recipes import expand_material_recipe, serialize_recipes_by_material
+from storage.views import _build_ordered_categories
 
 from finance.models import MatrixPrice
 from finance.utils import calculate_order_jobs
 from invoce.lookup import lookup_car
+from invoce.material_calculator import (
+    apply_material_template_to_order,
+    extract_order_part_slots,
+    save_material_template,
+    save_order_materials,
+    write_off_order_materials,
+)
 from invoce.paint_mixing import calculate_paint_mix, compute_weight_parts_for_scheme
 from invoce.utils import create_order_with_client_and_car, update_order_with_client_and_car
 
@@ -153,12 +169,25 @@ def invoce_detail(request, pk):
         grouped_jobs_map[key]["subtotal"] += price
 
     grouped_jobs = list(grouped_jobs_map.values())
+    used_materials = list(
+        order.used_materials.select_related(
+            "material", "material__category", "body_element", "location"
+        )
+    )
+    part_materials = [m for m in used_materials if m.block_type == OrderMaterial.BLOCK_PART]
+    general_materials = [m for m in used_materials if m.block_type == OrderMaterial.BLOCK_GENERAL]
 
     context = {
         "order": order,
         "jobs_with_prices": jobs_with_prices,
         "grouped_jobs": grouped_jobs,
         "total_sum": total_sum,
+        "used_materials": used_materials,
+        "part_materials": part_materials,
+        "general_materials": general_materials,
+        "materials_total": order.materials_total,
+        "has_pending_writeoff": any(not m.written_off for m in used_materials),
+        "all_written_off": bool(used_materials) and all(m.written_off for m in used_materials),
         "status_choices": Order.STATUS_CHOICES,
         "stage_choices": Order.STAGE_CHOICES,
     }
@@ -354,18 +383,18 @@ def order_constructor_view(request, pk):
     )
 
     body_elements = BodyElement.objects.prefetch_related(
-        "default_locations", "categories"
+        "default_locations", "operations"
     ).all()
     locations = Location.objects.prefetch_related(
-        "body_elements__categories"
+        "body_elements__operations"
     ).order_by("id")
     unassigned_parts = (
         BodyElement.objects.filter(default_locations__isnull=True)
-        .prefetch_related("categories")
+        .prefetch_related("operations")
         .order_by("name")
     )
     operation_categories = OperationCategory.objects.prefetch_related(
-        "operations", "body_elements"
+        "operations", "operations__body_elements"
     ).order_by("id")
     operations = Operation.objects.select_related("category").prefetch_related("default_modifiers").all()
     default_modifier = OperationModifier.get_default()
@@ -566,3 +595,270 @@ def api_paint_mix_calculate(request):
         return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
 
     return JsonResponse({"status": "success", "result": result})
+
+
+@login_required
+def material_calculator_view(request, pk=None):
+    """Калькулятор витрат матеріалів (фарба, лак, ґрунт, витратники) по наряду та складу."""
+    raw_order_id = pk if pk is not None else request.GET.get("order_id")
+    selected_order = None
+    if raw_order_id not in (None, ""):
+        selected_order = get_object_or_404(
+            Order.objects.select_related("client", "car", "car__car_class"),
+            pk=raw_order_id,
+        )
+
+    orders = list(
+        Order.objects.select_related("client", "car").order_by("-created_at")[:200]
+    )
+    if selected_order and all(o.pk != selected_order.pk for o in orders):
+        orders.insert(0, selected_order)
+
+    storage_materials = list(
+        Material.objects.select_related("brand", "category").order_by("category__name", "name")
+    )
+    materials_catalog = [
+        {
+            "id": m.pk,
+            "name": m.name,
+            "article": m.article,
+            "brand": m.brand.name if m.brand else "",
+            "brand_id": m.brand_id,
+            "category": m.category.name if m.category else "",
+            "category_id": m.category_id,
+            "unit": m.unit,
+            "unit_display": m.get_unit_display(),
+            "price": f"{m.price_per_unit:.2f}",
+            "quantity": float(m.quantity),
+            "formatted_quantity": m.formatted_quantity,
+            "stock_status": m.stock_status,
+        }
+        for m in storage_materials
+    ]
+    categories = _build_ordered_categories()
+    category_descendants = {
+        str(c.pk): [str(cid) for cid in Category.descendant_ids_for(c.pk)]
+        for c in categories
+    }
+    brands = list(Brand.objects.annotate(material_count=Count("materials")).order_by("name"))
+
+    part_slots = extract_order_part_slots(selected_order) if selected_order else []
+    saved_block_a = []
+    saved_block_b = []
+    if selected_order:
+        for om in selected_order.used_materials.select_related(
+            "material", "body_element", "location"
+        ):
+            qty_str = format(Decimal(om.quantity), "f")
+            if "." in qty_str:
+                qty_str = qty_str.rstrip("0").rstrip(".")
+            qty_str = qty_str or "0"
+            payload = {
+                "order_material_id": om.pk,
+                "material_id": om.material_id,
+                "material_name": om.material_name,
+                "unit": om.unit,
+                "unit_display": om.get_unit_display(),
+                "quantity": qty_str,
+                "unit_price": f"{om.unit_price:.2f}",
+                "line_total": f"{om.line_total:.2f}",
+                "written_off": om.written_off,
+            }
+            if om.block_type == OrderMaterial.BLOCK_PART:
+                payload.update(
+                    {
+                        "slot_key": f"{om.body_element_id or 'none'}_{om.location_id or 'none'}",
+                        "order_operation_id": om.order_operation_id,
+                        "body_element_id": om.body_element_id,
+                        "location_id": om.location_id,
+                        "part_label": om.part_label
+                        or (
+                            f"{om.body_element.name} — {om.location.name}"
+                            if om.body_element and om.location
+                            else (om.body_element.name if om.body_element else "")
+                        ),
+                    }
+                )
+                saved_block_a.append(payload)
+            else:
+                saved_block_b.append(payload)
+
+    templates = [
+        {
+            "id": t.pk,
+            "name": t.name,
+            "items_count": len(list(t.items.all())),
+        }
+        for t in MaterialCalculationTemplate.objects.prefetch_related("items").order_by("name")
+    ]
+
+    has_paint_slots = any(slot["is_paint"] for slot in part_slots)
+    has_saved_materials = bool(saved_block_a or saved_block_b)
+
+    recipes_by_material = serialize_recipes_by_material()
+
+    context = {
+        "selected_order": selected_order,
+        "orders": orders,
+        "part_slots": part_slots,
+        "has_paint_slots": has_paint_slots,
+        "has_saved_materials": has_saved_materials,
+        "storage_materials": storage_materials,
+        "materials_catalog": materials_catalog,
+        "categories": categories,
+        "brands": brands,
+        "category_descendants": category_descendants,
+        "total_materials_count": len(materials_catalog),
+        "recipes_by_material": recipes_by_material,
+        "saved_block_a": saved_block_a,
+        "saved_block_b": saved_block_b,
+        "templates": templates,
+    }
+    return render(request, "invoce/material_calculator.html", context)
+
+
+@require_POST
+def api_save_order_materials(request, pk):
+    """Зберігає витрачені матеріали (із фіксованою ціною) та підсумкову суму в наряд."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    order = get_object_or_404(Order, pk=pk)
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"status": "error", "error": "Некоректний формат JSON."}, status=400)
+
+    block_a = data.get("block_a") if isinstance(data.get("block_a"), list) else []
+    block_b = data.get("block_b") if isinstance(data.get("block_b"), list) else []
+
+    try:
+        result = save_order_materials(order, block_a, block_b)
+    except ValidationError as exc:
+        return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse({"status": "success", **result})
+
+
+@require_POST
+def api_save_material_template(request):
+    """Створює шаблон витрат матеріалів із поточних списків Блоку А та Блоку Б."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"status": "error", "error": "Некоректний формат JSON."}, status=400)
+
+    name = data.get("name") or ""
+    overwrite = bool(data.get("overwrite"))
+    block_a = data.get("block_a") if isinstance(data.get("block_a"), list) else []
+    block_b = data.get("block_b") if isinstance(data.get("block_b"), list) else []
+
+    try:
+        template = save_material_template(
+            name=name,
+            user=request.user,
+            block_a_raw=block_a,
+            block_b_raw=block_b,
+            overwrite=overwrite,
+        )
+    except ValidationError as exc:
+        return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse(
+        {
+            "status": "success",
+            "template": {
+                "id": template.pk,
+                "name": template.name,
+                "items_count": template.items.count(),
+            },
+        }
+    )
+
+
+def api_apply_material_template(request, template_id):
+    """Повертає рядки Блоку А та Блоку Б із шаблону для вибраного наряду."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    template = get_object_or_404(MaterialCalculationTemplate, pk=template_id)
+    raw_order_id = request.GET.get("order_id")
+    if raw_order_id in (None, "") and request.method == "POST":
+        try:
+            body = json.loads(request.body or "{}")
+            raw_order_id = body.get("order_id")
+        except (json.JSONDecodeError, TypeError):
+            raw_order_id = None
+
+    order = get_object_or_404(Order, pk=raw_order_id) if raw_order_id not in (None, "") else None
+    applied = apply_material_template_to_order(template, order=order)
+    return JsonResponse({"status": "success", **applied})
+
+
+@require_POST
+def api_delete_material_template(request, template_id):
+    """Видаляє шаблон витрат матеріалів."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    template = get_object_or_404(MaterialCalculationTemplate, pk=template_id)
+    template.delete()
+    return JsonResponse({"status": "success"})
+
+
+def api_expand_material_recipe(request):
+    """Повертає розгорнутий комплект компонентів рецепта та суму за цінами складу."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return JsonResponse({"status": "error", "error": "Некоректний формат JSON."}, status=400)
+    else:
+        data = request.GET
+
+    raw_mat_id = data.get("material_id")
+    if raw_mat_id in (None, ""):
+        return JsonResponse({"status": "error", "error": "Вкажіть базовий матеріал."}, status=400)
+
+    base_material = get_object_or_404(Material, pk=raw_mat_id)
+    raw_recipe_id = data.get("recipe_id")
+    recipe = (
+        get_object_or_404(StorageMixingRecipe, pk=raw_recipe_id)
+        if raw_recipe_id not in (None, "")
+        else None
+    )
+    overrides = data.get("overrides") if isinstance(data.get("overrides"), dict) else {}
+    quantity = data.get("quantity", "1")
+
+    try:
+        expanded = expand_material_recipe(
+            base_material=base_material,
+            base_quantity=quantity,
+            recipe=recipe,
+            overrides=overrides,
+        )
+    except ValidationError as exc:
+        return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse({"status": "success", **expanded})
+
+
+@require_POST
+def api_write_off_order_materials(request, pk):
+    """Списує збережені матеріали наряду зі складу окремими SKU."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "error": "Потрібна авторизація"}, status=401)
+
+    order = get_object_or_404(Order, pk=pk)
+    try:
+        result = write_off_order_materials(order)
+    except ValidationError as exc:
+        return JsonResponse({"status": "error", "error": "; ".join(exc.messages)}, status=400)
+
+    return JsonResponse({"status": "success", **result})

@@ -522,8 +522,15 @@ class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
         self.cat_parts.body_elements.add(self.hood)
 
         self.op_paint = Operation.objects.create(name="Фарбування", category=self.cat_paint)
+        self.op_plastic = Operation.objects.create(name="Ремонт пластику", category=self.cat_paint)
+        self.bumper = BodyElement.objects.create(name="Бампер")
+        self.bumper.default_locations.add(self.loc_front)
 
-    def test_category_body_elements_m2m_filters_rendered_parts(self):
+        # Прямий M2M-зв'язок Операція <-> Деталь
+        self.op_paint.body_elements.add(self.hood, self.door)
+        self.op_plastic.body_elements.add(self.bumper)
+
+    def test_operation_body_elements_m2m_filters_rendered_parts(self):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("invoce:order_constructor", args=[self.order.pk]))
         self.assertEqual(resp.status_code, 200)
@@ -535,23 +542,34 @@ class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
         self.assertIn('id="preview-category-filter"', html)
         self.assertIn('id="add-to-preview-btn"', html)
         self.assertIn("Зберегти все до наряду", html)
+        self.assertIn("Спочатку оберіть роботу у блоці 1", html)
+        self.assertIn("getSelectedWorkIds", html)
         self.assertNotIn("row-modifier", html)
         self.assertNotIn("ozzy-cat-pill", html)
         self.assertNotIn('id="preview-part-search"', html)
         self.assertNotIn('id="preview-work-search"', html)
         self.assertNotIn('id="preview-location-filter"', html)
 
-        # Капот прив'язаний до обох категорій, Двері — лише до Малярних робіт
-        self.assertIn(f",{self.cat_paint.pk},,{self.cat_parts.pk},", html)
-        self.assertIn(f'data-category-ids=",{self.cat_paint.pk},"', html)
+        # Деталі прив'язані до конкретних робіт (Капот/Двері -> Фарбування, Бампер -> Ремонт пластику)
+        self.assertIn(f'data-operation-ids=",{self.op_paint.pk},"', html)
+        self.assertIn(f'data-operation-ids=",{self.op_plastic.pk},"', html)
         self.assertNotIn(f'data-category-ids=",{self.cat_parts.pk},"', html)
 
     def test_directory_admin_bodyelement_and_category_inline_config(self):
         from django.contrib import admin
-        from directory.admin import BodyElementCategoryInline
+        from django.contrib.admin.widgets import FilteredSelectMultiple
+        from directory.admin import BodyElementAdminForm, BodyElementCategoryInline
 
         be_admin = admin.site._registry[BodyElement]
         cat_admin = admin.site._registry[OperationCategory]
+        op_admin = admin.site._registry[Operation]
+
+        self.assertIn("body_elements", op_admin.filter_horizontal)
+        self.assertIs(be_admin.form, BodyElementAdminForm)
+        self.assertIsInstance(
+            BodyElementAdminForm.base_fields["operations"].widget,
+            FilteredSelectMultiple,
+        )
 
         self.assertIn("categories", be_admin.filter_horizontal)
         self.assertIn("default_locations", be_admin.filter_horizontal)
@@ -563,8 +581,31 @@ class CategoryBodyElementM2MAndConstructorLayoutTests(TestCase):
         self.client.force_login(superuser)
         be_resp = self.client.get(reverse("admin:directory_bodyelement_change", args=[self.hood.pk]))
         self.assertEqual(be_resp.status_code, 200)
+        self.assertContains(be_resp, "SelectFilter2.js")
+        self.assertContains(be_resp, "bodyelement_operations_filter.js")
+        self.assertContains(be_resp, "data-operation-categories")
+        self.assertContains(be_resp, 'class="selectfilter"')
+        self.assertContains(be_resp, 'name="operations"')
+
+        save_resp = self.client.post(
+            reverse("admin:directory_bodyelement_change", args=[self.hood.pk]),
+            {
+                "name": self.hood.name,
+                "default_locations": [self.loc_front.pk],
+                "categories": [self.cat_paint.pk],
+                "operations": [self.op_paint.pk, self.op_plastic.pk],
+            },
+        )
+        self.assertEqual(save_resp.status_code, 302)
+        self.assertEqual(
+            set(self.hood.operations.values_list("pk", flat=True)),
+            {self.op_paint.pk, self.op_plastic.pk},
+        )
+
         cat_resp = self.client.get(reverse("admin:directory_operationcategory_change", args=[self.cat_paint.pk]))
         self.assertEqual(cat_resp.status_code, 200)
+        op_resp = self.client.get(reverse("admin:directory_operation_change", args=[self.op_plastic.pk]))
+        self.assertEqual(op_resp.status_code, 200)
 
     def test_invoce_detail_groups_jobs_by_operation_with_parts_and_locations(self):
         self.client.force_login(self.user)
@@ -1526,3 +1567,408 @@ class PaintMixingCalculatorTests(TestCase):
         self.assertEqual(bad_resp.status_code, 400)
         self.assertEqual(bad_resp.json()["status"], "error")
         self.assertIn("T-70", bad_resp.json()["error"])
+
+
+class MaterialCalculatorTests(TestCase):
+    def setUp(self):
+        from storage.models import Brand as StorageBrand, Category as StorageCategory, Material
+
+        self.user = User.objects.create_user(username="painter", password="secret123")
+        self.car_class = CarClass.objects.create(name="C")
+        self.client_obj = Client.objects.create(
+            first_name="Ігор", last_name="Коваль", phone="+380673334455"
+        )
+        self.car = Car.objects.create(
+            license_plate="AA5555EE",
+            brand="Toyota",
+            model="Corolla",
+            car_class=self.car_class,
+            owner=self.client_obj,
+        )
+        self.order = Order.objects.create(client=self.client_obj, car=self.car)
+
+        self.loc_front = Location.objects.create(name="Передня")
+        self.hood = BodyElement.objects.create(name="Капот")
+        self.door = BodyElement.objects.create(name="Двері")
+
+        self.cat_paint = OperationCategory.objects.create(name="Малярні роботи")
+        self.cat_mech = OperationCategory.objects.create(name="Арматурні роботи")
+        self.op_paint = Operation.objects.create(name="Фарбування", category=self.cat_paint)
+        self.op_disassembly = Operation.objects.create(name="Зняття/Встановлення", category=self.cat_mech)
+
+        self.job_hood_paint = OrderOperation.objects.create(
+            order=self.order,
+            operation=self.op_paint,
+            body_element=self.hood,
+            location=self.loc_front,
+            price=4500,
+        )
+        self.job_door_mech = OrderOperation.objects.create(
+            order=self.order,
+            operation=self.op_disassembly,
+            body_element=self.door,
+            price=800,
+        )
+
+        self.st_cat = StorageCategory.objects.create(name="Лаки та грунти", slug="laky-ta-grunty")
+        self.st_brand = StorageBrand.objects.create(name="Dynacoat")
+        self.primer = Material.objects.create(
+            name="Грунт 2K HS",
+            article="DYN-PR-1",
+            category=self.st_cat,
+            brand=self.st_brand,
+            quantity=Decimal("10.000"),
+            price_per_unit=Decimal("1000.00"),
+            unit="l",
+        )
+        self.clearcoat = Material.objects.create(
+            name="Лак HS 6000",
+            article="DYN-CL-1",
+            category=self.st_cat,
+            brand=self.st_brand,
+            quantity=Decimal("8.000"),
+            price_per_unit=Decimal("1500.00"),
+            unit="l",
+        )
+        self.tape = Material.objects.create(
+            name="Скотч малярний 38мм",
+            article="3M-TAPE-38",
+            category=self.st_cat,
+            brand=self.st_brand,
+            quantity=Decimal("20.000"),
+            price_per_unit=Decimal("120.00"),
+            unit="pcs",
+        )
+
+    def test_material_calculator_requires_auth(self):
+        self.assertEqual(self.client.get(reverse("invoce:material_calculator")).status_code, 302)
+        self.assertEqual(
+            self.client.get(reverse("invoce:order_material_calculator", args=[self.order.pk])).status_code,
+            302,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("invoce:api_save_order_materials", args=[self.order.pk]),
+                data="{}",
+                content_type="application/json",
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("invoce:api_save_material_template"),
+                data="{}",
+                content_type="application/json",
+            ).status_code,
+            401,
+        )
+
+    def test_navigation_part_extraction_saving_historical_price_and_templates(self):
+        from invoce.material_calculator import extract_order_part_slots
+        from invoce.models import MaterialCalculationTemplate, OrderMaterial
+
+        self.client.force_login(self.user)
+
+        # Перевірка входів з меню (без наряду) та з картки наряду
+        menu_resp = self.client.get(reverse("invoce:material_calculator"))
+        self.assertEqual(menu_resp.status_code, 200)
+        self.assertContains(menu_resp, "Калькулятор матеріалів")
+        self.assertContains(menu_resp, "Блок А. Розрахунок по деталях")
+        self.assertContains(menu_resp, "Блок Б. Загальний список матеріалів")
+
+        detail_resp = self.client.get(reverse("invoce:invoce_detail", args=[self.order.pk]))
+        self.assertEqual(detail_resp.status_code, 200)
+        mat_calc_url = reverse("invoce:order_material_calculator", args=[self.order.pk])
+        self.assertContains(detail_resp, mat_calc_url, count=1)
+        self.assertContains(detail_resp, "Додати або редагувати матеріали")
+
+        order_calc_resp = self.client.get(reverse("invoce:order_material_calculator", args=[self.order.pk]))
+        self.assertEqual(order_calc_resp.status_code, 200)
+        self.assertEqual(order_calc_resp.context["part_slots"][0]["part_label"], "Капот — Передня")
+        self.assertContains(order_calc_resp, "order-part-slots-data")
+        self.assertContains(order_calc_resp, "ozzy-matrix-table")
+        self.assertContains(order_calc_resp, "add-block-a-to-b-btn")
+        self.assertContains(order_calc_resp, "block-a-collapse")
+        self.assertContains(order_calc_resp, "toggle-block-a-btn")
+        self.assertContains(order_calc_resp, "block-b-list-container")
+        self.assertNotContains(order_calc_resp, "block-b-parts-container")
+        self.assertNotContains(order_calc_resp, "block-b-general-container")
+
+        # Деталь з роботою фарбування має is_paint=True, арматурна — False
+        slots = extract_order_part_slots(self.order)
+        self.assertEqual(len(slots), 2)
+        self.assertTrue(slots[0]["is_paint"])
+        self.assertFalse(slots[1]["is_paint"])
+
+        # Зберігаємо 2 матеріали на Капот (Блок А) і 1 витратник у Блок Б
+        save_url = reverse("invoce:api_save_order_materials", args=[self.order.pk])
+        payload = {
+            "block_a": [
+                {
+                    "order_operation_id": self.job_hood_paint.pk,
+                    "body_element_id": self.hood.pk,
+                    "location_id": self.loc_front.pk,
+                    "material_id": self.primer.pk,
+                    "quantity": "0.5",
+                },
+                {
+                    "order_operation_id": self.job_hood_paint.pk,
+                    "body_element_id": self.hood.pk,
+                    "location_id": self.loc_front.pk,
+                    "material_id": self.clearcoat.pk,
+                    "quantity": "0.4",
+                },
+            ],
+            "block_b": [
+                {
+                    "material_id": self.tape.pk,
+                    "quantity": "2",
+                }
+            ],
+        }
+        save_resp = self.client.post(save_url, data=json.dumps(payload), content_type="application/json")
+        self.assertEqual(save_resp.status_code, 200)
+        save_data = save_resp.json()
+        # Блок А: 0.5*1000 + 0.4*1500 = 500 + 600 = 1100.00; Блок Б: 2*120 = 240.00; Разом: 1340.00
+        self.assertEqual(save_data["block_a_total"], "1100.00")
+        self.assertEqual(save_data["block_b_total"], "240.00")
+        self.assertEqual(save_data["materials_total"], "1340.00")
+        self.assertEqual(save_data["saved_count"], 3)
+
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.materials_total, Decimal("1340.00"))
+        self.assertEqual(OrderMaterial.objects.filter(order=self.order).count(), 3)
+
+        # Залишки зі складу НЕ списуються автоматично
+        self.primer.refresh_from_db()
+        self.tape.refresh_from_db()
+        self.assertEqual(self.primer.quantity, Decimal("10.000"))
+        self.assertEqual(self.tape.quantity, Decimal("20.000"))
+
+        # Історичні ціни в збереженому наряді не ламаються при зміні ціни на складі
+        self.primer.price_per_unit = Decimal("1400.00")
+        self.primer.save(update_fields=["price_per_unit"])
+        saved_primer = OrderMaterial.objects.get(order=self.order, material=self.primer)
+        self.assertEqual(saved_primer.unit_price, Decimal("1000.00"))
+        self.assertEqual(saved_primer.line_total, Decimal("500.00"))
+
+        # Наряд показує зафіксовані матеріали з 5 колонками та єдину кнопку "Додати або редагувати матеріали"
+        detail_after = self.client.get(reverse("invoce:invoce_detail", args=[self.order.pk]))
+        self.assertContains(detail_after, "Витратні матеріали")
+        self.assertContains(detail_after, "toggle-jobs-card-btn")
+        self.assertContains(detail_after, "order-jobs-collapse")
+        self.assertContains(detail_after, "toggle-materials-card-btn")
+        self.assertContains(detail_after, "order-materials-collapse")
+        self.assertContains(detail_after, "ozzy-materials-table")
+        self.assertContains(detail_after, "Категорія")
+        self.assertContains(detail_after, "Назва матеріалу")
+        self.assertContains(detail_after, "Кількість")
+        self.assertContains(detail_after, "Ціна")
+        self.assertContains(detail_after, self.st_cat.name)
+        self.assertContains(detail_after, "Грунт 2K HS")
+        self.assertContains(detail_after, "detail-edit-materials-btn")
+        self.assertContains(detail_after, "Додати або редагувати матеріали")
+        self.assertNotContains(detail_after, "detail-writeoff-btn")
+        self.assertNotContains(detail_after, "Списати зі складу")
+        self.assertNotContains(detail_after, "Очікує списання")
+        self.assertContains(detail_after, reverse("invoce:order_material_calculator", args=[self.order.pk]), count=1)
+        self.assertEqual(detail_after.context["materials_total"], Decimal("1340.00"))
+        self.assertEqual(detail_after.context["total_sum"], Decimal("5300"))
+
+        # Перехід у калькулятор підтягує збережені позиції та дозволяє коригувати кількість із збереженням історичної ціни
+        reopen_calc = self.client.get(reverse("invoce:order_material_calculator", args=[self.order.pk]))
+        self.assertContains(reopen_calc, "saved-materials-card")
+        self.assertTrue(reopen_calc.context["has_saved_materials"])
+        html_body = reopen_calc.content.decode()
+        self.assertLess(html_body.index("bootstrap.bundle.min.js"), html_body.index("populateUnifiedList"))
+        self.assertEqual(len(reopen_calc.context["saved_block_a"]), 2)
+        self.assertEqual(len(reopen_calc.context["saved_block_b"]), 1)
+        edit_payload = {
+            "block_a": [
+                {
+                    "order_material_id": saved_primer.pk,
+                    "order_operation_id": self.job_hood_paint.pk,
+                    "body_element_id": self.hood.pk,
+                    "location_id": self.loc_front.pk,
+                    "material_id": self.primer.pk,
+                    "quantity": "1.0",
+                }
+            ],
+            "block_b": [],
+        }
+        edit_resp = self.client.post(save_url, data=json.dumps(edit_payload), content_type="application/json")
+        self.assertEqual(edit_resp.status_code, 200)
+        self.assertEqual(edit_resp.json()["materials_total"], "1000.00")
+
+        # Видалення всіх чернеток залишає порожній список матеріалів із сумою 0.00
+        clear_resp = self.client.post(save_url, data=json.dumps({"block_a": [], "block_b": []}), content_type="application/json")
+        self.assertEqual(clear_resp.status_code, 200)
+        self.assertEqual(clear_resp.json()["materials_total"], "0.00")
+        self.assertEqual(OrderMaterial.objects.filter(order=self.order).count(), 0)
+
+        # Відновлюємо початкові 3 позиції для подальшого тесту шаблону
+        self.client.post(save_url, data=json.dumps(payload), content_type="application/json")
+
+        # Збереження шаблону та застосування до нового наряду
+        tpl_resp = self.client.post(
+            reverse("invoce:api_save_material_template"),
+            data=json.dumps({**payload, "name": "Базове фарбування капота"}),
+            content_type="application/json",
+        )
+        self.assertEqual(tpl_resp.status_code, 200)
+        tpl_id = tpl_resp.json()["template"]["id"]
+        self.assertTrue(MaterialCalculationTemplate.objects.filter(pk=tpl_id).exists())
+
+        new_order = Order.objects.create(client=self.client_obj, car=self.car)
+        OrderOperation.objects.create(
+            order=new_order,
+            operation=self.op_paint,
+            body_element=self.hood,
+            location=self.loc_front,
+            price=4500,
+        )
+
+        apply_url = reverse("invoce:api_apply_material_template", args=[tpl_id])
+        apply_resp = self.client.get(apply_url, {"order_id": new_order.pk})
+        self.assertEqual(apply_resp.status_code, 200)
+        applied = apply_resp.json()
+        self.assertEqual(len(applied["block_a"]), 2)
+        self.assertEqual(len(applied["block_b"]), 1)
+        # У новому наряді підтягується вже актуальна ціна зі складу (1400.00 * 0.5 = 700.00)
+        self.assertEqual(applied["block_a"][0]["unit_price"], "1400.00")
+        self.assertEqual(applied["block_a"][0]["line_total"], "700.00")
+        self.assertEqual(applied["block_a"][0]["part_label"], "Капот — Передня")
+
+    def test_recipe_expansion_and_separate_sku_write_off_in_calculator(self):
+        from invoce.models import OrderMaterial
+        from storage.models import Material, StorageMixingRecipe, StorageMixingRecipeComponent
+
+        hardener = Material.objects.create(
+            name="Затверджувач 2:1",
+            article="DYN-HRD-1",
+            category=self.st_cat,
+            brand=self.st_brand,
+            quantity=Decimal("5.000"),
+            price_per_unit=Decimal("1800.00"),
+            unit="l",
+        )
+        reducer = Material.objects.create(
+            name="Розчинник акриловий",
+            article="DYN-RED-1",
+            category=self.st_cat,
+            brand=self.st_brand,
+            quantity=Decimal("6.000"),
+            price_per_unit=Decimal("600.00"),
+            unit="l",
+        )
+        recipe = StorageMixingRecipe.objects.create(
+            base_material=self.clearcoat,
+            name="Лак 2:1 + 10%",
+            ratio_unit="volume",
+            is_default=True,
+        )
+        StorageMixingRecipeComponent.objects.create(
+            recipe=recipe, role="hardener", material=hardener, ratio=Decimal("0.500"), sort_order=1
+        )
+        StorageMixingRecipeComponent.objects.create(
+            recipe=recipe, role="reducer", material=reducer, ratio=Decimal("0.100"), sort_order=2
+        )
+
+        # Auth check for write-off endpoint
+        writeoff_url = reverse("invoce:api_write_off_order_materials", args=[self.order.pk])
+        self.assertEqual(self.client.post(writeoff_url).status_code, 401)
+
+        self.client.force_login(self.user)
+
+        # Калькулятор передає рецепти у JSON контексті сторінки (без UI списання зі складу)
+        calc_resp = self.client.get(reverse("invoce:order_material_calculator", args=[self.order.pk]))
+        self.assertEqual(calc_resp.status_code, 200)
+        self.assertContains(calc_resp, "recipes-by-material-data")
+        self.assertNotContains(calc_resp, "write-off-order-btn")
+        self.assertNotContains(calc_resp, "Списати зі складу")
+        recipes_ctx = calc_resp.context["recipes_by_material"]
+        self.assertIn(str(self.clearcoat.pk), recipes_ctx)
+        self.assertEqual(recipes_ctx[str(self.clearcoat.pk)][0]["name"], "Лак 2:1 + 10%")
+        # Фільтри складу в Блоці Б (категорії, бренди, залишки, пошук, сортування)
+        self.assertIn("categories", calc_resp.context)
+        self.assertIn("brands", calc_resp.context)
+        self.assertIn("category_descendants", calc_resp.context)
+        for dom_id in (
+            "block-b-cat-chips",
+            "block-b-filter-search",
+            "block-b-filter-category",
+            "block-b-filter-brand",
+            "block-b-filter-stock",
+            "block-b-filter-sort",
+            "block-b-reset-filters-btn",
+        ):
+            self.assertContains(calc_resp, dom_id)
+
+        # API розгортання рецепту: 0.400 л лаку -> 0.200 затверджувача + 0.040 розчинника
+        expand_resp = self.client.get(
+            reverse("invoce:api_expand_material_recipe"),
+            {"material_id": self.clearcoat.pk, "quantity": "0.400"},
+        )
+        self.assertEqual(expand_resp.status_code, 200)
+        exp_data = expand_resp.json()
+        self.assertEqual(exp_data["kit_total"], "984.00")  # 600 + 360 + 24
+
+        # Зберігаємо чернетку окремих SKU у наряд (залишки ще НЕ змінюються)
+        payload = {
+            "block_a": [
+                {
+                    "order_operation_id": self.job_hood_paint.pk,
+                    "body_element_id": self.hood.pk,
+                    "location_id": self.loc_front.pk,
+                    "material_id": self.clearcoat.pk,
+                    "quantity": "0.400",
+                }
+            ],
+            "block_b": [
+                {"material_id": hardener.pk, "quantity": "0.200"},
+                {"material_id": reducer.pk, "quantity": "0.040"},
+            ],
+        }
+        save_resp = self.client.post(
+            reverse("invoce:api_save_order_materials", args=[self.order.pk]),
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(save_resp.status_code, 200)
+        self.clearcoat.refresh_from_db()
+        hardener.refresh_from_db()
+        reducer.refresh_from_db()
+        self.assertEqual(self.clearcoat.quantity, Decimal("8.000"))
+        self.assertEqual(hardener.quantity, Decimal("5.000"))
+        self.assertEqual(reducer.quantity, Decimal("6.000"))
+
+        # Явне списання зі складу зменшує окремі SKU і ставить written_off=True
+        wo_resp = self.client.post(writeoff_url)
+        self.assertEqual(wo_resp.status_code, 200)
+        wo_data = wo_resp.json()
+        self.assertEqual(wo_data["written_off_count"], 3)
+
+        self.clearcoat.refresh_from_db()
+        hardener.refresh_from_db()
+        reducer.refresh_from_db()
+        self.assertEqual(self.clearcoat.quantity, Decimal("7.600"))
+        self.assertEqual(hardener.quantity, Decimal("4.800"))
+        self.assertEqual(reducer.quantity, Decimal("5.960"))
+        self.assertEqual(OrderMaterial.objects.filter(order=self.order, written_off=True).count(), 3)
+
+        # Повторне списання нічого не дублює
+        wo_again = self.client.post(writeoff_url)
+        self.assertEqual(wo_again.status_code, 400)
+        self.clearcoat.refresh_from_db()
+        self.assertEqual(self.clearcoat.quantity, Decimal("7.600"))
+
+        # Наступне збереження в режимі довідника вільно оновлює список матеріалів (навіть якщо раніше було списання)
+        save_more = self.client.post(
+            reverse("invoce:api_save_order_materials", args=[self.order.pk]),
+            data=json.dumps({"block_a": [], "block_b": [{"material_id": self.tape.pk, "quantity": "1"}]}),
+            content_type="application/json",
+        )
+        self.assertEqual(save_more.status_code, 200)
+        self.assertEqual(OrderMaterial.objects.filter(order=self.order).count(), 1)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.materials_total, Decimal("120.00"))

@@ -1,0 +1,2214 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    .ozzy-card {
+        background: #ffffff;
+        border: 1px solid #d6e0ec;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(28, 54, 90, 0.07);
+        overflow: hidden;
+    }
+
+    .ozzy-card-header {
+        background: #172d48;
+        color: #ffffff;
+        padding: 11px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .ozzy-card-subheader {
+        background: #edf4fa;
+        border-bottom: 1px solid #dce8f4;
+        padding: 10px 15px;
+    }
+
+    .ozzy-card-footer-bar {
+        background: #f5f9fd;
+        border-top: 1px solid #dce8f4;
+        padding: 12px 15px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ozzy-badge-blue {
+        display: inline-flex;
+        align-items: center;
+        background: #2855b8;
+        border: 1px solid #5079d2;
+        color: #ffffff;
+        border-radius: 6px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 3px 9px;
+    }
+
+    .ozzy-primary-btn {
+        background: #2855b8;
+        border: 1px solid #1f4498;
+        color: #ffffff;
+        border-radius: 9px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 8px 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-primary-btn:hover:not(:disabled) {
+        background: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-primary-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .ozzy-secondary-btn {
+        background: #ffffff;
+        border: 1px solid #b7cce6;
+        color: #193b64;
+        border-radius: 9px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 7px 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ozzy-secondary-btn:hover {
+        background: #edf4fa;
+        color: #193b64;
+    }
+
+    /* Select2 єдиний стиль + зручні списки під мобільні */
+    .ozzy-calc-wrap .select2-container--bootstrap-5 {
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    .ozzy-calc-wrap .select2-container--bootstrap-5 .select2-selection--single {
+        min-height: 38px !important;
+        height: 38px !important;
+        padding: 0.3rem 2rem 0.3rem 0.65rem !important;
+        border-color: #c5d6ea !important;
+        border-radius: 8px !important;
+        font-size: 0.85rem !important;
+        color: #193b64 !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .ozzy-calc-wrap .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: #193b64 !important;
+        font-weight: 500;
+        font-size: 0.85rem !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding-left: 0 !important;
+    }
+
+    .ozzy-select-dropdown {
+        border: 1px solid #b7cce6 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 12px 32px rgba(23, 45, 72, 0.16) !important;
+        min-width: 260px !important;
+        overflow: hidden !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__options {
+        max-height: 340px !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option {
+        padding: 10px 14px !important;
+        font-size: 0.94rem !important;
+        line-height: 1.35 !important;
+        color: #193b64 !important;
+        border-bottom: 1px solid #f1f6fb;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--highlighted {
+        background-color: #edf4fa !important;
+        color: #0574ca !important;
+    }
+
+    .ozzy-select-dropdown .select2-results__option--selected {
+        background-color: #2855b8 !important;
+        color: #ffffff !important;
+        font-weight: 600;
+    }
+
+    /* Таблиця Блоку А (3 фіксовані стовпчики) */
+    .ozzy-matrix-table {
+        margin-bottom: 0;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ozzy-matrix-table thead th {
+        background: #f5f9fd;
+        border-bottom: 1px solid #dce8f4;
+        padding: 10px 14px;
+        vertical-align: middle;
+        color: #193b64;
+    }
+
+    .ozzy-matrix-th-label {
+        color: #0574ca;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .ozzy-matrix-table tbody td {
+        padding: 10px 14px;
+        border-color: #e6eef7;
+        vertical-align: middle;
+        color: #193b64;
+    }
+
+    .ozzy-matrix-table tbody tr:hover {
+        background-color: #f8fbff;
+    }
+
+    .ozzy-mat-part-card {
+        border: 1px solid #dce8f4;
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 12px;
+    }
+
+    /* Єдиний список Блоку Б */
+    .ozzy-block-b-row {
+        display: grid;
+        grid-template-columns: minmax(180px, 1.8fr) auto minmax(110px, 0.7fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 11px 15px;
+        border-bottom: 1px solid #e6eef7;
+    }
+
+    .ozzy-block-b-row:last-child {
+        border-bottom: none;
+    }
+
+    .ozzy-qty-stepper {
+        display: inline-flex;
+        align-items: stretch;
+        border: 1px solid #b7cce6;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
+        height: 36px;
+    }
+
+    .ozzy-qty-step-btn {
+        width: 34px;
+        border: none;
+        background: #edf4fa;
+        color: #193b64;
+        font-weight: 700;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .ozzy-qty-step-btn:hover {
+        background: #dce8f4;
+        color: #0574ca;
+    }
+
+    .ozzy-qty-input {
+        width: 72px;
+        border: none;
+        border-left: 1px solid #dce8f4;
+        border-right: 1px solid #dce8f4;
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.88rem;
+        color: #172d48;
+        padding: 0 4px;
+        outline: none;
+        -moz-appearance: textfield;
+    }
+
+    .ozzy-qty-input::-webkit-outer-spin-button,
+    .ozzy-qty-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .ozzy-unit-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        background: #f8fbff;
+        border-left: 1px solid #dce8f4;
+        color: #4f647d;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .ozzy-op-pill {
+        display: inline-block;
+        background: #edf4fa;
+        color: #193b64;
+        border: 1px solid #d4e3f3;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 1px 7px;
+    }
+
+    .ozzy-grand-banner {
+        background: #172d48;
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .ozzy-mode-pill-btn {
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: transparent;
+        color: #ffffff;
+        font-size: 0.76rem;
+        font-weight: 600;
+        border-radius: 7px;
+        padding: 4px 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .ozzy-mode-pill-btn.is-active {
+        background: #2855b8;
+        border-color: #5079d2;
+    }
+
+    .ozzy-recipe-panel {
+        background: #f5f9fd;
+        border-top: 1px solid #d4e3f3;
+        border-bottom: 1px solid #d4e3f3;
+        padding: 12px 16px;
+    }
+
+    .ozzy-recipe-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        margin-bottom: 10px;
+    }
+
+    .ozzy-recipe-comp-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .ozzy-recipe-comp-row {
+        display: grid;
+        grid-template-columns: minmax(115px, auto) minmax(180px, 1.8fr) auto auto;
+        gap: 8px 12px;
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid #dce8f4;
+        border-radius: 8px;
+        padding: 8px 12px;
+    }
+
+    .ozzy-role-pill {
+        display: inline-block;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        white-space: nowrap;
+    }
+
+    .ozzy-role-hardener {
+        background: #e8f1ff;
+        color: #1c4eb8;
+        border: 1px solid #c5dafd;
+    }
+
+    .ozzy-role-reducer {
+        background: #fff4e5;
+        color: #9c5700;
+        border: 1px solid #fde0b2;
+    }
+
+    .ozzy-role-additive {
+        background: #f1ebff;
+        color: #5f2db5;
+        border: 1px solid #dcd0ff;
+    }
+
+    .ozzy-role-base {
+        background: #e6f4ea;
+        color: #137333;
+        border: 1px solid #c4e6cd;
+    }
+
+    /* Стрічка категорій і панель фільтрів (як на складі) */
+    .ozzy-cat-strip {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 10px 16px;
+        background: #ffffff;
+        border-bottom: 1px solid #e6eef7;
+        scrollbar-width: thin;
+    }
+
+    .ozzy-cat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid #dce8f4;
+        background: #f8fbff;
+        color: #193b64;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 0.14s ease;
+    }
+
+    .ozzy-cat-chip:hover {
+        border-color: #2855b8;
+        background: #edf4fa;
+    }
+
+    .ozzy-cat-chip.is-active {
+        background: #2855b8;
+        border-color: #1f4498;
+        color: #ffffff;
+    }
+
+    .ozzy-cat-count {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #edf4fa;
+        color: #193b64;
+    }
+
+    .ozzy-cat-chip.is-active .ozzy-cat-count {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+    }
+
+    .ozzy-filter-bar {
+        background: #edf4fa;
+        border-bottom: 1px solid #dce8f4;
+        padding: 12px 16px;
+    }
+
+    .ozzy-filter-bar .form-control,
+    .ozzy-filter-bar .input-group-text,
+    .ozzy-filter-bar .form-select {
+        border-color: #d6e0ec;
+        min-height: 38px;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 {
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 .select2-selection--single {
+        min-height: 38px !important;
+        height: 38px !important;
+        padding: 0.3rem 2rem 0.3rem 0.7rem !important;
+        border-color: #d6e0ec !important;
+        border-radius: 8px !important;
+        font-size: 0.86rem !important;
+        color: #193b64 !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .ozzy-filter-bar .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: #193b64 !important;
+        font-weight: 500;
+        font-size: 0.86rem !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding-left: 0 !important;
+    }
+
+    @media (max-width: 767.98px) {
+        .ozzy-filter-bar {
+            padding: 10px 12px;
+        }
+        .ozzy-cat-strip {
+            padding: 8px 12px;
+        }
+        .ozzy-recipe-comp-row {
+            grid-template-columns: 1fr auto;
+            gap: 6px 8px;
+            padding: 10px;
+        }
+        .ozzy-recipe-comp-row .js-rc-role {
+            grid-column: 1 / 2;
+        }
+        .ozzy-recipe-comp-row .js-rc-qty {
+            grid-column: 2 / 3;
+            text-align: right;
+        }
+        .ozzy-recipe-comp-row .js-rc-select {
+            grid-column: 1 / -1;
+        }
+        .ozzy-recipe-comp-row .js-rc-price {
+            grid-column: 1 / -1;
+            text-align: right;
+        }
+        .ozzy-block-b-row {
+            grid-template-columns: 1fr auto;
+            gap: 8px 10px;
+            padding: 12px;
+        }
+        .ozzy-block-b-row .js-b-name-cell {
+            grid-column: 1 / -1;
+        }
+        .ozzy-block-b-row .js-b-qty-cell {
+            grid-column: 1 / 2;
+        }
+        .ozzy-block-b-row .js-b-price-cell {
+            grid-column: 2 / 3;
+            text-align: right;
+        }
+        .ozzy-block-b-row .js-b-del-cell {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .ozzy-qty-stepper {
+            height: 40px;
+        }
+        .ozzy-qty-step-btn {
+            width: 40px;
+        }
+        .ozzy-card-footer-bar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .ozzy-select-dropdown {
+            min-width: min(92vw, 360px) !important;
+        }
+        .ozzy-select-dropdown .select2-results__option {
+            padding: 12px 15px !important;
+            font-size: 1.03rem !important;
+        }
+    }
+</style>
+{% endblock head %}
+
+{% block content %}
+<div class="container py-2 py-md-3 ozzy-calc-wrap" style="max-width: 1180px;">
+    <!-- Верхній заголовок -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color: #172d48;">Калькулятор матеріалів</h4>
+            <div class="small text-muted">Додавайте матеріали напряму до списку або розраховуйте подетально у допоміжному калькуляторі</div>
+        </div>
+        {% if selected_order %}
+            <a href="{% url 'invoce:invoce_detail' selected_order.pk %}" class="ozzy-secondary-btn d-none d-md-inline-flex">
+                <i class="bi bi-arrow-left"></i> До наряду №{{ selected_order.pk }}
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Вибір наряду та шаблону -->
+    <div class="ozzy-card mb-3">
+        <div class="p-3">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6">
+                    <label class="form-label small fw-bold mb-1" for="order-select" style="color: #4f647d;">
+                        Наряд-замовлення
+                    </label>
+                    <select id="order-select" class="form-select">
+                        <option value="">— Оберіть наряд —</option>
+                        {% for ord in orders %}
+                            <option value="{{ ord.pk }}" {% if selected_order and selected_order.pk == ord.pk %}selected{% endif %}>
+                                №{{ ord.pk }} · {{ ord.car.display_plate }} ({{ ord.car.brand }} {{ ord.car.model }}) — {{ ord.client.first_name }} {{ ord.client.last_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label small fw-bold mb-1" for="template-select" style="color: #4f647d;">
+                        Шаблон матеріалів
+                    </label>
+                    <div class="d-flex gap-2">
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <select id="template-select" class="form-select">
+                                <option value="">— Оберіть шаблон для заповнення —</option>
+                                {% for tpl in templates %}
+                                    <option value="{{ tpl.id }}">{{ tpl.name }} ({{ tpl.items_count }} поз.)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="button" id="apply-template-btn" class="ozzy-secondary-btn flex-shrink-0">
+                            <i class="bi bi-magic"></i> Застосувати
+                        </button>
+                        <button type="button" id="delete-template-btn" class="ozzy-secondary-btn text-danger flex-shrink-0 d-none" title="Видалити обраний шаблон">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="calc-alert-box" class="d-none py-2 px-3 small fw-medium mb-3" role="alert"></div>
+
+    <!-- БЛОК А: Допоміжний згортаємий калькулятор по деталях -->
+    <div class="ozzy-card mb-3">
+        <div class="ozzy-card-header">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <i class="bi bi-calculator"></i>
+                <h6 class="mb-0 fw-semibold">Блок А. Розрахунок по деталях <span class="opacity-75 fw-normal small">(допоміжний)</span></h6>
+                <span class="ozzy-badge-blue" id="block-a-calc-badge">0.00 грн</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% if selected_order and part_slots %}
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="ozzy-mode-pill-btn {% if has_paint_slots %}is-active{% endif %}" id="filter-paint-only-btn">
+                            Лише фарбування
+                        </button>
+                        <button type="button" class="ozzy-mode-pill-btn {% if not has_paint_slots %}is-active{% endif %}" id="filter-all-parts-btn">
+                            Усі ({{ part_slots|length }})
+                        </button>
+                    </div>
+                {% endif %}
+                <button type="button"
+                        class="ozzy-mode-pill-btn"
+                        id="toggle-block-a-btn"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#block-a-collapse"
+                        aria-expanded="{% if selected_order and part_slots and not has_saved_materials %}true{% else %}false{% endif %}"
+                        aria-controls="block-a-collapse">
+                    <span id="toggle-block-a-label">{% if selected_order and part_slots and not has_saved_materials %}Згорнути{% else %}Розгорнути{% endif %}</span>
+                    <i class="bi {% if selected_order and part_slots and not has_saved_materials %}bi-chevron-up{% else %}bi-chevron-down{% endif %}" id="toggle-block-a-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="collapse {% if selected_order and part_slots and not has_saved_materials %}show{% endif %}" id="block-a-collapse">
+            <div id="block-a-container">
+                {% if not selected_order %}
+                    <div class="text-center text-muted py-4 px-3 small">
+                        <i class="bi bi-clipboard-check fs-4 d-block mb-1 text-primary opacity-75"></i>
+                        Оберіть наряд-замовлення вище, щоб підтягнути деталі, або додайте матеріали напряму в Блоці Б нижче.
+                    </div>
+                {% elif not part_slots %}
+                    <div class="text-center text-muted py-4 px-3 small">
+                        У наряді №{{ selected_order.pk }} ще немає доданих деталей. Ви можете додати матеріали напряму в Блоці Б нижче або
+                        <a href="{% url 'invoce:order_constructor' selected_order.pk %}">перейти в конструктор робіт</a>.
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if selected_order and part_slots %}
+                <div id="block-a-recipe-panel" class="ozzy-recipe-panel d-none"></div>
+                <div class="ozzy-card-footer-bar">
+                    <div class="small text-muted fw-semibold" id="block-a-calc-summary">
+                        Обрано для додавання: <strong class="text-dark">0 од</strong> · <strong class="text-dark">0.00 грн</strong>
+                    </div>
+                    <button type="button" id="add-block-a-to-b-btn" class="ozzy-primary-btn">
+                        <i class="bi bi-arrow-down-circle"></i> Додати до загального списку
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- БЛОК Б: Єдиний загальний список матеріалів -->
+    <div class="ozzy-card mb-3">
+        <div class="ozzy-card-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-boxes"></i>
+                <h6 class="mb-0 fw-semibold">Блок Б. Загальний список матеріалів</h6>
+            </div>
+            <span class="ozzy-badge-blue" id="block-b-total-badge">0.00 грн</span>
+        </div>
+
+        <!-- Стрічка категорій Блоку Б (як на складі) -->
+        <div class="ozzy-cat-strip" id="block-b-cat-chips" role="tablist" aria-label="Категорії матеріалів складу">
+            <button type="button" class="ozzy-cat-chip is-active" data-category-id="">
+                <span>Всі категорії</span>
+                <span class="ozzy-cat-count">{{ total_materials_count }}</span>
+            </button>
+            {% for cat in categories %}
+                <button type="button" class="ozzy-cat-chip" data-category-id="{{ cat.pk }}">
+                    <span>{% if cat.depth > 0 %}↳ {% endif %}{{ cat.name }}</span>
+                    <span class="ozzy-cat-count">{{ cat.recursive_count }}</span>
+                </button>
+            {% endfor %}
+        </div>
+
+        <!-- Панель фільтрів Блоку Б (як на складі) -->
+        <div class="ozzy-filter-bar" id="block-b-filter-bar">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-lg-4">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text"
+                               id="block-b-filter-search"
+                               class="form-control"
+                               placeholder="Пошук за назвою, артикулом або брендом...">
+                        <button type="button"
+                                class="btn btn-outline-secondary d-none"
+                                id="block-b-search-clear"
+                                title="Очистити">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select id="block-b-filter-category" class="form-select form-select-sm" aria-label="Фільтр категорії">
+                        <option value="">Всі категорії</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.pk }}">
+                                {% if cat.depth > 0 %}— {% endif %}{{ cat.name }} ({{ cat.recursive_count }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select id="block-b-filter-brand" class="form-select form-select-sm" aria-label="Фільтр бренду">
+                        <option value="">Всі бренди</option>
+                        {% for b in brands %}
+                            <option value="{{ b.pk }}">{{ b.name }} ({{ b.material_count }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <select id="block-b-filter-stock" class="form-select form-select-sm" aria-label="Фільтр залишку">
+                        <option value="">Всі залишки</option>
+                        <option value="ok">В наявності</option>
+                        <option value="low">Мін. залишок</option>
+                        <option value="out">Немає (0)</option>
+                        <option value="alert">Потребують докупки</option>
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2 d-flex gap-1">
+                    <select id="block-b-filter-sort" class="form-select form-select-sm" aria-label="Сортування">
+                        <option value="name">Назва (А→Я)</option>
+                        <option value="qty_asc">Залишок ↑</option>
+                        <option value="qty_desc">Залишок ↓</option>
+                        <option value="price_desc">Ціна ↓</option>
+                        <option value="price_asc">Ціна ↑</option>
+                        <option value="article">За артикулом</option>
+                    </select>
+                    <button type="button"
+                            id="block-b-reset-filters-btn"
+                            class="btn btn-sm btn-outline-secondary d-none"
+                            title="Скинути фільтри">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="ozzy-card-subheader">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small text-muted">
+                    Знайдено на складі: <strong id="block-b-match-count" class="text-dark">{{ total_materials_count }}</strong>
+                </span>
+            </div>
+            <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center">
+                <div class="flex-grow-1" style="min-width: 0;">
+                    <select id="block-b-material-select" class="form-select">
+                        <option value="">— Оберіть матеріал з довідника —</option>
+                        {% for m in storage_materials %}
+                            <option value="{{ m.pk }}">
+                                {{ m.name }} ({{ m.article }}) — {{ m.price_per_unit }} грн/{{ m.get_unit_display }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="button" id="block-b-add-btn" class="ozzy-primary-btn flex-shrink-0">
+                    <i class="bi bi-plus-lg"></i> Додати
+                </button>
+            </div>
+            <div id="block-b-recipe-panel" class="ozzy-recipe-panel mt-3 rounded d-none"></div>
+        </div>
+    </div>
+
+    <!-- ПОПЕРЕДНІЙ СПИСОК: Збережені та додані матеріали наряду (для коригування та видалення) -->
+    <div class="ozzy-card mb-3" id="saved-materials-card">
+        <div class="ozzy-card-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-list-check"></i>
+                <h6 class="mb-0 fw-semibold">Попередній список: матеріали наряду</h6>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="ozzy-badge-blue" id="preview-materials-count-badge">Позицій: 0</span>
+                <span class="ozzy-badge-blue" id="block-b-total-badge">0.00 грн</span>
+            </div>
+        </div>
+
+        <div id="block-b-list-container">
+            <div class="text-center text-muted py-4 px-3 small" id="block-b-empty">
+                Список матеріалів порожній — оберіть матеріал вище та натисніть «Додати», або порахуйте по деталях у Блоці А.
+            </div>
+        </div>
+    </div>
+
+    <!-- Загальний підсумок внизу + Збереження -->
+    <div class="ozzy-card mb-4">
+        <div class="p-3">
+            <div class="ozzy-grand-banner mb-3">
+                <div>
+                    <div class="small text-uppercase fw-semibold opacity-75">Загальний підсумок матеріалів</div>
+                    <div class="small opacity-75">Позицій у списку: <strong id="summary-items-count">0</strong></div>
+                </div>
+                <div class="fs-3 fw-bold" style="font-variant-numeric: tabular-nums;">
+                    <span id="summary-grand-total">0.00</span> <span class="fs-5 fw-semibold">грн</span>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
+                <button type="button" id="open-save-template-btn" class="ozzy-secondary-btn">
+                    <i class="bi bi-bookmark-plus"></i> Зберегти як шаблон
+                </button>
+                <div class="d-flex flex-column flex-sm-row gap-2">
+                    {% if selected_order %}
+                        <a href="{% url 'invoce:invoce_detail' selected_order.pk %}" class="ozzy-secondary-btn d-md-none">
+                            <i class="bi bi-arrow-left"></i> До наряду №{{ selected_order.pk }}
+                        </a>
+                    {% endif %}
+                    <button type="button"
+                            id="save-to-order-btn"
+                            class="ozzy-primary-btn px-4"
+                            {% if not selected_order %}disabled title="Спочатку оберіть наряд"{% endif %}>
+                        <i class="bi bi-check2-circle"></i> Зберегти в наряд
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модал збереження шаблону -->
+<div class="modal fade" id="saveTemplateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #172d48; color: #ffffff;">
+                <h6 class="modal-title fw-bold">Зберегти як шаблон</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <form id="save-template-form">
+                <div class="modal-body d-flex flex-column gap-2">
+                    <div id="template-modal-error" class="alert alert-danger py-2 px-3 small mb-0 d-none"></div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="template-name-input">Назва шаблону *</label>
+                        <input type="text" id="template-name-input" class="form-control form-control-sm" placeholder="Напр.: Стандарт 3 деталі HS" required>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="template-overwrite-check">
+                        <label class="form-check-label small" for="template-overwrite-check">
+                            Перезаписати, якщо шаблон з такою назвою вже існує
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="ozzy-secondary-btn" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="ozzy-primary-btn">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{ materials_catalog|json_script:"storage-materials-data" }}
+{{ category_descendants|json_script:"category-descendants-data" }}
+{{ recipes_by_material|json_script:"recipes-by-material-data" }}
+{{ part_slots|json_script:"order-part-slots-data" }}
+{{ saved_block_a|json_script:"saved-block-a-data" }}
+{{ saved_block_b|json_script:"saved-block-b-data" }}
+{{ has_paint_slots|json_script:"has-paint-slots-data" }}
+{% endblock content %}
+
+{% block scripts %}
+<script>
+(function () {
+    const csrfToken = "{{ csrf_token }}";
+    const baseCalcUrl = "{% url 'invoce:material_calculator' %}";
+    const selectedOrderId = {% if selected_order %}{{ selected_order.pk }}{% else %}null{% endif %};
+    const orderDetailUrl = selectedOrderId ? "{% url 'invoce:invoce_detail' 0 %}".replace("/0/", `/${selectedOrderId}/`) : null;
+    const saveOrderUrl = selectedOrderId ? "{% url 'invoce:api_save_order_materials' 0 %}".replace("/0/", `/${selectedOrderId}/`) : null;
+    const saveTemplateUrl = "{% url 'invoce:api_save_material_template' %}";
+
+    const materialsCatalog = JSON.parse(document.getElementById("storage-materials-data").textContent || "[]");
+    const categoryDescendants = JSON.parse(document.getElementById("category-descendants-data").textContent || "{}");
+    const recipesByMaterial = JSON.parse(document.getElementById("recipes-by-material-data").textContent || "{}");
+    const orderSlots = JSON.parse(document.getElementById("order-part-slots-data").textContent || "[]");
+    const savedBlockA = JSON.parse(document.getElementById("saved-block-a-data").textContent || "[]");
+    const savedBlockB = JSON.parse(document.getElementById("saved-block-b-data").textContent || "[]");
+    const hasPaintSlots = JSON.parse(document.getElementById("has-paint-slots-data").textContent || "false");
+
+    const materialsById = Object.fromEntries(materialsCatalog.map(m => [String(m.id), m]));
+
+    const orderSelect = document.getElementById("order-select");
+    const templateSelect = document.getElementById("template-select");
+    const applyTemplateBtn = document.getElementById("apply-template-btn");
+    const deleteTemplateBtn = document.getElementById("delete-template-btn");
+    const alertBox = document.getElementById("calc-alert-box");
+
+    const blockACollapseEl = document.getElementById("block-a-collapse");
+    const toggleBlockALabel = document.getElementById("toggle-block-a-label");
+    const toggleBlockAIcon = document.getElementById("toggle-block-a-icon");
+    const blockAContainer = document.getElementById("block-a-container");
+    const blockARecipePanel = document.getElementById("block-a-recipe-panel");
+    const blockACalcBadge = document.getElementById("block-a-calc-badge");
+    const blockACalcSummary = document.getElementById("block-a-calc-summary");
+    const addBlockAToBBtn = document.getElementById("add-block-a-to-b-btn");
+    const filterPaintBtn = document.getElementById("filter-paint-only-btn");
+    const filterAllBtn = document.getElementById("filter-all-parts-btn");
+
+    const blockBListContainer = document.getElementById("block-b-list-container");
+    const blockBEmptyEl = document.getElementById("block-b-empty");
+    const blockBSelect = document.getElementById("block-b-material-select");
+    const blockBRecipePanel = document.getElementById("block-b-recipe-panel");
+    const blockBAddBtn = document.getElementById("block-b-add-btn");
+    const blockBTotalBadge = document.getElementById("block-b-total-badge");
+    const previewCountBadge = document.getElementById("preview-materials-count-badge");
+
+    const blockBCatChips = document.getElementById("block-b-cat-chips");
+    const blockBFilterSearch = document.getElementById("block-b-filter-search");
+    const blockBSearchClear = document.getElementById("block-b-search-clear");
+    const blockBFilterCategory = document.getElementById("block-b-filter-category");
+    const blockBFilterBrand = document.getElementById("block-b-filter-brand");
+    const blockBFilterStock = document.getElementById("block-b-filter-stock");
+    const blockBFilterSort = document.getElementById("block-b-filter-sort");
+    const blockBResetFiltersBtn = document.getElementById("block-b-reset-filters-btn");
+    const blockBMatchCount = document.getElementById("block-b-match-count");
+
+    const summaryItemsCount = document.getElementById("summary-items-count");
+    const summaryGrand = document.getElementById("summary-grand-total");
+    const saveToOrderBtn = document.getElementById("save-to-order-btn");
+
+    let paintOnlyMode = Boolean(hasPaintSlots);
+    let calcMaterialId = "";
+    let calcPartQtys = {};
+
+    if (blockACollapseEl) {
+        blockACollapseEl.addEventListener("shown.bs.collapse", () => {
+            if (toggleBlockALabel) toggleBlockALabel.textContent = "Згорнути";
+            if (toggleBlockAIcon) toggleBlockAIcon.className = "bi bi-chevron-up";
+        });
+        blockACollapseEl.addEventListener("hidden.bs.collapse", () => {
+            if (toggleBlockALabel) toggleBlockALabel.textContent = "Розгорнути";
+            if (toggleBlockAIcon) toggleBlockAIcon.className = "bi bi-chevron-down";
+        });
+    }
+
+    function initSelect2(el, parentEl, minSearch = 8) {
+        if (!el || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+        const $el = window.jQuery(el);
+        $el.select2({
+            theme: "bootstrap-5",
+            width: "100%",
+            minimumResultsForSearch: minSearch,
+            dropdownParent: window.jQuery(parentEl),
+            dropdownCssClass: "ozzy-select-dropdown",
+        });
+        $el.on("select2:select", function () {
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    }
+
+    initSelect2(orderSelect, document.body, 4);
+    initSelect2(templateSelect, document.body, 6);
+    initSelect2(blockBSelect, document.body, 4);
+    initSelect2(blockBFilterCategory, document.body, 8);
+    initSelect2(blockBFilterBrand, document.body, 6);
+    initSelect2(blockBFilterStock, document.body, 10);
+    initSelect2(blockBFilterSort, document.body, 10);
+
+    function applyBlockBFilters() {
+        const q = (blockBFilterSearch?.value || "").trim().toLowerCase();
+        const catId = blockBFilterCategory?.value || "";
+        const brandId = blockBFilterBrand?.value || "";
+        const stockVal = blockBFilterStock?.value || "";
+        const sortVal = blockBFilterSort?.value || "name";
+
+        const allowedCatIds = catId ? new Set(categoryDescendants[catId] || [catId]) : null;
+
+        let filtered = materialsCatalog.filter(m => {
+            if (q) {
+                const hay = `${m.name} ${m.article} ${m.brand} ${m.category}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            if (allowedCatIds && !allowedCatIds.has(String(m.category_id || ""))) {
+                return false;
+            }
+            if (brandId && String(m.brand_id || "") !== brandId) {
+                return false;
+            }
+            if (stockVal === "out" && m.stock_status !== "out") return false;
+            if (stockVal === "low" && m.stock_status !== "low") return false;
+            if (stockVal === "ok" && m.stock_status !== "ok") return false;
+            if (stockVal === "alert" && m.stock_status !== "out" && m.stock_status !== "low") return false;
+            return true;
+        });
+
+        filtered.sort((a, b) => {
+            if (sortVal === "qty_asc") return (a.quantity - b.quantity) || a.name.localeCompare(b.name, "uk");
+            if (sortVal === "qty_desc") return (b.quantity - a.quantity) || a.name.localeCompare(b.name, "uk");
+            if (sortVal === "price_desc") return (parseFloat(b.price) - parseFloat(a.price)) || a.name.localeCompare(b.name, "uk");
+            if (sortVal === "price_asc") return (parseFloat(a.price) - parseFloat(b.price)) || a.name.localeCompare(b.name, "uk");
+            if (sortVal === "article") return a.article.localeCompare(b.article, "uk") || a.name.localeCompare(b.name, "uk");
+            return a.name.localeCompare(b.name, "uk") || a.article.localeCompare(b.article, "uk");
+        });
+
+        const prevSelected = blockBSelect.value;
+        blockBSelect.innerHTML = "";
+        const placeholderText = filtered.length
+            ? "— Оберіть матеріал з довідника —"
+            : "— За вибраними фільтрами нічого не знайдено —";
+        blockBSelect.add(new Option(placeholderText, ""));
+        filtered.forEach(m => {
+            const label = `${m.name} (${m.article}) — ${m.price} грн/${m.unit_display}`;
+            blockBSelect.add(new Option(label, String(m.id)));
+        });
+
+        const stillExists = prevSelected && filtered.some(m => String(m.id) === prevSelected);
+        blockBSelect.value = stillExists ? prevSelected : "";
+        if (!stillExists && prevSelected) {
+            blockBRecipeCtrl.setBase("", 0);
+        }
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(blockBSelect).trigger("change.select2");
+        }
+
+        if (blockBMatchCount) blockBMatchCount.textContent = String(filtered.length);
+        if (blockBSearchClear) blockBSearchClear.classList.toggle("d-none", !q);
+        const hasActive = Boolean(q || catId || brandId || stockVal || sortVal !== "name");
+        if (blockBResetFiltersBtn) blockBResetFiltersBtn.classList.toggle("d-none", !hasActive);
+        if (blockBCatChips) {
+            blockBCatChips.querySelectorAll(".ozzy-cat-chip").forEach(chip => {
+                chip.classList.toggle("is-active", (chip.dataset.categoryId || "") === catId);
+            });
+        }
+    }
+
+    if (blockBFilterSearch) {
+        blockBFilterSearch.addEventListener("input", applyBlockBFilters);
+    }
+    if (blockBSearchClear) {
+        blockBSearchClear.addEventListener("click", () => {
+            blockBFilterSearch.value = "";
+            applyBlockBFilters();
+            blockBFilterSearch.focus();
+        });
+    }
+    if (blockBCatChips && blockBFilterCategory) {
+        blockBCatChips.querySelectorAll(".ozzy-cat-chip").forEach(chip => {
+            chip.addEventListener("click", () => {
+                blockBFilterCategory.value = chip.dataset.categoryId || "";
+                if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                    window.jQuery(blockBFilterCategory).trigger("change.select2");
+                }
+                applyBlockBFilters();
+            });
+        });
+    }
+    [blockBFilterCategory, blockBFilterBrand, blockBFilterStock, blockBFilterSort].forEach(sel => {
+        if (sel) sel.addEventListener("change", applyBlockBFilters);
+    });
+    if (blockBResetFiltersBtn) {
+        blockBResetFiltersBtn.addEventListener("click", () => {
+            if (blockBFilterSearch) blockBFilterSearch.value = "";
+            if (blockBFilterCategory) blockBFilterCategory.value = "";
+            if (blockBFilterBrand) blockBFilterBrand.value = "";
+            if (blockBFilterStock) blockBFilterStock.value = "";
+            if (blockBFilterSort) blockBFilterSort.value = "name";
+            [blockBFilterCategory, blockBFilterBrand, blockBFilterStock, blockBFilterSort].forEach(sel => {
+                if (sel && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                    window.jQuery(sel).trigger("change.select2");
+                }
+            });
+            applyBlockBFilters();
+        });
+    }
+
+    function showAlert(msg, type = "success", showOrderLink = false) {
+        alertBox.className = `alert alert-${type} py-2 px-3 small fw-medium mb-3`;
+        alertBox.innerHTML = "";
+        const textSpan = document.createElement("span");
+        textSpan.textContent = msg;
+        alertBox.appendChild(textSpan);
+        if (showOrderLink && orderDetailUrl) {
+            const link = document.createElement("a");
+            link.href = orderDetailUrl;
+            link.className = "alert-link ms-2 text-decoration-underline";
+            link.textContent = `Повернутися до наряду №${selectedOrderId} →`;
+            alertBox.appendChild(link);
+        }
+        alertBox.classList.remove("d-none");
+    }
+
+    function parseQty(val) {
+        const cleaned = String(val ?? "").replace(",", ".").trim();
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+    }
+
+    function formatQty(val) {
+        const rounded = Math.round(val * 1000) / 1000;
+        return String(rounded);
+    }
+
+    function stepForUnit(unit) {
+        if (unit === "l" || unit === "kg") return 0.1;
+        if (unit === "ml" || unit === "g") return 50;
+        return 1;
+    }
+
+    function buildMaterialSelectElement(selectedId) {
+        const sel = document.createElement("select");
+        sel.className = "form-select";
+        sel.appendChild(new Option("— Оберіть матеріал —", ""));
+        materialsCatalog.forEach(m => {
+            const label = `${m.name} (${m.price} грн/${m.unit_display})`;
+            const opt = new Option(label, String(m.id));
+            if (String(m.id) === String(selectedId || "")) {
+                opt.selected = true;
+            }
+            sel.appendChild(opt);
+        });
+        return sel;
+    }
+
+    function buildStepper({ valueStr, unitText, attrName, attrVal, getStep, onCommit }) {
+        const stepper = document.createElement("div");
+        stepper.className = "ozzy-qty-stepper";
+
+        const minusBtn = document.createElement("button");
+        minusBtn.type = "button";
+        minusBtn.className = "ozzy-qty-step-btn";
+        minusBtn.textContent = "−";
+
+        const qtyInput = document.createElement("input");
+        qtyInput.type = "number";
+        qtyInput.step = "any";
+        qtyInput.min = "0";
+        qtyInput.inputMode = "decimal";
+        qtyInput.className = "ozzy-qty-input";
+        qtyInput.setAttribute(attrName, attrVal);
+        qtyInput.value = String(valueStr ?? "0");
+
+        const unitTag = document.createElement("span");
+        unitTag.className = "ozzy-unit-tag";
+        unitTag.textContent = unitText || "од";
+
+        const plusBtn = document.createElement("button");
+        plusBtn.type = "button";
+        plusBtn.className = "ozzy-qty-step-btn";
+        plusBtn.textContent = "+";
+
+        stepper.append(minusBtn, qtyInput, unitTag, plusBtn);
+
+        qtyInput.addEventListener("input", () => onCommit(qtyInput.value, qtyInput));
+        minusBtn.addEventListener("click", () => {
+            const step = getStep();
+            const next = Math.max(0, parseQty(qtyInput.value) - step);
+            const nextStr = formatQty(next);
+            qtyInput.value = nextStr;
+            onCommit(nextStr, qtyInput);
+        });
+        plusBtn.addEventListener("click", () => {
+            const step = getStep();
+            const next = parseQty(qtyInput.value) + step;
+            const nextStr = formatQty(next);
+            qtyInput.value = nextStr;
+            onCommit(nextStr, qtyInput);
+        });
+
+        return { stepper, qtyInput, unitTag };
+    }
+
+    // ---------- КОНТРОЛЕР РЕЦЕПТІВ ЗМІШУВАННЯ ----------
+    function createRecipePanelController(panelEl, { showBaseQtyInput = false } = {}) {
+        const state = {
+            baseMaterialId: "",
+            baseQty: 0,
+            selectedRecipeId: "",
+            componentOverrides: {},
+        };
+
+        function getRecipes() {
+            return recipesByMaterial[String(state.baseMaterialId)] || [];
+        }
+
+        function getActiveRecipe() {
+            if (!state.selectedRecipeId) return null;
+            return getRecipes().find(r => String(r.id) === String(state.selectedRecipeId)) || null;
+        }
+
+        function getNonBaseComponents(recipe) {
+            if (!recipe || !Array.isArray(recipe.components)) return [];
+            return recipe.components.filter(c => c.role !== "base");
+        }
+
+        function computeComponents() {
+            const recipe = getActiveRecipe();
+            if (!recipe) return [];
+            const baseMat = materialsById[String(state.baseMaterialId)];
+            const bQty = Math.max(0, state.baseQty || 0);
+            return getNonBaseComponents(recipe).map(comp => {
+                const chosenMatId = String(state.componentOverrides[comp.component_id] || comp.material_id);
+                const chosenMat = materialsById[chosenMatId] || materialsById[String(comp.material_id)];
+                const qty = Math.round(bQty * (parseFloat(comp.multiplier) || 0) * 1000) / 1000;
+                const price = chosenMat ? (parseFloat(chosenMat.price) || 0) : 0;
+                const unitDisp = chosenMat ? chosenMat.unit_display : comp.unit_display;
+                const lineTotal = qty * price;
+                return {
+                    componentId: comp.component_id,
+                    role: comp.role,
+                    roleLabel: comp.role_label,
+                    ratio: comp.ratio,
+                    multiplier: comp.multiplier,
+                    materialId: chosenMatId,
+                    unitDisplay: unitDisp,
+                    quantity: qty,
+                    lineTotal,
+                    baseUnitDisplay: baseMat ? baseMat.unit_display : "од",
+                };
+            });
+        }
+
+        function render() {
+            if (!panelEl) return;
+            const recipes = getRecipes();
+            if (!state.baseMaterialId || !recipes.length) {
+                panelEl.classList.add("d-none");
+                panelEl.innerHTML = "";
+                return;
+            }
+            panelEl.classList.remove("d-none");
+            panelEl.innerHTML = "";
+
+            const header = document.createElement("div");
+            header.className = "ozzy-recipe-header";
+
+            const titleWrap = document.createElement("div");
+            titleWrap.className = "d-flex align-items-center gap-2";
+            titleWrap.innerHTML = '<i class="bi bi-layers-half text-primary"></i><span class="ozzy-matrix-th-label">Рецепт змішування (затверджувач / розчинник)</span>';
+
+            const recipeSel = document.createElement("select");
+            recipeSel.className = "form-select form-select-sm";
+            recipeSel.style.maxWidth = "340px";
+            recipes.forEach(r => {
+                const label = `${r.name} (${r.ratio_unit_label})${r.is_default ? " ★" : ""}`;
+                const opt = new Option(label, String(r.id));
+                if (String(r.id) === String(state.selectedRecipeId)) opt.selected = true;
+                recipeSel.appendChild(opt);
+            });
+            const noneOpt = new Option("Без рецепта (лише базовий товар)", "");
+            if (!state.selectedRecipeId) noneOpt.selected = true;
+            recipeSel.appendChild(noneOpt);
+            recipeSel.addEventListener("change", () => {
+                state.selectedRecipeId = recipeSel.value;
+                state.componentOverrides = {};
+                render();
+            });
+
+            header.append(titleWrap, recipeSel);
+            panelEl.appendChild(header);
+
+            const baseMat = materialsById[String(state.baseMaterialId)];
+            if (showBaseQtyInput && baseMat) {
+                const qtyBar = document.createElement("div");
+                qtyBar.className = "d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 p-2 bg-white border rounded";
+                const qtyLabel = document.createElement("div");
+                qtyLabel.className = "small fw-semibold";
+                qtyLabel.style.color = "#172d48";
+                qtyLabel.textContent = `Кількість бази (${baseMat.name}):`;
+                const { stepper } = buildStepper({
+                    valueStr: formatQty(state.baseQty),
+                    unitText: baseMat.unit_display,
+                    attrName: "data-b-base-qty",
+                    attrVal: String(state.baseMaterialId),
+                    getStep: () => stepForUnit(baseMat.unit),
+                    onCommit: (val) => {
+                        state.baseQty = parseQty(val);
+                        updateOutputsOnly();
+                    },
+                });
+                qtyBar.append(qtyLabel, stepper);
+                panelEl.appendChild(qtyBar);
+            }
+
+            const compList = document.createElement("div");
+            compList.className = "ozzy-recipe-comp-list js-recipe-comp-list";
+            panelEl.appendChild(compList);
+
+            const footer = document.createElement("div");
+            footer.className = "d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 small fw-semibold text-muted js-recipe-footer";
+            panelEl.appendChild(footer);
+
+            const recipe = getActiveRecipe();
+            if (!recipe) {
+                compList.innerHTML = '<div class="small text-muted">Буде додано тільки базовий матеріал без компонентів.</div>';
+                updateOutputsOnly();
+                return;
+            }
+
+            const nonBase = getNonBaseComponents(recipe);
+            if (!nonBase.length) {
+                compList.innerHTML = '<div class="small text-muted">У цьому рецепті немає додаткових компонентів.</div>';
+                updateOutputsOnly();
+                return;
+            }
+
+            nonBase.forEach(comp => {
+                const row = document.createElement("div");
+                row.className = "ozzy-recipe-comp-row";
+                row.dataset.componentId = String(comp.component_id);
+
+                const roleCell = document.createElement("div");
+                roleCell.className = "js-rc-role";
+                const pill = document.createElement("span");
+                pill.className = `ozzy-role-pill ozzy-role-${comp.role}`;
+                pill.textContent = comp.role_label;
+                const multHint = document.createElement("div");
+                multHint.className = "small text-muted mt-1";
+                multHint.style.fontSize = "0.72rem";
+                multHint.textContent = `× ${formatQty(parseFloat(comp.multiplier) || 0)}`;
+                roleCell.append(pill, multHint);
+
+                const selCell = document.createElement("div");
+                selCell.className = "js-rc-select";
+                const sel = buildMaterialSelectElement(state.componentOverrides[comp.component_id] || comp.material_id);
+                sel.classList.add("form-select-sm");
+                sel.addEventListener("change", () => {
+                    if (sel.value) {
+                        state.componentOverrides[comp.component_id] = sel.value;
+                    } else {
+                        delete state.componentOverrides[comp.component_id];
+                    }
+                    updateOutputsOnly();
+                });
+                selCell.appendChild(sel);
+
+                const qtyCell = document.createElement("div");
+                qtyCell.className = "js-rc-qty fw-bold small text-nowrap js-rc-qty-val";
+                qtyCell.style.color = "#193b64";
+
+                const priceCell = document.createElement("div");
+                priceCell.className = "js-rc-price fw-bold small text-end text-nowrap js-rc-price-val";
+                priceCell.style.color = "#172d48";
+
+                row.append(roleCell, selCell, qtyCell, priceCell);
+                compList.appendChild(row);
+            });
+
+            updateOutputsOnly();
+        }
+
+        function updateOutputsOnly() {
+            if (!panelEl || panelEl.classList.contains("d-none")) return;
+            const computed = computeComponents();
+            const byComp = Object.fromEntries(computed.map(c => [String(c.componentId), c]));
+
+            panelEl.querySelectorAll(".ozzy-recipe-comp-row").forEach(row => {
+                const c = byComp[row.dataset.componentId];
+                if (!c) return;
+                const qtyEl = row.querySelector(".js-rc-qty-val");
+                const priceEl = row.querySelector(".js-rc-price-val");
+                if (qtyEl) qtyEl.textContent = `${formatQty(c.quantity)} ${c.unitDisplay}`;
+                if (priceEl) priceEl.textContent = `${c.lineTotal.toFixed(2)} грн`;
+            });
+
+            const baseMat = materialsById[String(state.baseMaterialId)];
+            const basePrice = baseMat ? (parseFloat(baseMat.price) || 0) : 0;
+            const baseTotal = Math.max(0, state.baseQty || 0) * basePrice;
+            const compsTotal = computed.reduce((acc, c) => acc + c.lineTotal, 0);
+            const kitTotal = baseTotal + compsTotal;
+
+            const footerEl = panelEl.querySelector(".js-recipe-footer");
+            if (footerEl) {
+                if (computed.length) {
+                    footerEl.innerHTML = `<span>Компоненти: <strong class="text-dark">${compsTotal.toFixed(2)} грн</strong></span><span>Комплект разом: <strong class="text-primary">${kitTotal.toFixed(2)} грн</strong></span>`;
+                } else {
+                    footerEl.innerHTML = `<span>База: <strong class="text-dark">${baseTotal.toFixed(2)} грн</strong></span>`;
+                }
+            }
+        }
+
+        return {
+            setBase(materialId, qty) {
+                const nextId = String(materialId || "");
+                const changedMat = nextId !== state.baseMaterialId;
+                state.baseMaterialId = nextId;
+                state.baseQty = Math.max(0, parseQty(qty));
+                if (changedMat) {
+                    const recipes = getRecipes();
+                    const defRecipe = recipes.find(r => r.is_default) || recipes[0] || null;
+                    state.selectedRecipeId = defRecipe ? String(defRecipe.id) : "";
+                    state.componentOverrides = {};
+                    render();
+                } else {
+                    updateOutputsOnly();
+                }
+            },
+            setBaseQty(qty) {
+                state.baseQty = Math.max(0, parseQty(qty));
+                updateOutputsOnly();
+            },
+            getBaseQty() {
+                return state.baseQty;
+            },
+            getExpandedComponents() {
+                return computeComponents().filter(c => c.quantity > 0 && c.materialId);
+            },
+        };
+    }
+
+    const blockARecipeCtrl = createRecipePanelController(blockARecipePanel, { showBaseQtyInput: false });
+    const blockBRecipeCtrl = createRecipePanelController(blockBRecipePanel, { showBaseQtyInput: true });
+
+    // ---------- БЛОК А (одноколонковий допоміжний калькулятор) ----------
+    function updateBlockACalcDisplay() {
+        const mat = materialsById[calcMaterialId];
+        const unitPrice = mat ? (parseFloat(mat.price) || 0) : 0;
+        const unitDisp = mat ? mat.unit_display : "од";
+
+        const headerUnitEl = document.getElementById("block-a-header-unit-price");
+        if (headerUnitEl) {
+            headerUnitEl.textContent = mat ? `За од.: ${unitPrice.toFixed(2)} грн/${unitDisp}` : "За од.: 0.00 грн";
+        }
+        blockAContainer.querySelectorAll(".ozzy-unit-tag").forEach(el => {
+            el.textContent = unitDisp;
+        });
+
+        let totalQty = 0;
+        let totalSum = 0;
+        orderSlots.forEach(slot => {
+            const q = parseQty(calcPartQtys[slot.slot_key] || "0");
+            const isVis = !paintOnlyMode || slot.is_paint;
+            if (isVis && q > 0) {
+                totalQty += q;
+            }
+            const rowSum = mat ? q * unitPrice : 0;
+            if (isVis) {
+                totalSum += rowSum;
+            }
+            blockAContainer.querySelectorAll(`[data-a-row-total="${slot.slot_key}"]`).forEach(el => {
+                el.textContent = `${rowSum.toFixed(2)} грн`;
+            });
+        });
+
+        blockARecipeCtrl.setBase(calcMaterialId, totalQty);
+        const expanded = blockARecipeCtrl.getExpandedComponents();
+        const extraCompsSum = expanded.reduce((acc, c) => acc + c.lineTotal, 0);
+
+        if (blockACalcBadge) blockACalcBadge.textContent = `${(totalSum + extraCompsSum).toFixed(2)} грн`;
+        if (blockACalcSummary) {
+            const extraNote = expanded.length
+                ? ` + <strong class="text-primary">${expanded.length} комп. (${extraCompsSum.toFixed(2)} грн)</strong>`
+                : "";
+            blockACalcSummary.innerHTML = `Обрано для додавання: <strong class="text-dark">${formatQty(totalQty)} ${unitDisp}</strong> · <strong class="text-dark">${totalSum.toFixed(2)} грн</strong>${extraNote}`;
+        }
+    }
+
+    function renderBlockACalculator() {
+        if (!selectedOrderId || !orderSlots.length) return;
+
+        if (filterPaintBtn && filterAllBtn) {
+            filterPaintBtn.classList.toggle("is-active", paintOnlyMode);
+            filterAllBtn.classList.toggle("is-active", !paintOnlyMode);
+        }
+
+        blockAContainer.innerHTML = "";
+        const visibleSlots = orderSlots.filter(slot => !paintOnlyMode || slot.is_paint);
+
+        if (!visibleSlots.length) {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.className = "text-center text-muted py-4 px-3 small";
+            emptyDiv.textContent = "Немає деталей із роботами фарбування. Натисніть «Усі», щоб показати всі позиції.";
+            blockAContainer.appendChild(emptyDiv);
+            updateBlockACalcDisplay();
+            return;
+        }
+
+        // Десктоп: таблиця на 3 фіксовані стовпчики
+        const desktopWrap = document.createElement("div");
+        desktopWrap.className = "table-responsive d-none d-md-block";
+        const table = document.createElement("table");
+        table.className = "table ozzy-matrix-table";
+
+        const thead = document.createElement("thead");
+        const headTr = document.createElement("tr");
+
+        const thName = document.createElement("th");
+        thName.style.width = "32%";
+        thName.innerHTML = '<div class="ozzy-matrix-th-label">Назва</div>';
+
+        const thMat = document.createElement("th");
+        thMat.style.width = "46%";
+        const dSelect = buildMaterialSelectElement(calcMaterialId);
+        dSelect.id = "block-a-desktop-mat-select";
+        thMat.appendChild(dSelect);
+
+        const thPrice = document.createElement("th");
+        thPrice.className = "text-end";
+        thPrice.style.width = "22%";
+        thPrice.innerHTML = '<div class="ozzy-matrix-th-label">Ціна</div><div class="small text-muted fw-semibold mt-1" id="block-a-header-unit-price">За од.: 0.00 грн</div>';
+
+        headTr.append(thName, thMat, thPrice);
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        visibleSlots.forEach((slot, idx) => {
+            const tr = document.createElement("tr");
+
+            const tdName = document.createElement("td");
+            const title = document.createElement("div");
+            title.className = "fw-bold";
+            title.style.color = "#172d48";
+            title.textContent = `${idx + 1}. ${slot.part_label}`;
+            tdName.appendChild(title);
+            if (slot.operations && slot.operations.length) {
+                const opsWrap = document.createElement("div");
+                opsWrap.className = "d-flex flex-wrap gap-1 mt-1";
+                slot.operations.forEach(opName => {
+                    const sp = document.createElement("span");
+                    sp.className = "ozzy-op-pill";
+                    sp.textContent = opName;
+                    opsWrap.appendChild(sp);
+                });
+                tdName.appendChild(opsWrap);
+            }
+
+            const tdQty = document.createElement("td");
+            const { stepper } = buildStepper({
+                valueStr: calcPartQtys[slot.slot_key] || "0",
+                unitText: materialsById[calcMaterialId]?.unit_display || "од",
+                attrName: "data-a-slot",
+                attrVal: slot.slot_key,
+                getStep: () => stepForUnit(materialsById[calcMaterialId]?.unit || "pcs"),
+                onCommit: (val, srcInput) => {
+                    calcPartQtys[slot.slot_key] = val;
+                    blockAContainer.querySelectorAll(`input[data-a-slot="${slot.slot_key}"]`).forEach(inp => {
+                        if (inp !== srcInput) inp.value = val;
+                    });
+                    updateBlockACalcDisplay();
+                },
+            });
+            tdQty.appendChild(stepper);
+
+            const tdPrice = document.createElement("td");
+            tdPrice.className = "text-end fw-bold";
+            tdPrice.style.color = "#172d48";
+            tdPrice.style.whiteSpace = "nowrap";
+            tdPrice.dataset.aRowTotal = slot.slot_key;
+            tdPrice.textContent = "0.00 грн";
+
+            tr.append(tdName, tdQty, tdPrice);
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        desktopWrap.appendChild(table);
+        blockAContainer.appendChild(desktopWrap);
+
+        // Мобільна адаптація Блоку А
+        const mobileWrap = document.createElement("div");
+        mobileWrap.className = "d-md-none p-2 d-flex flex-column gap-2";
+        mobileWrap.style.background = "#f5f9fd";
+
+        const mMatCard = document.createElement("div");
+        mMatCard.className = "ozzy-mat-part-card";
+        const mLbl = document.createElement("div");
+        mLbl.className = "ozzy-matrix-th-label mb-1";
+        mLbl.textContent = "Матеріал для розрахунку";
+        const mSelect = buildMaterialSelectElement(calcMaterialId);
+        mSelect.id = "block-a-mobile-mat-select";
+        mMatCard.append(mLbl, mSelect);
+        mobileWrap.appendChild(mMatCard);
+
+        visibleSlots.forEach((slot, idx) => {
+            const card = document.createElement("div");
+            card.className = "ozzy-mat-part-card";
+            const top = document.createElement("div");
+            top.className = "d-flex justify-content-between align-items-start gap-2 mb-2";
+            const nameEl = document.createElement("div");
+            nameEl.className = "fw-bold";
+            nameEl.style.color = "#172d48";
+            nameEl.textContent = `${idx + 1}. ${slot.part_label}`;
+            const sumEl = document.createElement("div");
+            sumEl.className = "fw-bold text-primary flex-shrink-0";
+            sumEl.dataset.aRowTotal = slot.slot_key;
+            sumEl.textContent = "0.00 грн";
+            top.append(nameEl, sumEl);
+
+            const { stepper } = buildStepper({
+                valueStr: calcPartQtys[slot.slot_key] || "0",
+                unitText: materialsById[calcMaterialId]?.unit_display || "од",
+                attrName: "data-a-slot",
+                attrVal: slot.slot_key,
+                getStep: () => stepForUnit(materialsById[calcMaterialId]?.unit || "pcs"),
+                onCommit: (val, srcInput) => {
+                    calcPartQtys[slot.slot_key] = val;
+                    blockAContainer.querySelectorAll(`input[data-a-slot="${slot.slot_key}"]`).forEach(inp => {
+                        if (inp !== srcInput) inp.value = val;
+                    });
+                    updateBlockACalcDisplay();
+                },
+            });
+
+            card.append(top, stepper);
+            mobileWrap.appendChild(card);
+        });
+        blockAContainer.appendChild(mobileWrap);
+
+        function syncBlockAMatSelect(val, targetSel) {
+            calcMaterialId = val;
+            [dSelect, mSelect].forEach(s => {
+                if (s !== targetSel) {
+                    s.value = val;
+                    if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                        window.jQuery(s).trigger("change.select2");
+                    }
+                }
+            });
+            updateBlockACalcDisplay();
+        }
+
+        dSelect.addEventListener("change", () => syncBlockAMatSelect(dSelect.value, dSelect));
+        mSelect.addEventListener("change", () => syncBlockAMatSelect(mSelect.value, mSelect));
+
+        initSelect2(dSelect, document.body, 4);
+        initSelect2(mSelect, document.body, 4);
+        updateBlockACalcDisplay();
+    }
+
+    // ---------- БЛОК Б (єдиний спільний список без поділу) ----------
+    function addUnifiedRow({
+        materialId,
+        quantity,
+        orderMaterialId = "",
+        lockedPrice = null,
+        partBreakdown = null,
+        isSaved = false,
+        fallbackName = "",
+        fallbackUnitDisplay = "",
+        fallbackUnit = "pcs",
+        prepend = false,
+    }) {
+        if (blockBEmptyEl) blockBEmptyEl.classList.add("d-none");
+        const catalogMat = materialsById[String(materialId)];
+        if (!catalogMat && !fallbackName) return null;
+        const mat = catalogMat || {
+            id: materialId,
+            name: fallbackName,
+            article: "Архів",
+            unit: fallbackUnit || "pcs",
+            unit_display: fallbackUnitDisplay || "од",
+            price: lockedPrice || "0.00",
+        };
+
+        const rowEl = document.createElement("div");
+        rowEl.className = "ozzy-block-b-row js-unified-row";
+
+        const state = {
+            materialId: String(materialId || ""),
+            quantity: String(quantity ?? "0"),
+            orderMaterialId: orderMaterialId || "",
+            lockedPrice: lockedPrice !== null && lockedPrice !== undefined ? String(lockedPrice) : null,
+            partBreakdown: Array.isArray(partBreakdown) && partBreakdown.length ? partBreakdown : null,
+            isSaved: Boolean(isSaved),
+            getUnitPrice: () => (state.lockedPrice !== null ? (parseFloat(state.lockedPrice) || 0) : (parseFloat(mat.price) || 0)),
+            getLineTotal: () => parseQty(state.quantity) * state.getUnitPrice(),
+        };
+
+        const nameCell = document.createElement("div");
+        nameCell.className = "js-b-name-cell";
+        const nameTitle = document.createElement("div");
+        nameTitle.className = "fw-semibold d-flex flex-wrap align-items-center gap-1";
+        nameTitle.style.color = "#172d48";
+        const titleText = document.createElement("span");
+        titleText.textContent = mat.name;
+        nameTitle.appendChild(titleText);
+        if (state.isSaved) {
+            const sBadge = document.createElement("span");
+            sBadge.className = "badge bg-primary-subtle text-primary border border-primary-subtle ms-1";
+            sBadge.textContent = "В наряді";
+            nameTitle.appendChild(sBadge);
+        }
+        const nameSub = document.createElement("div");
+        nameSub.className = "small text-muted";
+        nameSub.textContent = `${mat.article} · ${state.getUnitPrice().toFixed(2)} грн/${mat.unit_display}`;
+        nameCell.append(nameTitle, nameSub);
+
+        if (state.partBreakdown && state.partBreakdown.length) {
+            const partsWrap = document.createElement("div");
+            partsWrap.className = "d-flex flex-wrap gap-1 mt-1";
+            state.partBreakdown.forEach(p => {
+                if (!p.part_label) return;
+                const pill = document.createElement("span");
+                pill.className = "ozzy-op-pill";
+                pill.textContent = `${p.part_label}: ${p.quantity} ${mat.unit_display}`;
+                partsWrap.appendChild(pill);
+            });
+            if (partsWrap.childNodes.length) {
+                nameCell.appendChild(partsWrap);
+            }
+        }
+
+        const qtyCell = document.createElement("div");
+        qtyCell.className = "js-b-qty-cell";
+        const { stepper, qtyInput } = buildStepper({
+            valueStr: state.quantity,
+            unitText: mat.unit_display,
+            attrName: "data-b-row",
+            attrVal: state.materialId,
+            getStep: () => stepForUnit(mat.unit),
+            onCommit: (val) => {
+                state.quantity = val;
+                refreshRowPrice();
+            },
+        });
+        qtyCell.appendChild(stepper);
+
+        const priceCell = document.createElement("div");
+        priceCell.className = "js-b-price-cell text-end fw-bold";
+        priceCell.style.color = "#172d48";
+        priceCell.style.whiteSpace = "nowrap";
+
+        const delCell = document.createElement("div");
+        delCell.className = "js-b-del-cell text-end";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-sm btn-outline-danger";
+        delBtn.title = "Видалити рядок";
+        delBtn.innerHTML = '<i class="bi bi-trash"></i>';
+        delBtn.addEventListener("click", () => {
+            rowEl.remove();
+            if (!blockBListContainer.querySelector(".js-unified-row") && blockBEmptyEl) {
+                blockBEmptyEl.classList.remove("d-none");
+            }
+            recalculateTotal();
+        });
+        delCell.appendChild(delBtn);
+
+        function refreshRowPrice() {
+            priceCell.textContent = `${state.getLineTotal().toFixed(2)} грн`;
+            recalculateTotal();
+        }
+
+        state.setQuantity = (nextQty) => {
+            state.quantity = String(nextQty);
+            qtyInput.value = state.quantity;
+            refreshRowPrice();
+        };
+
+        rowEl._rowState = state;
+        rowEl.append(nameCell, qtyCell, priceCell, delCell);
+
+        if (prepend) {
+            const firstRow = blockBListContainer.querySelector(".js-unified-row");
+            if (firstRow) {
+                blockBListContainer.insertBefore(rowEl, firstRow);
+            } else {
+                blockBListContainer.appendChild(rowEl);
+            }
+        } else {
+            blockBListContainer.appendChild(rowEl);
+        }
+
+        refreshRowPrice();
+        return rowEl;
+    }
+
+    function upsertDraftUnifiedRow({ materialId, quantity, partBreakdown = null, prepend = false }) {
+        const targetId = String(materialId);
+        const addQ = parseQty(quantity);
+        if (addQ <= 0) return null;
+
+        const existingRow = Array.from(blockBListContainer.querySelectorAll(".js-unified-row")).find(
+            r => r._rowState && r._rowState.materialId === targetId && r._rowState.lockedPrice === null
+        );
+        if (existingRow) {
+            const st = existingRow._rowState;
+            const mergedTotal = parseQty(st.quantity) + addQ;
+            if (Array.isArray(partBreakdown) && partBreakdown.length) {
+                st.partBreakdown = [...(st.partBreakdown || []), ...partBreakdown];
+            }
+            st.setQuantity(formatQty(mergedTotal));
+            if (prepend) {
+                const firstRow = blockBListContainer.querySelector(".js-unified-row");
+                if (firstRow && firstRow !== existingRow) {
+                    blockBListContainer.insertBefore(existingRow, firstRow);
+                }
+            }
+            return existingRow;
+        }
+        return addUnifiedRow({
+            materialId: targetId,
+            quantity: formatQty(addQ),
+            partBreakdown,
+            prepend,
+        });
+    }
+
+    function recalculateTotal() {
+        const rows = Array.from(blockBListContainer.querySelectorAll(".js-unified-row"));
+        let grand = 0;
+        rows.forEach(r => {
+            if (!r._rowState) return;
+            grand += r._rowState.getLineTotal();
+        });
+        if (blockBTotalBadge) blockBTotalBadge.textContent = `${grand.toFixed(2)} грн`;
+        if (previewCountBadge) previewCountBadge.textContent = `Позицій: ${rows.length}`;
+        if (summaryItemsCount) summaryItemsCount.textContent = String(rows.length);
+        if (summaryGrand) summaryGrand.textContent = grand.toFixed(2);
+    }
+
+    function populateUnifiedList(rowsA, rowsB, { markSaved = false } = {}) {
+        blockBListContainer.querySelectorAll(".js-unified-row").forEach(el => el.remove());
+
+        const groupedA = new Map();
+        (rowsA || []).forEach(item => {
+            const matId = String(item.material_id || "");
+            if (!matId && !item.material_name) return;
+            const lockedPrice = item.unit_price !== undefined && item.unit_price !== null ? String(item.unit_price) : "";
+            const key = `${matId || item.material_name}::${lockedPrice}`;
+            if (!groupedA.has(key)) {
+                groupedA.set(key, {
+                    materialId: matId,
+                    lockedPrice: lockedPrice || null,
+                    fallbackName: item.material_name || "",
+                    fallbackUnitDisplay: item.unit_display || "од",
+                    fallbackUnit: item.unit || "pcs",
+                    totalQty: 0,
+                    partBreakdown: [],
+                });
+            }
+            const g = groupedA.get(key);
+            const q = parseQty(item.quantity);
+            g.totalQty += q;
+            g.partBreakdown.push({
+                order_material_id: item.order_material_id || null,
+                order_operation_id: item.order_operation_id || null,
+                body_element_id: item.body_element_id || null,
+                location_id: item.location_id || null,
+                part_label: item.part_label || "",
+                quantity: formatQty(q),
+            });
+        });
+
+        groupedA.forEach(g => {
+            addUnifiedRow({
+                materialId: g.materialId,
+                quantity: formatQty(g.totalQty),
+                lockedPrice: g.lockedPrice,
+                partBreakdown: g.partBreakdown,
+                isSaved: markSaved,
+                fallbackName: g.fallbackName,
+                fallbackUnitDisplay: g.fallbackUnitDisplay,
+                fallbackUnit: g.fallbackUnit,
+                prepend: false,
+            });
+        });
+
+        (rowsB || []).forEach(item => {
+            addUnifiedRow({
+                materialId: item.material_id,
+                quantity: item.quantity,
+                orderMaterialId: item.order_material_id || "",
+                lockedPrice: item.unit_price ?? null,
+                isSaved: markSaved,
+                fallbackName: item.material_name || "",
+                fallbackUnitDisplay: item.unit_display || "од",
+                fallbackUnit: item.unit || "pcs",
+                prepend: false,
+            });
+        });
+
+        if (!blockBListContainer.querySelector(".js-unified-row") && blockBEmptyEl) {
+            blockBEmptyEl.classList.remove("d-none");
+        }
+        recalculateTotal();
+    }
+
+    if (addBlockAToBBtn) {
+        addBlockAToBBtn.addEventListener("click", () => {
+            if (!calcMaterialId) {
+                showAlert("Спочатку оберіть матеріал у Блоці А.", "warning");
+                return;
+            }
+            const newBreakdown = [];
+            let addedSumQty = 0;
+            orderSlots.forEach(slot => {
+                const isVis = !paintOnlyMode || slot.is_paint;
+                if (!isVis) return;
+                const q = parseQty(calcPartQtys[slot.slot_key] || "0");
+                if (q > 0) {
+                    addedSumQty += q;
+                    newBreakdown.push({
+                        order_material_id: null,
+                        order_operation_id: slot.order_operation_id || null,
+                        body_element_id: slot.body_element_id || null,
+                        location_id: slot.location_id || null,
+                        part_label: slot.part_label || "",
+                        quantity: formatQty(q),
+                    });
+                }
+            });
+
+            if (addedSumQty <= 0) {
+                showAlert("Вкажіть кількість хоча б для однієї деталі у Блоці А.", "warning");
+                return;
+            }
+
+            const expandedComps = blockARecipeCtrl.getExpandedComponents();
+            // Додаємо спочатку компоненти з prepend=true, потім базу, щоб база опинилась найвище
+            for (let i = expandedComps.length - 1; i >= 0; i--) {
+                const comp = expandedComps[i];
+                upsertDraftUnifiedRow({
+                    materialId: comp.materialId,
+                    quantity: comp.quantity,
+                    prepend: true,
+                });
+            }
+            upsertDraftUnifiedRow({
+                materialId: calcMaterialId,
+                quantity: addedSumQty,
+                partBreakdown: newBreakdown,
+                prepend: true,
+            });
+
+            const addedMatName = materialsById[calcMaterialId]?.name || "";
+            const compNote = expandedComps.length ? ` + ${expandedComps.length} комп. за рецептом` : "";
+            calcMaterialId = "";
+            calcPartQtys = {};
+            renderBlockACalculator();
+            showAlert(`Додано «${addedMatName}» (${formatQty(addedSumQty)}${compNote}) у верхню частину списку.`, "success");
+        });
+    }
+
+    blockBSelect.addEventListener("change", () => {
+        const matId = blockBSelect.value;
+        const mat = materialsById[matId];
+        const defQty = mat ? stepForUnit(mat.unit) : 0;
+        blockBRecipeCtrl.setBase(matId, defQty);
+    });
+
+    blockBAddBtn.addEventListener("click", () => {
+        const matId = blockBSelect.value;
+        if (!matId) {
+            showAlert("Оберіть матеріал у Блоці Б перед додаванням.", "warning");
+            return;
+        }
+        const mat = materialsById[matId];
+        const hasRecipePanel = Boolean((recipesByMaterial[String(matId)] || []).length);
+        const baseQty = hasRecipePanel
+            ? (blockBRecipeCtrl.getBaseQty() > 0 ? blockBRecipeCtrl.getBaseQty() : stepForUnit(mat ? mat.unit : "pcs"))
+            : stepForUnit(mat ? mat.unit : "pcs");
+
+        const expandedComps = hasRecipePanel ? blockBRecipeCtrl.getExpandedComponents() : [];
+        if (expandedComps.length) {
+            upsertDraftUnifiedRow({ materialId: matId, quantity: baseQty, prepend: false });
+            expandedComps.forEach(comp => {
+                upsertDraftUnifiedRow({ materialId: comp.materialId, quantity: comp.quantity, prepend: false });
+            });
+            showAlert(`Додано комплект «${mat?.name || ""}» + ${expandedComps.length} комп. окремими позиціями.`, "success");
+        } else {
+            addUnifiedRow({
+                materialId: matId,
+                quantity: formatQty(baseQty),
+                prepend: false,
+            });
+        }
+
+        blockBSelect.value = "";
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(blockBSelect).trigger("change.select2");
+        }
+        blockBRecipeCtrl.setBase("", 0);
+    });
+
+    function collectPayload() {
+        const blockA = [];
+        const blockB = [];
+
+        blockBListContainer.querySelectorAll(".js-unified-row").forEach(rowEl => {
+            const st = rowEl._rowState;
+            if (!st) return;
+            const targetQty = parseQty(st.quantity);
+            if (targetQty <= 0) return;
+
+            if (st.partBreakdown && st.partBreakdown.length > 0) {
+                const parts = st.partBreakdown;
+                const partsSum = parts.reduce((acc, p) => acc + parseQty(p.quantity), 0);
+                if (Math.abs(partsSum - targetQty) < 0.0005) {
+                    parts.forEach(p => {
+                        if (parseQty(p.quantity) <= 0) return;
+                        blockA.push({
+                            order_material_id: p.order_material_id || null,
+                            order_operation_id: p.order_operation_id || null,
+                            body_element_id: p.body_element_id || null,
+                            location_id: p.location_id || null,
+                            part_label: p.part_label || "",
+                            material_id: Number(st.materialId),
+                            quantity: p.quantity,
+                        });
+                    });
+                } else {
+                    const firstPart = parts[0] || {};
+                    blockA.push({
+                        order_material_id: firstPart.order_material_id || st.orderMaterialId || null,
+                        order_operation_id: firstPart.order_operation_id || null,
+                        body_element_id: firstPart.body_element_id || null,
+                        location_id: firstPart.location_id || null,
+                        part_label: firstPart.part_label || "По деталях",
+                        material_id: Number(st.materialId),
+                        quantity: formatQty(targetQty),
+                    });
+                }
+            } else {
+                blockB.push({
+                    order_material_id: st.orderMaterialId || null,
+                    material_id: Number(st.materialId),
+                    quantity: formatQty(targetQty),
+                });
+            }
+        });
+
+        return { block_a: blockA, block_b: blockB };
+    }
+
+    orderSelect.addEventListener("change", () => {
+        const val = orderSelect.value;
+        if (!val) {
+            window.location.href = baseCalcUrl;
+            return;
+        }
+        window.location.href = "{% url 'invoce:order_material_calculator' 0 %}".replace("/0/", `/${val}/`);
+    });
+
+    templateSelect.addEventListener("change", () => {
+        deleteTemplateBtn.classList.toggle("d-none", !templateSelect.value);
+    });
+
+    if (filterPaintBtn) {
+        filterPaintBtn.addEventListener("click", () => {
+            paintOnlyMode = true;
+            renderBlockACalculator();
+        });
+    }
+    if (filterAllBtn) {
+        filterAllBtn.addEventListener("click", () => {
+            paintOnlyMode = false;
+            renderBlockACalculator();
+        });
+    }
+
+    applyTemplateBtn.addEventListener("click", async () => {
+        const tplId = templateSelect.value;
+        if (!tplId) {
+            showAlert("Оберіть шаблон зі списку вище.", "warning");
+            return;
+        }
+        const url = "{% url 'invoce:api_apply_material_template' 0 %}".replace("/0/", `/${tplId}/`)
+            + (selectedOrderId ? `?order_id=${selectedOrderId}` : "");
+        try {
+            const resp = await fetch(url);
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                showAlert(data.error || "Не вдалося застосувати шаблон.", "danger");
+                return;
+            }
+            populateUnifiedList(data.block_a || [], data.block_b || []);
+            let msg = `Шаблон «${data.template_name}» застосовано (позицій: ${data.matched_count}).`;
+            if (data.skipped_part_rows > 0) {
+                msg += ` Пропущено позицій деталей, яких немає в цьому наряді: ${data.skipped_part_rows}.`;
+            }
+            showAlert(msg, "info");
+        } catch (err) {
+            showAlert("Помилка мережі при застосуванні шаблону.", "danger");
+        }
+    });
+
+    deleteTemplateBtn.addEventListener("click", async () => {
+        const tplId = templateSelect.value;
+        if (!tplId || !confirm("Видалити вибраний шаблон?")) return;
+        const url = "{% url 'invoce:api_delete_material_template' 0 %}".replace("/0/", `/${tplId}/`);
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken },
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                showAlert(data.error || "Не вдалося видалити шаблон.", "danger");
+                return;
+            }
+            templateSelect.querySelector(`option[value="${tplId}"]`)?.remove();
+            templateSelect.value = "";
+            deleteTemplateBtn.classList.add("d-none");
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                window.jQuery(templateSelect).trigger("change.select2");
+            }
+            showAlert("Шаблон видалено.", "success");
+        } catch (err) {
+            showAlert("Помилка мережі при видаленні шаблону.", "danger");
+        }
+    });
+
+    async function saveDraftToOrder() {
+        if (!saveOrderUrl) return null;
+        const payload = collectPayload();
+        const resp = await fetch(saveOrderUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken,
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== "success") {
+            throw new Error(data.error || "Не вдалося зберегти матеріали в наряд.");
+        }
+        return data;
+    }
+
+    saveToOrderBtn.addEventListener("click", async () => {
+        if (!saveOrderUrl) return;
+        const originalHtml = saveToOrderBtn.innerHTML;
+        saveToOrderBtn.disabled = true;
+        saveToOrderBtn.textContent = "Збереження...";
+        try {
+            const data = await saveDraftToOrder();
+            if (data && orderDetailUrl) {
+                window.location.href = orderDetailUrl;
+                return;
+            }
+            if (data) {
+                showAlert(`Матеріали збережено в наряд №${selectedOrderId}. Сума матеріалів: ${data.materials_total} грн.`, "success", true);
+            }
+        } catch (err) {
+            showAlert(err.message || "Помилка мережі при збереженні.", "danger");
+        } finally {
+            saveToOrderBtn.disabled = false;
+            saveToOrderBtn.innerHTML = originalHtml;
+        }
+    });
+
+    // Модал збереження шаблону
+    const templateModalEl = document.getElementById("saveTemplateModal");
+    let templateModalInstance = null;
+    function getTemplateModal() {
+        if (!templateModalInstance && window.bootstrap && window.bootstrap.Modal) {
+            templateModalInstance = window.bootstrap.Modal.getOrCreateInstance(templateModalEl);
+        }
+        return templateModalInstance;
+    }
+    const saveTemplateForm = document.getElementById("save-template-form");
+    const templateNameInput = document.getElementById("template-name-input");
+    const templateOverwriteCheck = document.getElementById("template-overwrite-check");
+    const templateModalError = document.getElementById("template-modal-error");
+
+    document.getElementById("open-save-template-btn").addEventListener("click", () => {
+        templateModalError.classList.add("d-none");
+        const modal = getTemplateModal();
+        if (modal) modal.show();
+    });
+
+    saveTemplateForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        templateModalError.classList.add("d-none");
+        const payload = {
+            ...collectPayload(),
+            name: templateNameInput.value,
+            overwrite: templateOverwriteCheck.checked,
+        };
+        try {
+            const resp = await fetch(saveTemplateUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "success") {
+                templateModalError.textContent = data.error || "Не вдалося зберегти шаблон.";
+                templateModalError.classList.remove("d-none");
+                return;
+            }
+            const tpl = data.template;
+            const existingOpt = templateSelect.querySelector(`option[value="${tpl.id}"]`);
+            const label = `${tpl.name} (${tpl.items_count} поз.)`;
+            if (existingOpt) {
+                existingOpt.textContent = label;
+            } else {
+                templateSelect.add(new Option(label, String(tpl.id)));
+            }
+            templateSelect.value = String(tpl.id);
+            deleteTemplateBtn.classList.remove("d-none");
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                window.jQuery(templateSelect).trigger("change.select2");
+            }
+            templateNameInput.value = "";
+            templateOverwriteCheck.checked = false;
+            const modal = getTemplateModal();
+            if (modal) modal.hide();
+            showAlert(`Шаблон «${tpl.name}» збережено.`, "success");
+        } catch (err) {
+            templateModalError.textContent = "Помилка мережі при збереженні шаблону.";
+            templateModalError.classList.remove("d-none");
+        }
+    });
+
+    // Ініціалізація
+    applyBlockBFilters();
+    renderBlockACalculator();
+    populateUnifiedList(savedBlockA, savedBlockB, { markSaved: true });
+})();
+</script>
+{% endblock scripts %}

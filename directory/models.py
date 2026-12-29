@@ -105,6 +105,12 @@ class Operation(models.Model):
         related_name="operations",
         verbose_name="Допустимі модифікатори",
     )
+    body_elements = models.ManyToManyField(
+        BodyElement,
+        blank=True,
+        related_name="operations",
+        verbose_name="Доступні деталі",
+    )
 
     def get_modifiers_with_default(self):
         return OperationModifier.for_operation(self.pk)

@@ -7,7 +7,7 @@
             <div class="part-item"
                  data-name="{{ element.name|lower }}"
                  data-location-id="{{ location.pk }}"
-                 data-category-ids="{% for cat in element.categories.all %},{{ cat.pk }},{% endfor %}">
+                 data-operation-ids="{% for op in element.operations.all %},{{ op.pk }},{% endfor %}">
                 <input type="checkbox"
                        class="btn-check part-checkbox"
                        value="{{ element.pk }}"

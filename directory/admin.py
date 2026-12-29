@@ -1,4 +1,7 @@
+from django import forms
 from django.contrib import admin
+from django.contrib.admin.widgets import FilteredSelectMultiple
+import json
 from .models import (
     Location, CarClass, BodyElement, 
     OperationCategory, Operation, OperationModifier,
@@ -15,16 +18,67 @@ class CarClassAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'descr')
     search_fields = ('name',)
 
+class _OperationChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.name} ({obj.category.name})"
+
+
+class BodyElementAdminForm(forms.ModelForm):
+    operations = _OperationChoiceField(
+        queryset=Operation.objects.select_related('category').order_by('category__name', 'name'),
+        required=False,
+        label="Доступні роботи",
+        widget=FilteredSelectMultiple("Доступні роботи", is_stacked=False),
+    )
+
+    class Meta:
+        model = BodyElement
+        fields = ('name', 'default_locations', 'categories')
+
+    class Media:
+        js = ('js/bodyelement_operations_filter.js',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ops_qs = Operation.objects.select_related('category').order_by('category__name', 'name')
+        self.fields['operations'].queryset = ops_qs
+        self.fields['operations'].widget.attrs['data-operation-categories'] = json.dumps(
+            {str(op.pk): str(op.category_id) for op in ops_qs}
+        )
+        if self.instance and self.instance.pk:
+            self.fields['operations'].initial = self.instance.operations.all()
+
+    def save(self, commit=True):
+        instance = super().save(commit=commit)
+        if commit:
+            instance.operations.set(self.cleaned_data['operations'])
+        else:
+            old_save_m2m = self.save_m2m
+
+            def save_m2m():
+                old_save_m2m()
+                instance.operations.set(self.cleaned_data['operations'])
+
+            self.save_m2m = save_m2m
+        return instance
+
+
 @admin.register(BodyElement)
 class BodyElementAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'get_default_locations', 'get_categories')
-    list_filter = ('default_locations', 'categories')
+    form = BodyElementAdminForm
+    fields = ('name', 'default_locations', 'categories', 'operations')
+    list_display = ('id', 'name', 'get_default_locations', 'get_operations_count', 'get_categories')
+    list_filter = ('default_locations', 'operations', 'categories')
     search_fields = ('name',)
     filter_horizontal = ('default_locations', 'categories')
 
     @admin.display(description="Допустимі локації")
     def get_default_locations(self, obj):
         return ", ".join(loc.name for loc in obj.default_locations.all()) or "-"
+
+    @admin.display(description="Кількість робіт")
+    def get_operations_count(self, obj):
+        return obj.operations.count()
 
     @admin.display(description="Категорії робіт")
     def get_categories(self, obj):
@@ -51,10 +105,14 @@ class OperationCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Operation)
 class OperationAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'category', 'get_default_modifiers')
-    list_filter = ('category', 'default_modifiers')
-    search_fields = ('name',)
-    filter_horizontal = ('default_modifiers',)
+    list_display = ('id', 'name', 'category', 'get_body_elements_count', 'get_default_modifiers')
+    list_filter = ('category', 'default_modifiers', 'body_elements')
+    search_fields = ('name', 'category__name')
+    filter_horizontal = ('default_modifiers', 'body_elements')
+
+    @admin.display(description="Кількість деталей")
+    def get_body_elements_count(self, obj):
+        return obj.body_elements.count()
 
     @admin.display(description="Допустимі модифікатори")
     def get_default_modifiers(self, obj):

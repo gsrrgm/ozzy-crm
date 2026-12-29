@@ -738,7 +738,7 @@
             </div>
         </div>
 
-        <!-- БЛОК 2: Деталі, пов'язані з обраною категорією робіт -->
+        <!-- БЛОК 2: Деталі, пов'язані з обраною роботою -->
         <div class="col-12">
             <div class="ozzy-selector-card mb-3">
                 <div class="ozzy-selector-header">
@@ -774,7 +774,7 @@
                     <div id="parts-list" class="d-flex flex-column gap-3">
                         <div id="parts-category-prompt" class="ozzy-stage-prompt">
                             <i class="bi bi-car-front d-block fs-5 mb-1 text-primary opacity-75"></i>
-                            Спочатку оберіть категорію робіт у блоці 1 — тут відобразяться пов’язані з нею деталі.
+                            Спочатку оберіть роботу у блоці 1 — тут відобразяться пов’язані з нею деталі.
                         </div>
 
                         <!-- ВЕРХ: Передня частина -->
@@ -810,7 +810,7 @@
                                         <div class="part-item"
                                              data-name="{{ element.name|lower }}"
                                              data-location-id=""
-                                             data-category-ids="{% for cat in element.categories.all %},{{ cat.pk }},{% endfor %}">
+                                             data-operation-ids="{% for op in element.operations.all %},{{ op.pk }},{% endfor %}">
                                             <input type="checkbox"
                                                    class="btn-check part-checkbox"
                                                    value="{{ element.pk }}"
@@ -833,7 +833,7 @@
                         {% endif %}
 
                         <div id="parts-empty-filter" class="text-muted small py-2 w-100 text-center d-none">
-                            Для обраної категорії або фільтра деталей не знайдено.
+                            Для обраної роботи або фільтра деталей не знайдено.
                         </div>
                     </div>
                 </div>
@@ -948,18 +948,30 @@
         feedbackEl.classList.toggle('text-muted', !isWarning);
     }
 
-    function getActiveCategoryIds() {
-        const selectedCat = worksCategoryFilter.value;
-        if (selectedCat) {
-            return new Set([selectedCat]);
-        }
-        const checkedCats = new Set();
+    function getSelectedWorkIds() {
+        const checkedWorks = new Set();
         workCheckboxes.forEach(cb => {
-            if (cb.checked && cb.dataset.categoryId) {
-                checkedCats.add(cb.dataset.categoryId);
+            if (cb.checked && cb.value) {
+                checkedWorks.add(String(cb.value));
             }
         });
-        return checkedCats;
+        return checkedWorks;
+    }
+
+    function pruneUnlinkedParts() {
+        const activeWorks = getSelectedWorkIds();
+        partCheckboxes.forEach(cb => {
+            if (!cb.checked) return;
+            const itemEl = cb.closest('.part-item');
+            const itemOps = itemEl ? (itemEl.dataset.operationIds || '') : '';
+            const stillAllowed = activeWorks.size > 0 && Array.from(activeWorks).some(
+                oid => itemOps.includes(`,${oid},`)
+            );
+            if (!stillAllowed) {
+                cb.checked = false;
+            }
+        });
+        updatePartsSelectedCount();
     }
 
     function updateWorksSelectedCount() {
@@ -1019,34 +1031,34 @@
     }
 
     function applyPartsFilters() {
-        const activeCats = getActiveCategoryIds();
-        const hasActiveCategory = activeCats.size > 0;
+        const activeWorks = getSelectedWorkIds();
+        const hasSelectedWork = activeWorks.size > 0;
         const query = partsSearchInput.value.trim().toLowerCase();
         const selectedLoc = partsLocationFilter.value;
         partsSearchClear.classList.toggle('d-none', query.length === 0);
 
-        partsCategoryPrompt.classList.toggle('d-none', hasActiveCategory);
+        partsCategoryPrompt.classList.toggle('d-none', hasSelectedWork);
 
         let visibleTotal = 0;
         const partItems = Array.from(document.querySelectorAll('.part-item'));
         partItems.forEach(item => {
-            if (!hasActiveCategory) {
+            if (!hasSelectedWork) {
                 item.classList.add('d-none');
                 return;
             }
-            const itemCats = item.dataset.categoryIds || '';
-            const matchesCat = Array.from(activeCats).some(cid => itemCats.includes(`,${cid},`));
+            const itemOps = item.dataset.operationIds || '';
+            const matchesWork = Array.from(activeWorks).some(oid => itemOps.includes(`,${oid},`));
             const name = item.dataset.name || '';
             const locId = item.dataset.locationId || '';
             const matchesQuery = !query || name.includes(query);
             const matchesLoc = !selectedLoc || locId === selectedLoc;
-            const visible = matchesCat && matchesQuery && matchesLoc;
+            const visible = matchesWork && matchesQuery && matchesLoc;
             item.classList.toggle('d-none', !visible);
             if (visible) visibleTotal += 1;
         });
 
         document.querySelectorAll('.part-location-group').forEach(groupEl => {
-            if (!hasActiveCategory) {
+            if (!hasSelectedWork) {
                 groupEl.classList.add('d-none');
                 return;
             }
@@ -1054,7 +1066,7 @@
             groupEl.classList.toggle('d-none', !hasVisibleItems);
         });
 
-        partsEmptyFilter.classList.toggle('d-none', !hasActiveCategory || visibleTotal > 0);
+        partsEmptyFilter.classList.toggle('d-none', !hasSelectedWork || visibleTotal > 0);
     }
 
     worksCategoryFilter.addEventListener('change', () => {
@@ -1065,15 +1077,8 @@
                     cb.checked = false;
                 }
             });
-            partCheckboxes.forEach(cb => {
-                const itemEl = cb.closest('.part-item');
-                const cats = itemEl ? (itemEl.dataset.categoryIds || '') : '';
-                if (!cats.includes(`,${selectedCat},`)) {
-                    cb.checked = false;
-                }
-            });
             updateWorksSelectedCount();
-            updatePartsSelectedCount();
+            pruneUnlinkedParts();
         }
         applyWorksFilters();
         applyPartsFilters();
@@ -1088,13 +1093,19 @@
 
     workCheckboxes.forEach(cb => cb.addEventListener('change', () => {
         updateWorksSelectedCount();
+        pruneUnlinkedParts();
         applyPartsFilters();
-        setFeedback('Оберіть деталі у блоці 2 та натисніть «Додати».');
+        if (getSelectedWorkIds().size > 0) {
+            setFeedback('Оберіть деталі у блоці 2 та натисніть «Додати».');
+        } else {
+            setFeedback('Оберіть роботу в блоці 1, щоб відкрити пов’язані деталі.');
+        }
     }));
 
     clearWorksBtn.addEventListener('click', () => {
         workCheckboxes.forEach(cb => { cb.checked = false; });
         updateWorksSelectedCount();
+        pruneUnlinkedParts();
         applyPartsFilters();
     });
 
@@ -1504,6 +1515,12 @@
             const categoryName = workCb.dataset.categoryName || '';
 
             selectedParts.forEach(partCb => {
+                const itemEl = partCb.closest('.part-item');
+                const itemOps = itemEl ? (itemEl.dataset.operationIds || '') : '';
+                if (!itemOps.includes(`,${workId},`)) {
+                    return;
+                }
+
                 const partId = partCb.dataset.partId || partCb.value;
                 const partName = partCb.dataset.name || '';
                 const locationId = partCb.dataset.locationId || '';
@@ -1532,6 +1549,7 @@
         partCheckboxes.forEach(cb => { cb.checked = false; });
         updateWorksSelectedCount();
         updatePartsSelectedCount();
+        applyPartsFilters();
 
         if (addedCount > 0 && duplicateCount > 0) {
             setFeedback(`Додано позицій: ${addedCount} (пропущено дублікатів: ${duplicateCount}). Можете обрати наступну роботу або натиснути «Зберегти все до наряду».`);
